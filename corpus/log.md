@@ -1540,3 +1540,7 @@ Checked in Chromium on the dev server: a bare `light` carried over with no dark 
 `solstice.theme`, and setting the bare key to `light` then reloading left the page dark. `npm run check` exits 0. Its first run on the fresh clone reported 17 `no-unnecessary-type-assertion` lint errors; they were
 the typed rules running before the packages' `dist/` existed, and a second run (after `tsc --build` made it) had none, with
 or without this change. brief-board was not updated: it was not available in this session.
+
+## [2026-11-29] brief | 09 WASD moves the camera; 10 a View menu
+
+Filed from the owner's ask of 2026-11-29: WASD (with Q/E and Shift) flies the camera and its orbit target; a View dropdown switches the viewport between Current, No roofs and Blueprint, a view setting kept under Solstice's own key.
