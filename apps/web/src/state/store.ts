@@ -1,5 +1,6 @@
 import { type LintFinding, lintScene, SceneDocument, type SolarTime } from "@solstice/schema";
 import { useSyncExternalStore } from "react";
+import { DEFAULT_VIEW_MODE, isViewMode, type ViewMode } from "../engine/viewMode.js";
 import { apiBase } from "../lib/api.js";
 import type { ViewTransform } from "../lib/plan-view.js";
 import { DEFAULT_SCENE_ID, SCENES } from "../scenes.js";
@@ -54,6 +55,19 @@ export function resolveTheme(choice: ThemeChoice): Theme {
   return window.matchMedia(DARK_QUERY).matches ? "dark" : "light";
 }
 
+/** The view mode's key, Solstice's own like the theme's. */
+const VIEW_MODE_KEY = "solstice.viewMode";
+
+/** The view mode kept on this device, or Current. Storage can be missing or blocked, and the app works without it. */
+export function readViewMode(): ViewMode {
+  try {
+    const value = localStorage.getItem(VIEW_MODE_KEY);
+    return isViewMode(value) ? value : DEFAULT_VIEW_MODE;
+  } catch {
+    return DEFAULT_VIEW_MODE;
+  }
+}
+
 /**
  * A ~50-line store on `useSyncExternalStore`.
  *
@@ -88,6 +102,11 @@ export interface AppState {
   themeChoice: ThemeChoice;
   /** The palette in force, which `data-theme` on `<html>` carries. */
   theme: Theme;
+  /**
+   * How the 3D viewport draws the scene: as it is, without its roofs, or as a blueprint. A view setting kept on
+   * this device, never written into the scene document, and ignored by renders.
+   */
+  viewMode: ViewMode;
   status: string;
   /**
    * Why there is no document, when there is none.
@@ -248,6 +267,7 @@ let state: AppState = {
   assetSizes: new Map(),
   themeChoice: DEFAULT_THEME,
   theme: DEFAULT_THEME,
+  viewMode: readViewMode(),
   status: "Loading…",
   loadError: null,
   alert: null,
@@ -388,6 +408,16 @@ export const setThemeChoice = (themeChoice: ThemeChoice, { persist = true }: { p
 // The boot script has set `data-theme` before the first paint; this brings the store, and a `system` listener,
 // in line with it.
 if (typeof document !== "undefined") setThemeChoice(readThemeChoice(), { persist: false });
+
+/** Pick a view mode, and keep it on this device. */
+export const setViewMode = (viewMode: ViewMode): void => {
+  try {
+    localStorage.setItem(VIEW_MODE_KEY, viewMode);
+  } catch {
+    // Storage is blocked: the choice lasts until the tab closes.
+  }
+  set({ viewMode });
+};
 
 export const setShowColliders = (showColliders: boolean): void => set({ showColliders });
 

@@ -36,6 +36,7 @@ export function Viewport() {
   const showContext = useStore((s) => s.showContext);
   const showColliders = useStore((s) => s.showColliders);
   const showPlan = useStore((s) => s.showPlan);
+  const viewMode = useStore((s) => s.viewMode);
   const assetSizes = useStore((s) => s.assetSizes);
   // The only thing that changes the viewport camera's focal length is framing a
   // shot, so the picker's selection is an accurate read of it.
@@ -333,6 +334,11 @@ export function Viewport() {
   useEffect(() => {
     engineRef.current?.select(selection);
   }, [selection]);
+
+  // After the engine effect above, so the first pass draws the stored mode.
+  useEffect(() => {
+    engineRef.current?.setViewMode(viewMode);
+  }, [viewMode]);
 
   useEffect(() => {
     if (doc === null) return;
