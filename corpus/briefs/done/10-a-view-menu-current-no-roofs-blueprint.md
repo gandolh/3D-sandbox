@@ -64,3 +64,38 @@ All settled. None of them is open.
 
 - Asked 2026-11-29 (owner): a dropdown with blueprint, rooms without roof and the current look. The look of Blueprint,
   the saved key and renders ignoring the mode are the controller's calls.
+
+## Outcome
+
+Built 2026-11-30. `engine/viewMode.ts` holds the modes and `ViewModeLayer`, which applies one to a generated scene and
+undoes it exactly; `SandboxEngine.setViewMode` drives it and hides the lights and sky for a blueprint, and
+`startRender` builds its scene in the saved look (`inSavedLook`). The store keeps the mode under `solstice.viewMode`;
+the toolbar's View `Select` picks it; `Viewport` hands it to the engine. A click now skips hidden objects, so with No
+roofs it reaches the room under a roof. Tests: `apps/web/test/view-mode.test.ts` (the layer on all three scenes, 50
+switches, the impostor silhouette) and `apps/web/test/view-menu.test.tsx` (the menu, the key, a reload, blocked storage,
+the document left alone). The calls are in [decisions-web.md](../../wiki/decisions-web.md), "The View menu".
+
+- **Commits:** cb0731e "Draw the viewport as it is, without its roofs, or as a blueprint", then the closeout commit.
+- **Checks run:** `npm run check` exits 0 (all twelve steps ok, 839 tests). `npx vitest run` on the two new test files:
+  15 and 6 passed. Browser walk (headless Chromium, SwiftShader WebGL2, dev server and API): each mode on each scene,
+  50 switches with `renderer.info.memory` back where it started, a reload, a pick through a hidden roof, `git diff` on
+  `scenes/` empty.
+- **Checks skipped:** brief-board (not reachable from the build machine; the guide's board-down case). No path-traced
+  render was attempted: [running-on-a-gpu.md](../../wiki/running-on-a-gpu.md) records that a software GL does not finish
+  one, so "renders ignore it" rests on `inSavedLook` and the layer's tests, not on a rendered image.
+  The shots are in the builder's scratch folder (the repo has no verify folder, and screenshots stay out of git).
+- **Owner steps:** look at the shots and say whether Blueprint reads right; `node cli.ts solstice deploy` from the
+  vps-deploy checkout.
+
+Measured in the dev app on Greenhollow: `renderer.info.memory` read 62 geometries and 4 textures before the 50 switches
+(214 GL buffers, 12 GL textures, 9 programs), 116 geometries in a blueprint, and the same five numbers after the 50th
+switch back to Current. All three scenes: No roofs hid every roof (4, 1 and 1) and nothing else; Blueprint swapped
+every material (61, 32 and 18 meshes) and drew 56, 31 and 17 edge sets on a `#153b6b` ground. A click on Greenhollow's
+roof selected `roof-house` in Current and `W-03` in No roofs. After picking Blueprint and reloading, the menu read
+Blueprint and the ground was blue. No shader error in the console (the impostor silhouette compiled).
+
+The View control is a `Select`, as the brief says and the owner asked ("a dropdown"), against the base-ui skill's rule
+16, which makes a view mode kept on the device a `RadioGroup`. `Viewport.tsx` changed too (one effect), though the brief
+did not list it: it is where the store feeds the engine. The toolbar was already at its limit at 1280 px (natural width
+1261 to 1310 px); View adds 116 px, so at 1280 "Render all" wraps and clips. Recorded under Open in
+[status.md](../../wiki/status.md).

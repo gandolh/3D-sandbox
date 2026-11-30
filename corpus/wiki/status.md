@@ -1,6 +1,6 @@
 ---
 summary: Dated snapshot (2026-11-02) of Solstice — what runs (three scenes, five packages, the API, the plan drawing), the audits of 2026-09-12 to 2026-10-01 and what they changed, the right-handed compass (2026-10-07), drawing the house in the browser (2026-10-27), the scene CLI (2026-11-06), what cannot be exercised on this machine, and what is open.
-updated: 2026-11-26
+updated: 2026-11-30
 ---
 
 # Status — 2026-11-02
@@ -14,6 +14,7 @@ The house style harness is in (brief 05, 2026-11-11): Prettier at width 120, typ
 The API is in the estate's code structure (brief 07, 2026-11-11): `features/`, `plugins/`, zod route schemas, `check-structure` strict; see [decisions-api.md](decisions-api.md).
 The web app's controls are on Base UI with a Light, Dark and System switch (brief 06, 2026-11-11); see [decisions-web.md](decisions-web.md).
 The colour mode is kept under `solstice.theme`, carrying a bare `theme` over once (brief 08, 2026-11-26); ships with the next `node cli.ts solstice deploy`.
+The viewport has a View menu, Current, No roofs or Blueprint, kept under `solstice.viewMode` and ignored by renders (brief 10, 2026-11-30); ships with the next `node cli.ts solstice deploy`.
 
 ## Where things stand
 
@@ -133,6 +134,9 @@ The two unbaked conifers were dropped from villa's forest on 2026-10-06.
 ## Open
 
 - **Roofs** cannot be drawn in the browser yet.
+- **The toolbar is wider than a 1280 px window.** Its natural width was 1261 to 1310 px before the View menu
+  (2026-11-30) and is 1377 to 1425 px with it, so at 1280 px "New house" and "Render all" wrap and "Render all" is
+  clipped; at 1440 px everything fits. A layout call (an overflow menu, a smaller theme switch) is still to be made.
 - **Path tracing needs the real GPU.** A headless browser under WSL2 falls back
   to software, where the path tracer's shader compile does not finish; the
   flags that reach the GPU through X11 are in

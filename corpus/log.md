@@ -1554,3 +1554,14 @@ drops held keys. The move is `engine/cameraKeys.ts`, applied in `SandboxEngine`'
 Nothing is saved. Checked in Chromium with SwiftShader (screenshot comparison, since the camera is not exposed);
 `npm run check` exits 0. brief-board was not updated: it was not reachable from this session. Folded into
 [decisions-web.md](wiki/decisions-web.md). Ships with `node cli.ts solstice deploy`.
+
+## [2026-11-30] build | 10 A View menu: Current, No roofs, Blueprint
+
+A View `Select` in the toolbar draws the viewport as it is, without its roofs, or as a blueprint: a `#153b6b` ground,
+flat fills a step lighter, white edges at 30° creases with the plan's line weights, no lights or sky. The mode is kept
+under `solstice.viewMode`, never in the scene document, and renders build their scene in the saved look.
+`engine/viewMode.ts` records what it changes and disposes what it makes: after 50 switches in the dev app,
+`renderer.info.memory` (62 geometries, 4 textures) was back where it started. A click now skips hidden objects, so No
+roofs lets you pick the rooms. `npm run check` exits 0; `scenes/` unchanged. The toolbar is now wider than 1280 px
+(status.md, Open). brief-board was not updated: it was not reachable from this session. Folded into
+[decisions-web.md](wiki/decisions-web.md). Ships with `node cli.ts solstice deploy`.

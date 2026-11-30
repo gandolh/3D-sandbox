@@ -1,5 +1,5 @@
 ---
-summary: Locked calls about the web app's controls (2026-11-11) — Base UI under components/ui, which wrapper does what, what stays native or on a title, the plan popovers, and the Light, Dark and System switch with Solstice's dark first visit. Read before adding a control or touching the theme.
+summary: Locked calls about the web app's controls (2026-11-11) — Base UI under components/ui, which wrapper does what, what stays native or on a title, the plan popovers, the Light, Dark and System switch with Solstice's dark first visit, the camera's fly keys, and the View menu (Current, No roofs, Blueprint; 2026-11-30). Read before adding a control, touching the theme or changing how the viewport draws.
 updated: 2026-11-30
 ---
 
@@ -69,3 +69,38 @@ a release is never ignored. A window blur, the tab hiding or the plan opening dr
 camera in its frame loop (`SandboxEngine.fly`); the pure part, key set and delta to a movement vector, is
 `engine/cameraKeys.ts`. The camera's place is not part of the scene document and nothing is saved. The app has no help
 or shortcut text, so none was added.
+
+## The View menu
+
+Added 2026-11-30, after the owner asked for "a mode dropdown" with blueprint, rooms without roof, and the current look.
+A `Select` in the toolbar, labelled View, picks **Current** (the default), **No roofs** or **Blueprint**. It is a `Select`
+and not a `RadioGroup`, unlike the theme switch beside it and against the base-ui skill's rule 16 (a view mode kept on
+the device is a `RadioGroup`): the owner asked for a dropdown, and the toolbar has no room for a second row of three
+segments. Nothing is saved to a server, so the rule's real concern (an arrow key that writes) does not arise.
+
+**A view setting, not scene data.** The store keeps it under `solstice.viewMode` (`readViewMode`, `setViewMode`, each
+storage call in a `try`). Picking one edits nothing: no revision bump, no undo step, nothing for Save to write.
+`Viewport` hands it to `SandboxEngine.setViewMode`. **Renders ignore it**: `startRender` builds its scene inside
+`inSavedLook`, which switches to Current, clones, and switches back, so the tracer gets the roofs, materials and sun as
+saved. The menu stays live during a render for the same reason.
+
+**`engine/viewMode.ts`** (`ViewModeLayer`) records everything it changes and owns everything it makes. `apply(root,
+mode)` undoes the last mode first; `clear()` puts each mesh's material and each roof's visibility back and disposes the
+edge geometries, fills and line materials. `SandboxEngine` clears it before every regeneration and reapplies it to the
+new root. Measured in the dev app on Greenhollow: before 50 switches `renderer.info.memory` read 62 geometries and 4
+textures (214 GL buffers, 12 GL textures, 9 programs); in a blueprint 116 geometries; after the 50th switch, back to
+Current, all five numbers were back where they started. A blueprint costs about 19 ms to build on Greenhollow (in Node,
+with proxy models), paid on every regeneration while it is on.
+
+- **No roofs** hides every `roof:*` mesh and nothing else. The engine's pick skips hidden objects (three's raycaster
+  does not), so a click where a roof was reaches the wall or room under it.
+- **Blueprint** is unlit: the sun, the sky light and the dome are hidden, and the background is the ground's blue
+  (`BLUEPRINT.ground`, `#153b6b`, which the terrain shares). Every mesh gets a flat `MeshBasicMaterial` a step lighter
+  (`#22528c`), not tone mapped, keeping its side, pushed back with a polygon offset so its own edges draw over it. Solids
+  get white edges at creases over 30° (`EdgesGeometry` into `LineSegments2`, children of the mesh, never picked), drawn
+  with the plan's pens on the plan view's screen scale (sheet mm × 2, at least 0.6 px): walls, slabs and roofs at the
+  cut weight, placements and runs at the seen weight, everything else fine. Instanced meshes (scatter proxies, a
+  climber's leaves) and cut-out impostors are foliage: filled with no lines, an impostor keeping its outline through a
+  shader patch that reads only the atlas's alpha.
+- **Switching back** restores the lights and the sky by solving the sun again (`applySolar(lastSolar)`); a solar change
+  while in a blueprint, such as playback, reapplies the blueprint's environment after it.
