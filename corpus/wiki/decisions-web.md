@@ -1,6 +1,6 @@
 ---
 summary: Locked calls about the web app's controls (2026-11-11) — Base UI under components/ui, which wrapper does what, what stays native or on a title, the plan popovers, and the Light, Dark and System switch with Solstice's dark first visit. Read before adding a control or touching the theme.
-updated: 2026-11-11
+updated: 2026-11-30
 ---
 
 # Web decisions
@@ -53,3 +53,19 @@ a path-traced render cannot be judged for exposure against a light surround. The
 `DEFAULT_THEME`, which the boot script repeats and a test keeps in step. The switch is a `RadioGroup` and not a
 `Select`, because a device-only picker is a filter-like choice (rule 16): three options worth showing at once, and
 an arrow key may try each, since nothing is saved to a server.
+
+## The camera's fly keys
+
+Added 2026-11-30, after the owner asked for WASD. W and S move along the view direction flattened onto the ground,
+A and D strafe, E rises, Q sinks, Shift is three times faster. The camera and `OrbitControls`' target move by the same
+vector, so the next orbit turns about the new spot. The speed is 0.6 of the camera-to-target distance per second
+(floored at 0.5 m of distance), times the frame's delta time capped at 0.1 s, so a step feels alike near and far and a
+background tab cannot throw the camera. Two keys at once go no faster than one. Looking straight down, the camera's up
+vector stands in for the flattened view direction.
+
+Keys are read by `KeyboardEvent.code`, so AZERTY and QWERTY share the same physical keys. `Viewport` binds them on
+`window`; a press is ignored in a text field (`editsText`), while the plan is open, and with Ctrl, Alt or Meta held, and
+a release is never ignored. A window blur, the tab hiding or the plan opening drops every held key. The engine moves the
+camera in its frame loop (`SandboxEngine.fly`); the pure part, key set and delta to a movement vector, is
+`engine/cameraKeys.ts`. The camera's place is not part of the scene document and nothing is saved. The app has no help
+or shortcut text, so none was added.
