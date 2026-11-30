@@ -24,6 +24,7 @@ import type { PathTraceSession, RenderProgress, RenderSettings } from "./PathTra
 
 type Tracer = typeof import("./PathTracer.js");
 
+import { flyDelta } from "./cameraKeys.js";
 import { frameShot, shotCamera } from "./shot.js";
 
 /**
@@ -96,6 +97,11 @@ export class SandboxEngine {
   private readonly colliderOverlay = new THREE.Group();
   /** Wall geometry kept across regenerations. Freed with the engine. */
   private readonly geometryCache = new GeometryCache();
+
+  /** Fly keys (`KeyboardEvent.code`) held right now. */
+  private readonly flyKeys = new Set<string>();
+  private lastFrameAt = 0;
+  private readonly flyForward = new THREE.Vector3();
 
   private readonly canvas: HTMLCanvasElement;
   private readonly events: EngineEvents;
@@ -575,6 +581,38 @@ export class SandboxEngine {
     return this.render !== null;
   }
 
+  /* ── fly keys ───────────────────────────────────────────────── */
+
+  /** A fly key went down or up. The move itself happens in the frame loop. */
+  setFlyKey(code: string, down: boolean): void {
+    if (down) this.flyKeys.add(code);
+    else this.flyKeys.delete(code);
+  }
+
+  /** Stop flying: a window blur, a lost focus, or the plan opening. */
+  clearFlyKeys(): void {
+    this.flyKeys.clear();
+  }
+
+  /** Move the camera and its orbit target together, so the next orbit turns about the new spot. */
+  private fly(deltaSeconds: number): void {
+    if (this.flyKeys.size === 0 || this.gizmo.dragging) return;
+    this.camera.getWorldDirection(this.flyForward);
+    const up = this.camera.up.clone().applyQuaternion(this.camera.quaternion);
+    const move = flyDelta(
+      this.flyKeys,
+      { forward: this.flyForward, up },
+      this.camera.position.distanceTo(this.orbit.target),
+      deltaSeconds,
+    );
+    this.camera.position.x += move.x;
+    this.camera.position.y += move.y;
+    this.camera.position.z += move.z;
+    this.orbit.target.x += move.x;
+    this.orbit.target.y += move.y;
+    this.orbit.target.z += move.z;
+  }
+
   /* ── loop ───────────────────────────────────────────────────── */
 
   private observeResize(): void {
@@ -594,6 +632,10 @@ export class SandboxEngine {
     if (this.disposed) return;
     this.frame = requestAnimationFrame(this.loop);
 
+    const now = performance.now();
+    const deltaSeconds = this.lastFrameAt === 0 ? 0 : (now - this.lastFrameAt) / 1000;
+    this.lastFrameAt = now;
+
     // A render owns the frame while it lasts. The real-time path is not
     // "paused" behind a flag — it simply does not run, which is what makes
     // cancelling it a matter of dropping the session.
@@ -603,6 +645,7 @@ export class SandboxEngine {
       return;
     }
 
+    this.fly(deltaSeconds);
     this.orbit.update();
     this.renderer.render(this.scene, this.camera);
   };
