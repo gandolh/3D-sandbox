@@ -83,7 +83,7 @@ the document left alone). The calls are in [decisions-web.md](../../wiki/decisio
 - **Checks skipped:** brief-board (not reachable from the build machine; the guide's board-down case). No path-traced
   render was attempted: [running-on-a-gpu.md](../../wiki/running-on-a-gpu.md) records that a software GL does not finish
   one, so "renders ignore it" rests on `inSavedLook` and the layer's tests, not on a rendered image.
-  The shots are in the builder's scratch folder (the repo has no verify folder, and screenshots stay out of git).
+  The shots, one per scene and mode at 1280x800, are in [verify/2026-11-30-view-modes](../../verify/2026-11-30-view-modes/).
 - **Owner steps:** look at the shots and say whether Blueprint reads right; `node cli.ts solstice deploy` from the
   vps-deploy checkout.
 
