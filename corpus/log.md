@@ -1565,3 +1565,7 @@ under `solstice.viewMode`, never in the scene document, and renders build their 
 roofs lets you pick the rooms. `npm run check` exits 0; `scenes/` unchanged. The toolbar is now wider than 1280 px
 (status.md, Open). brief-board was not updated: it was not reachable from this session. Folded into
 [decisions-web.md](wiki/decisions-web.md). Ships with `node cli.ts solstice deploy`.
+
+## [2026-12-01] brief | Task 11: Find the AI tells in Solstice's UI text
+
+Filed from the owner's ask of 2026-12-01 to unslop the UIs, one research brief per project with an interface. It reads the UI text against the unslop skill's patterns, presents the findings in `wiki/ui-text.md`, and puts the proposed changes in a todo for the owner's go. No code changes. See [briefs/todo/11-find-the-ai-tells-in-the-ui-text.md](briefs/todo/11-find-the-ai-tells-in-the-ui-text.md).
