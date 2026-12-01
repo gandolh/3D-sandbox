@@ -165,3 +165,12 @@ rule. The owner calls stay on the wiki page.
 - Widened 2026-12-01 (owner, choosing "Add the look first"): the briefs cover the look too. The controller made these
   calls: impeccable's detector on the source, its product slop test as the judged half, and the rule that a change of
   direction is an Owner call.
+
+## Outcome
+
+Done 2026-12-01, research only; nothing outside `corpus/` changed. The result is [the wiki page](../../wiki/ai-tells.md)
+and [the todo](../../todos/unslop-the-ui.md), which waits for the owner's go. Words: 36 findings (17 Change, 6 Owner,
+13 Keep); the tells are em dashes in messages (12 Change, 2 Owner), colon connectors (2), passives (2) and names
+that drift (1 Change, 5 Owner). Look: the detector reported 0 hits on 56 files, with and without config; 18 judged
+findings (3 Change, 3 Owner, 12 Keep). The tests that move with the Change rows: `apps/web/test/scene-source.test.tsx:267`
+and `apps/api/test/errors.test.ts:70`. The pass ships with `node cli.ts solstice deploy`.

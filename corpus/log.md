@@ -1568,8 +1568,16 @@ roofs lets you pick the rooms. `npm run check` exits 0; `scenes/` unchanged. The
 
 ## [2026-12-01] brief | Task 11: Find the AI tells in Solstice's UI text
 
-Filed from the owner's ask of 2026-12-01 to unslop the UIs, one research brief per project with an interface. It reads the UI text against the unslop skill's patterns, presents the findings in `wiki/ui-text.md`, and puts the proposed changes in a todo for the owner's go. No code changes. See [briefs/todo/11-find-the-ai-tells-in-the-ui-text.md](briefs/todo/11-find-the-ai-tells-in-the-ui-text.md).
+Filed from the owner's ask of 2026-12-01 to unslop the UIs, one research brief per project with an interface. It reads the UI text against the unslop skill's patterns, presents the findings in `wiki/ui-text.md`, and puts the proposed changes in a todo for the owner's go. No code changes. See [briefs/done/11-find-the-ai-tells-in-the-ui-text.md](briefs/done/11-find-the-ai-tells-in-the-ui-text.md).
 
 ## [2026-12-01] brief | Task 11 widened to the look
 
-The owner asked for the look as well as the words. The brief now also runs impeccable's detector over the UI source and reads the main screens against its product slop test; a change to an approved look is an Owner call. Its output moves to `wiki/ai-tells.md` and `todos/unslop-the-ui.md`. See [briefs/todo/11-find-the-ai-tells-in-the-ui-text.md](briefs/todo/11-find-the-ai-tells-in-the-ui-text.md).
+The owner asked for the look as well as the words. The brief now also runs impeccable's detector over the UI source and reads the main screens against its product slop test; a change to an approved look is an Owner call. Its output moves to `wiki/ai-tells.md` and `todos/unslop-the-ui.md`. See [briefs/done/11-find-the-ai-tells-in-the-ui-text.md](briefs/done/11-find-the-ai-tells-in-the-ui-text.md).
+
+## [2026-12-01] done | Task 11: AI tells in Solstice's UI text and look
+
+Researched, nothing changed outside `corpus/`. [wiki/ai-tells.md](./wiki/ai-tells.md) holds the summary, what was
+searched, the before and after rows, six owner calls and what the pass would touch; [todos/unslop-the-ui.md](./todos/unslop-the-ui.md)
+holds the 17 words rows and 3 look rows that wait for the owner's go. The words are nearly clean (no AI vocabulary,
+exclamation mark, emoji or curly quote); the cluster is the em dash in status and error messages. The detector found 0
+hits on 56 files. Brief: [11](./briefs/done/11-find-the-ai-tells-in-the-ui-text.md).
