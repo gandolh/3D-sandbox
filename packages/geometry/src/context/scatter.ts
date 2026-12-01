@@ -3,26 +3,9 @@ import * as THREE from "three";
 import { ensureStandardAttributes } from "../attributes.js";
 
 export type { ScatterInstance };
-// The placement half of this module moved to `@solstice/schema/derive`: it is
-// pure arithmetic over the document, and the linter has to reproduce it exactly
-// to count a row planting. What stays here is the half that needs `three`.
 export { scatterInstances };
 
-/**
- * Placeholder vegetation: a cone on a cylinder, at the planting's own height.
- *
- * Deliberately crude. The asset manifest does not exist yet, and a proxy that
- * looked plausible would be mistaken for the real thing in a screenshot — which
- * is exactly how a placeholder survives to production.
- *
- * It does have to be the right *size*, though. A single fixed proxy made a bed
- * of roses into six-metre cones towering over the house, which is not a
- * placeholder being honest about being a placeholder — it is a scene that
- * cannot be composed.
- */
 export function proxyTreeGeometry(height = 6): THREE.BufferGeometry {
-  // A third trunk, two thirds crown, and a crown as wide as it is roughly half
-  // tall — the proportions read as "shrub" or "tree" purely from the height.
   const trunkHeight = height / 3;
   const crownHeight = height - trunkHeight;
   const radius = crownHeight * 0.36;
@@ -38,7 +21,6 @@ export function proxyTreeGeometry(height = 6): THREE.BufferGeometry {
   return merged;
 }
 
-/** Minimal non-indexed merge — enough for proxies, no BufferGeometryUtils import. */
 export function mergeSimple(geometries: readonly THREE.BufferGeometry[]): THREE.BufferGeometry {
   const positions: number[] = [];
   const normals: number[] = [];
@@ -66,11 +48,9 @@ export function mergeSimple(geometries: readonly THREE.BufferGeometry[]): THREE.
   return ensureStandardAttributes(out);
 }
 
-/** One `InstancedMesh` per field. Instancing is the whole point of the tier. */
 export function buildScatterMesh(
   field: ScatterField,
   material: THREE.Material,
-  /** Placed instances, when the caller has already computed or filtered them. */
   only?: readonly ScatterInstance[],
 ): { mesh: THREE.InstancedMesh; instances: readonly ScatterInstance[] } {
   const instances = only ?? scatterInstances(field);

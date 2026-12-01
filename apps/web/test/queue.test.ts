@@ -11,8 +11,6 @@ const shot = (id: string, render: Partial<Shot["render"]> = {}): Shot => ({
 
 describe("renderQueue", () => {
   it("keeps document order", () => {
-    // The storyboard's order is the author's, and sorting by cost would
-    // silently reorder it.
     const queue = renderQueue([shot("c", { samples: 10 }), shot("a"), shot("b", { samples: 50 })]);
     expect(queue.map((r) => r.shot?.id)).toEqual(["c", "a", "b"]);
   });
@@ -32,7 +30,6 @@ describe("renderQueue", () => {
 
 describe("estimateQueue", () => {
   it("reproduces the measured figure at the measured size", () => {
-    // 600 samples at 1920 × 1080 was timed at ~870 s.
     const { seconds } = estimateQueue(renderQueue([shot("a")]));
     expect(seconds).toBeCloseTo(600 / MEASURED_SAMPLES_PER_SECOND, 5);
     expect(seconds).toBeGreaterThan(800);
@@ -40,7 +37,6 @@ describe("estimateQueue", () => {
   });
 
   it("scales with pixel count, not with sample count alone", () => {
-    // Quarter the area, quarter the time — the rate is per-pixel work.
     const full = estimateQueue(renderQueue([shot("a", { samples: 100 })]));
     const quarter = estimateQueue(renderQueue([shot("a", { samples: 100, width: 960, height: 540 })]));
     expect(full.samples).toBe(quarter.samples);
@@ -51,7 +47,6 @@ describe("estimateQueue", () => {
     const estimate = estimateQueue(renderQueue([shot("a"), shot("b"), shot("c"), shot("d")]));
     expect(estimate.shots).toBe(4);
     expect(estimate.samples).toBe(2400);
-    // The number this feature exists to put in front of someone: about an hour.
     expect(formatDuration(estimate.seconds)).toBe("58 min");
   });
 

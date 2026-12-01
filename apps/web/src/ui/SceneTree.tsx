@@ -35,15 +35,6 @@ function Node({
     </>
   );
 
-  /**
-   * A heading is structure, not a broken control.
-   *
-   * "Site", "Terrain", "Ground floor" and the tier headers used to be
-   * `<button disabled>`, which tells a screen reader there is a thing you could
-   * press if only it worked. They select nothing and never did. Rendered as
-   * presentational rows they simply drop out of the control count, and the
-   * tree's item count becomes the number of things you can actually reach.
-   */
   if (id === undefined) {
     return (
       <div role="presentation" style={{ paddingLeft: 7 + depth * 12 }} className={`${shared} cursor-default text-ink`}>
@@ -55,14 +46,8 @@ function Node({
   return (
     <div
       role="treeitem"
-      // Flat tree: depth is carried by `aria-level` rather than by nesting, so
-      // the outline a sighted reader gets from the indent is the one a screen
-      // reader announces.
       aria-level={depth + 1}
       aria-selected={selected}
-      // Roving tab stop. The whole tree is one stop in the tab order — tabbing
-      // through sixty walls to reach the viewport is not navigation, it is a
-      // punishment — and the arrow keys move within it.
       tabIndex={selected ? 0 : -1}
       data-node="1"
       onClick={() => select(id)}
@@ -87,24 +72,11 @@ export function SceneTree() {
   const selection = useStore((s) => s.selection);
   if (doc === null) return null;
 
-  /**
-   * Arrow keys walk the tree; Home and End jump to its ends.
-   *
-   * Driven off the DOM rather than off a flattened copy of the document,
-   * because the tree is built from six different collections in render order
-   * and rebuilding that order here would be a second source of truth that
-   * drifts the first time a section is added.
-   */
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
     if (!keys.includes(event.key)) return;
     const items = [...(tree.current?.querySelectorAll<HTMLElement>("[data-node]") ?? [])];
     if (items.length === 0) return;
-    // `findIndex`, not `indexOf`: `document.activeElement` is `Element | null`
-    // and this is an `HTMLElement[]`. Biome's `useIndexOf` fix is right in
-    // general and wrong here, which is why it is an unsafe fix — `tsc` rejects
-    // the rewrite.
-    // activeElement is Element | null against HTMLElement[]
     const here = items.findIndex((el) => el === document.activeElement);
     const next =
       event.key === "Home"
@@ -127,9 +99,6 @@ export function SceneTree() {
           role="tree"
           aria-label="Scene tree"
           onKeyDown={onKeyDown}
-          // With nothing selected there is no roving stop, so the tree would be
-          // unreachable by keyboard entirely. This makes the container itself
-          // the stop until the first selection exists.
           tabIndex={selection === null ? 0 : -1}
           className="px-1.5 pb-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
         >
@@ -189,8 +158,6 @@ export function SceneTree() {
               label={field.id}
               depth={1}
               glyph="✦"
-              // A row planting's count comes from its spacing, so quoting a
-              // density here would be quoting a number nothing uses.
               badge={
                 field.arrangement === "rows"
                   ? `${field.rowSpacing[0]} × ${field.rowSpacing[1]} m`

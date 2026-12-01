@@ -1,23 +1,8 @@
-/**
- * Dev server for the impostor bake.
- *
- * Vite rather than a bare `http` server purely so the page's `three` import
- * resolves — the bake page is a module with bare specifiers, and writing an
- * import map by hand to avoid one dependency would be a worse trade.
- *
- * Serves `assets-src/` alongside the page and accepts the finished atlas on
- * `POST /bake`, writing it next to its source. Uploading it back is the simplest
- * way out of the browser: reading a multi-megabyte canvas through the automation
- * channel as base64 is not.
- */
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { dirname, extname, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
-// `.ts`, not `.js`: this file is run by `node` directly, whose type-stripping
-// does not remap a `.js` specifier onto a `.ts` file — with `.js` the server
-// did not start at all. `assets/` is not compiled by any tsconfig.
 import { insideRoot } from "./paths.ts";
 import { BakeTargetError, writeImpostor } from "./write.ts";
 
@@ -37,9 +22,6 @@ const server = await createServer({
   root: here,
   configFile: false,
   logLevel: "warn",
-  // Loopback explicitly. This server writes files into the repo on an
-  // unauthenticated POST; it must never be reachable from the network, and
-  // Vite's default host has changed between major versions before.
   server: { host: "127.0.0.1", port: 5199, strictPort: true },
   plugins: [
     {
@@ -81,9 +63,6 @@ const server = await createServer({
                 const meta = String(form.get("meta"));
                 const atlas = form.get("atlas") as File;
 
-                // Inside the asset's own directory, which is what the
-                // manifest scan picks up and what gets committed — see
-                // `impostorDir`.
                 const outDir = await writeImpostor(assetsRoot, asset, Buffer.from(await atlas.arrayBuffer()), meta);
 
                 console.log(`✓ ${asset} → ${outDir}`);

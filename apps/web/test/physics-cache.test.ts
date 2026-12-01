@@ -4,13 +4,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { collidersFor, disposePhysics, physicsFor, sizesFromMap } from "../src/lib/physics.js";
 import { DEFAULT_SCENE_ID, sceneById } from "../src/scenes.js";
 
-/**
- * The cache must be keyed on everything a world is derived from.
- *
- * `PhysicsWorld.create` is stubbed rather than run: what is under test is which
- * inputs cause a rebuild, and standing up Rapier's WASM heap to count calls
- * would make the test slower without making it say more.
- */
 const stubCreate = () => {
   let n = 0;
   return vi
@@ -44,12 +37,6 @@ describe("physicsFor", () => {
   });
 
   it("rebuilds when asset sizes arrive, at the same revision", async () => {
-    // The whole bug. Open a scene, use drop-to-floor before the models land,
-    // and the world cached at revision 1 has *no placement colliders at all* —
-    // `deriveColliders` skips any placement whose asset has no size. The models
-    // then load; `setAssetSizes` does not bump the revision, and must not. Every
-    // later drop reused that world, so a bench dropped over a table fell
-    // straight through it.
     const create = stubCreate();
     const before = await physicsFor({ doc, revision: 1, sizes: empty });
     const after = await physicsFor({ doc, revision: 1, sizes: withTable });
@@ -58,9 +45,6 @@ describe("physicsFor", () => {
   });
 
   it("does not rebuild for an equal-but-distinct size map", async () => {
-    // Identity, deliberately: the store replaces the map when sizes change and
-    // otherwise hands back the same reference, so identity is both correct and
-    // cheap. A deep comparison would walk every asset on every drop.
     const create = stubCreate();
     await physicsFor({ doc, revision: 1, sizes: withTable });
     await physicsFor({ doc, revision: 1, sizes: withTable });
@@ -82,10 +66,6 @@ describe("physicsFor", () => {
 
 describe("the collider overlay's own inputs", () => {
   it("gains placement boxes only once sizes exist", async () => {
-    // What the overlay effect draws. It listed `[doc, revision, showColliders]`
-    // as its dependencies while reading `assetSizes`, so turning colliders on
-    // before the models landed showed no placement box — indefinitely, since
-    // nothing else was going to change. `assetSizes` is in the deps now.
     const withPlacement: SceneDocument = {
       ...doc,
       subject: {

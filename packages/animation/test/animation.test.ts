@@ -16,8 +16,6 @@ describe("evaluateTrack", () => {
   });
 
   it("holds flat outside the track rather than extrapolating", () => {
-    // A sun that keeps rising past the end of the study because the gradient
-    // said so is worse than one that stops.
     expect(evaluateTrack(sun, -50)).toBe(360);
     expect(evaluateTrack(sun, 999)).toBe(1200);
   });
@@ -52,9 +50,7 @@ describe("evaluateTrack", () => {
       { at: 10, value: 100, easing: "linear" },
       { at: 20, value: 200, easing: "in" },
     ]);
-    // Linear segment: exactly halfway.
     expect(evaluateTrack(mixed, 5)).toBeCloseTo(50, 6);
-    // Eased-in segment: behind halfway at the midpoint.
     expect(evaluateTrack(mixed, 15)).toBeLessThan(150);
   });
 });

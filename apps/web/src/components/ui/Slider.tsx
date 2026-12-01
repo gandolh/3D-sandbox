@@ -2,22 +2,16 @@ import { Slider as BaseSlider } from "@base-ui/react/slider";
 import { cn } from "../../lib/cn.js";
 
 export interface SliderProps {
-  /** Names the thumb for a screen reader. */
   label: string;
   min: number;
   max: number;
   step: number;
   value: number;
   onValueChange: (value: number) => void;
-  /**
-   * `track` draws its own bar and thumb. `scrub` is invisible: it lies over a strip the caller draws, takes the
-   * drag, and shows only a focus outline.
-   */
   look?: "track" | "scrub";
   className?: string;
 }
 
-/** A single-value slider. Each move of a drag reports its value; arrow keys step it. */
 export function Slider({ label, min, max, step, value, onValueChange, look = "track", className }: SliderProps) {
   const scrub = look === "scrub";
   return (

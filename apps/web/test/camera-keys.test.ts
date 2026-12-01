@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { flyDelta, MAX_DELTA_SECONDS, SPEED_PER_DISTANCE, startsFly } from "../src/engine/cameraKeys.js";
 
-// Looking north (-Z), level. Right is +X.
 const north = { forward: { x: 0, y: 0, z: -1 }, up: { x: 0, y: 1, z: 0 } };
 const keys = (...codes: string[]) => new Set(codes);
 const at = (set: Set<string>, view = north, distance = 10, dt = 0.1) => flyDelta(set, view, distance, dt);

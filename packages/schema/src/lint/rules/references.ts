@@ -1,11 +1,6 @@
 import { materialReferences } from "../../derive/materials.js";
 import type { RawFinding, Rule } from "../types.js";
 
-/**
- * Every material id must resolve against the document's own `materials` table.
- * The table is in-document rather than global so a scene file stays
- * self-contained and hand-readable.
- */
 export const materialResolves: Rule = {
   name: "material-resolves",
   run(doc) {
@@ -24,10 +19,6 @@ export const materialResolves: Rule = {
   },
 };
 
-/**
- * Unused materials are a warning, not an error — they are usually a leftover
- * from an edit, and they cost nothing but noise.
- */
 export const materialsAreUsed: Rule = {
   name: "materials-are-used",
   run(doc) {
@@ -45,11 +36,6 @@ export const materialsAreUsed: Rule = {
   },
 };
 
-/**
- * Asset references are checked only when a manifest is supplied. During early
- * authoring there is no manifest, and a rule that always fires is a rule people
- * learn to ignore.
- */
 export const assetResolves: Rule = {
   name: "asset-resolves",
   run(doc, opts) {
@@ -76,15 +62,6 @@ export const assetResolves: Rule = {
   },
 };
 
-/**
- * A textured material's `<source>/<slug>` must be a known material, checked only
- * when a list is supplied, like `asset-resolves`.
- *
- * A separate rule because the failure is quieter than an invented model. An
- * unknown slug downloads nothing, and the material renders as its `baseColor`
- * stand-in with no error anywhere. `procedural` has no slug, and a material
- * without one has nothing to look up, so both are skipped.
- */
 export const materialSlugResolves: Rule = {
   name: "material-slug-resolves",
   run(doc, opts) {

@@ -10,7 +10,6 @@ const button = (primary: boolean): string =>
     primary ? "border-accent bg-accent font-semibold text-accent-ink" : "border-line bg-panel text-ink"
   }`;
 
-/** The app's modal questions, one at a time, from `state.dialog`. */
 export function SceneDialogs() {
   const dialog = useStore((s) => s.dialog);
   if (dialog === null) return null;
@@ -19,14 +18,6 @@ export function SceneDialogs() {
   return <NewHouse copy={dialog.copy} tool={dialog.tool} error={dialog.error} />;
 }
 
-/**
- * The warning before drawing in a scene with a builder.
- *
- * Its builder is the scene's source and its JSON is output, so `npm run
- * scenes` writes the JSON again from the TypeScript and anything drawn here is
- * gone. Said once per scene per session, plainly, with the way out next to it:
- * a copy with no builder, which nothing rebuilds.
- */
 function BuilderWarning({ tool }: { tool: PlanTool }) {
   const doc = useStore((s) => s.document);
   const apiState = useStore((s) => s.apiState);
@@ -78,7 +69,6 @@ function BuilderWarning({ tool }: { tool: PlanTool }) {
   );
 }
 
-/** New house, or Save as a new house: a title, the id it makes, and Create. */
 function NewHouse({ copy, tool, error }: { copy: boolean; tool?: PlanTool | undefined; error?: string | undefined }) {
   const doc = useStore((s) => s.document);
   const [title, setTitle] = useState(copy && doc !== null ? `${doc.title} copy` : "");
@@ -90,7 +80,6 @@ function NewHouse({ copy, tool, error }: { copy: boolean; tool?: PlanTool | unde
     setBusy(true);
     const why = await createHouse(title, { copy, ...(tool === undefined ? {} : { tool }) });
     setBusy(false);
-    // Still open, with the reason: an id already taken asks for another title.
     if (why !== null) setDialog({ kind: "new-house", copy, ...(tool === undefined ? {} : { tool }), error: why });
   };
   return (
@@ -149,7 +138,6 @@ function NewHouse({ copy, tool, error }: { copy: boolean; tool?: PlanTool | unde
   );
 }
 
-/** Save found the file changed on disk since it was opened: nothing was written. */
 function StaleSave() {
   const doc = useStore((s) => s.document);
   const close = (): void => setDialog(null);

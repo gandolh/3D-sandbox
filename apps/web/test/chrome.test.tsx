@@ -4,14 +4,6 @@ import { describe, expect, it, vi } from "vitest";
 import type { RenderProgress } from "../src/engine/PathTracer.js";
 import { RenderOverlay } from "../src/ui/RenderOverlay.jsx";
 
-/**
- * The live regions and keyboard access of 2026-09-12, finally asserted.
- *
- * Both were verified by reading and by a screenshot, because nothing in this
- * project could render a component. The keyboard fix had to record that
- * Escape-to-cancel was *unverified here*; the physics-cache fix had to say a
- * dependency array was "verified by reading". This is that gap closing.
- */
 const progress = (over: Partial<RenderProgress> = {}): RenderProgress => ({
   phase: "rendering",
   build: 1,
@@ -23,18 +15,11 @@ const progress = (over: Partial<RenderProgress> = {}): RenderProgress => ({
 
 describe("the render overlay", () => {
   it("puts focus on Cancel as soon as it appears", () => {
-    // It is the control that stops an hour of GPU, and it was the hardest
-    // thing in the app to reach — a small button behind every control in the
-    // toolbar and the whole scene tree.
     render(<RenderOverlay progress={progress()} onCancel={vi.fn()} />);
     expect(document.activeElement).toBe(screen.getByRole("button", { name: /cancel/i }));
   });
 
   it("cancels on Escape, from wherever focus happens to be", async () => {
-    // Bound on `window` rather than the overlay, because when someone starts a
-    // render focus is usually on the canvas. This is the assertion the keyboard
-    // fix could not make: its own end-to-end attempt was drowned out by a machine
-    // that path-traces at 77 s per sample.
     const onCancel = vi.fn();
     render(<RenderOverlay progress={progress()} onCancel={onCancel} />);
     document.body.focus();
@@ -50,8 +35,6 @@ describe("the render overlay", () => {
   });
 
   it("announces milestones politely, and never the sample counter", () => {
-    // The numbers change many times a second. A live region carrying them
-    // would read the sample count aloud continuously and be switched off.
     const { container } = render(
       <RenderOverlay progress={progress({ queue: { index: 2, total: 4 }, label: "South-west" })} onCancel={vi.fn()} />,
     );

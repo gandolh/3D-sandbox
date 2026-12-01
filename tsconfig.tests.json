@@ -1,6 +1,4 @@
 {
-  // Typechecks what no workspace tsconfig includes: the package and API tests, the asset scripts and the
-  // Vitest config. `npm run typecheck` reads only each package's src/.
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,

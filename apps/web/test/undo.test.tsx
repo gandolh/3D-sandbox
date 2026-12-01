@@ -86,7 +86,6 @@ describe("the undo keys", () => {
   });
 
   it("leave a text field's own undo alone", async () => {
-    // Ctrl+Z in an Inspector field undoes the typing, not the document.
     render(
       <>
         <Toolbar onSave={vi.fn()} />

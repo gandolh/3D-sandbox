@@ -5,16 +5,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BakeTargetError, impostorDir, writeImpostor } from "../bake/write.ts";
 import { readManifest } from "../manifest.js";
 
-/**
- * Where a bake lands, judged by whether the manifest then finds it.
- *
- * Asserting that the atlas exists somewhere proves nothing: the defect was that
- * it existed at `<source>/impostor/`, where the manifest reads a phantom asset
- * called `impostor` and the tree it was baked for has no impostor at all.
- */
 let root: string;
 
-/** A downloaded model, as `download.sh` leaves one. */
 const model = async (id: string): Promise<void> => {
   await mkdir(join(root, id), { recursive: true });
   await writeFile(join(root, id, `${id.split("/")[1]}_2k.gltf`), "{}");

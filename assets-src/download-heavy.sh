@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# The assets `download.sh` skips for size. Generated — re-run `npm run assets`.
-# These are decimation *sources*, not things to commit: see DOWNLOADS.md.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -20,8 +18,6 @@ fetch_one() {                                 # url target expected_bytes
     fi
   fi
 
-  # Never onto the target itself: an interrupted transfer must not leave
-  # something the existence check above will accept for the rest of time.
   curl -fsSL -o "$target.part" "$url"
   got=$(wc -c < "$target.part")
   if [ "$want" -gt 0 ] && [ "$got" -ne "$want" ]; then

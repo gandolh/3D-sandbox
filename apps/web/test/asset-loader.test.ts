@@ -3,19 +3,11 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadAssets } from "../src/engine/AssetLoader.js";
 
-/**
- * Every failure here resolves to "no asset" rather than throwing, because a
- * production build has no `/assets-src` at all and the correct behaviour there
- * is the proxy, not a blank viewport. Four separate paths do that silently,
- * which is exactly why they need saying out loud.
- */
 const respondWith = (impl: (url: string) => Response | Promise<Response>) =>
   vi.stubGlobal("fetch", (input: RequestInfo | URL) => Promise.resolve(impl(String(input))));
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  // Spies too: a stubbed loader left standing would quietly make a later test
-  // pass for the wrong reason.
   vi.restoreAllMocks();
 });
 
@@ -42,7 +34,6 @@ describe("loadAssets", () => {
         : new Response("nope", { status: 500 }),
     );
     const loaded = await loadAssets();
-    // Absent, so the generator falls back to its proxy rather than to nothing.
     expect(loaded.assets.get("a/b")).toBeUndefined();
   });
 
@@ -57,13 +48,6 @@ describe("loadAssets", () => {
   });
 
   it("yields no maps when the library holds none", async () => {
-    // Rewritten. This test used to stub `materials: []` and then assert
-    // `maps("wall")` was undefined, which it is **whatever the key formula
-    // does** — an empty library returns undefined for every key. Swapping
-    // `${source}/${slug}` for `${slug}/${source}` left it passing.
-    //
-    // It is kept as the genuine empty-library case and the mapping itself is
-    // tested against a populated one, below, where a wrong key is visible.
     respondWith((url) => (url.endsWith("index.json") ? json({ materials: [] }) : new Response("", { status: 404 })));
     const loaded = await loadAssets();
     const source = loaded.materialsFor({
@@ -73,25 +57,12 @@ describe("loadAssets", () => {
   });
 });
 
-/**
- * One library, many documents.
- *
- * Everything the library holds is keyed by its own `<source>/<slug>` names and
- * downloaded once. Everything a *document* needs is keyed by that document's
- * ids. Conflating the two is what made every scene after the first render
- * untextured and unphysical: the mapping was built when the download landed,
- * against whichever scene was open at that moment, and then reused forever.
- *
- * So the property under test is not "the mapping is right" but "the mapping is
- * a function of the document you pass, and stays one".
- */
 describe("the library outlives any one document", () => {
   const stubLoaders = () => {
     vi.spyOn(THREE.TextureLoader.prototype, "loadAsync").mockImplementation(async () =>
       Promise.resolve(new THREE.Texture()),
     );
     const scene = new THREE.Scene();
-    // 1.2 x 0.75 x 0.8: a table, so a wrong size is recognisable as one.
     scene.add(new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.75, 0.8)));
     vi.spyOn(GLTFLoader.prototype, "loadAsync").mockImplementation(async () => Promise.resolve({ scene }) as never);
   };
@@ -110,16 +81,12 @@ describe("the library outlives any one document", () => {
     );
     const loaded = await loadAssets();
 
-    // Greenhollow's name for it, then Elmsgate's. Both must resolve, in either
-    // order, from the one library — and neither document's ids may leak into
-    // the other's lookup.
     const first = loaded.materialsFor(docWith({ "plaster-lime": { source: "polyhaven", slug: "clay_plaster" } }));
     const second = loaded.materialsFor(docWith({ "render-stucco": { source: "polyhaven", slug: "clay_plaster" } }));
 
     expect(first.maps("plaster-lime")).toBeDefined();
     expect(second.maps("render-stucco")).toBeDefined();
     expect(second.maps("plaster-lime")).toBeUndefined();
-    // And the first view is unchanged by the second having been taken.
     expect(first.maps("plaster-lime")).toBeDefined();
     expect(first.maps("render-stucco")).toBeUndefined();
   });
@@ -138,23 +105,11 @@ describe("the library outlives any one document", () => {
     );
     const loaded = await loadAssets();
 
-    // `deriveColliders` skips any placement whose size it does not know. A
-    // table filtered to one scene's placements is how a later scene's bench
-    // ended up with no collider at all — no overlay box, and drop-to-rest
-    // falling through the terrain.
     expect([...loaded.sizes.keys()].sort()).toEqual(["a/bench", "a/table"]);
     expect(loaded.sizes.get("a/bench")?.map((n) => Number(n.toFixed(3)))).toEqual([1.2, 0.75, 0.8]);
   });
 });
 
-/**
- * The half of the module that does something when everything works.
- *
- * Every other test here asserts `toBeUndefined()`, which is the right
- * assertion for five failure paths and cannot say anything about the logic
- * those paths exist to protect: the triangle gate, the per-role colour space,
- * and the key that maps a document's material id onto the library's.
- */
 describe("loadAssets, when the assets are there", () => {
   const meshScene = (w = 1.2, h = 0.75, d = 0.8) => {
     const scene = new THREE.Scene();
@@ -185,9 +140,6 @@ describe("loadAssets, when the assets are there", () => {
   });
 
   it("gates out a glTF that parses but carries no mesh", async () => {
-    // Not a failure path — the file loads fine. Letting it in would replace a
-    // visible proxy with nothing at all, which reads as the scene being wrong
-    // rather than the asset being absent.
     stubGltf(new THREE.Scene());
     respondWith((url) =>
       url.endsWith("index.json")
@@ -200,9 +152,6 @@ describe("loadAssets, when the assets are there", () => {
   });
 
   it("assigns colour space by the map's role, not to every map alike", async () => {
-    // Only the base colour is colour. Normal, roughness and occlusion are data,
-    // and sRGB-decoding them makes surfaces subtly and unexplainably wrong —
-    // the kind of error that is never traced back to the loader.
     stubTextures();
     respondWith((url) =>
       url.endsWith("index.json")
@@ -229,10 +178,6 @@ describe("loadAssets, when the assets are there", () => {
   });
 
   it("builds the library key as source/slug, and fails if that changes", async () => {
-    // The assertion the old test could not make. The library is keyed
-    // `<source>/<slug>`; a document names the same material by its own id. Swap
-    // the halves of the formula and the lookup misses, which shows up as every
-    // surface silently staying its fallback colour.
     stubTextures();
     respondWith((url) =>
       url.endsWith("index.json")
@@ -243,8 +188,6 @@ describe("loadAssets, when the assets are there", () => {
     const source = loaded.materialsFor({
       materials: {
         wall: { label: "W", source: "polyhaven", slug: "clay_plaster" },
-        // The reversed key, spelled out as a document material. If the formula
-        // were `${slug}/${source}` this would be the one that resolved.
         decoy: { label: "D", source: "clay_plaster", slug: "polyhaven" },
       },
     } as never);
@@ -267,22 +210,11 @@ describe("loadAssets, when the assets are there", () => {
     expect(impostor).toBeDefined();
     expect(impostor!.angles).toBe(16);
     expect(impostor!.size).toEqual([2.9, 4.6, 4.3]);
-    // An atlas is a strip of discrete views: filtering across a slice boundary
-    // bleeds one angle into the next, and mipmaps do it worse at distance,
-    // which is exactly where impostors are used.
     expect(impostor!.texture.generateMipmaps).toBe(false);
     expect(impostor!.texture.wrapS).toBe(THREE.ClampToEdgeWrapping);
   });
 });
 
-/**
- * One file, one texture — however many roles it fills.
- *
- * Poly Haven's `arm` image is occlusion, roughness and metalness at once, and
- * the manifest maps all three roles to it. Loaded per role, each material paid
- * for three `Texture` objects of the same 2k image: three decodes, three GPU
- * uploads.
- */
 describe("a texture shared between roles", () => {
   const ARM = {
     map: "p/clay_plaster_diff_2k.jpg",
@@ -323,8 +255,6 @@ describe("a texture shared between roles", () => {
   });
 
   it("is not shared across a colour-space boundary", async () => {
-    // If a pattern ever mapped one file to both the base colour and a data
-    // role, sharing would give one of them the other's decode.
     vi.spyOn(THREE.TextureLoader.prototype, "loadAsync").mockImplementation(async () => new THREE.Texture());
     libraryWith({ map: "p/one.jpg", roughnessMap: "p/one.jpg" });
     const maps = await wallMaps();
@@ -335,8 +265,6 @@ describe("a texture shared between roles", () => {
   });
 
   it("is disposed exactly once when the load is abandoned", async () => {
-    // Three roles must not become three `dispose()` calls on one texture —
-    // nor zero.
     const controller = new AbortController();
     const made: THREE.Texture[] = [];
     vi.spyOn(THREE.TextureLoader.prototype, "loadAsync").mockImplementation(async () => {

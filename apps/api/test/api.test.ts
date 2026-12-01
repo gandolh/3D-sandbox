@@ -19,7 +19,6 @@ beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), "solstice-api-"));
   reference = JSON.parse(await readFile(REFERENCE, "utf8")) as Record<string, unknown>;
   await writeFile(join(dir, "villa-carpathia.scene.json"), serializeScene(reference as never), "utf8");
-  // An empty environment, so a PORT or HOST in the shell running the tests changes nothing.
   ({ app, index } = await buildApp(loadConfig({ scenesDir: dir, databasePath: ":memory:" }, {})));
 });
 
@@ -66,7 +65,6 @@ describe("reading a scene", () => {
 });
 
 describe("path traversal", () => {
-  // The id becomes a filename. This is the security boundary, not a nicety.
   it.each(["..", "../secrets", "..%2Fsecrets", "a/b", "a.b", "-leading"])("rejects %s", async (id) => {
     const res = await get(`/api/scenes/${id}`);
     expect([400, 404]).toContain(res.statusCode);
@@ -139,9 +137,6 @@ describe("writing", () => {
     expect((await app.inject({ method: "POST", url: "/api/scenes", payload: fresh })).statusCode).toBe(409);
   });
 
-  // The test above creates the first scene through the API, so the index knows
-  // about it and the test passes whichever of the two is asked. This one writes
-  // the file behind the API's back, so only a check against the disk refuses.
   it("refuses to create over a hand-written file the index has not seen", async () => {
     const handmade = { ...structuredClone(reference), id: "handmade", title: "Precious Hand-Edited Scene" };
     const path = join(dir, "handmade.scene.json");
@@ -181,8 +176,6 @@ describe("deleting", () => {
 });
 
 describe("the index is derived, not authoritative", () => {
-  // The property the whole persistence design rests on: scenes are hand-edited
-  // outside this service routinely, so a rescan has to catch up.
   it("picks up a file written behind the API's back", async () => {
     const smuggled = { ...structuredClone(reference), id: "smuggled", title: "Smuggled In" };
     await writeFile(join(dir, "smuggled.scene.json"), serializeScene(smuggled as never), "utf8");
@@ -217,15 +210,6 @@ describe("the index is derived, not authoritative", () => {
   });
 });
 
-/**
- * Who may call this API, and what it says when it fails.
- *
- * The service is deliberately unauthenticated and bound to loopback, which is a
- * settled decision and fine. What was not fine was `origin: true` on top of it:
- * that reflects the caller's own origin back, which is not a relaxed CORS
- * setting but the removal of the browser's same-origin protection. Any page in
- * any tab could read every scene on the machine and delete them.
- */
 describe("the cross-origin boundary", () => {
   const preflight = (origin: string) =>
     app.inject({
@@ -241,15 +225,10 @@ describe("the cross-origin boundary", () => {
 
   it("does not reflect a foreign origin", async () => {
     const res = await preflight("https://evil.example");
-    // The absence is the whole assertion: with no allow-origin header the
-    // browser refuses to hand the response to the calling page.
     expect(res.headers["access-control-allow-origin"]).toBeUndefined();
   });
 
   it("keeps a 500's detail out of the response", async () => {
-    // Deleting the scenes directory out from under a running app is the
-    // cheapest way to reach the unanticipated-failure branch. Whatever comes
-    // back must not carry a filesystem path.
     await rm(dir, { recursive: true, force: true });
     const res = await app.inject({
       method: "PUT",
@@ -265,12 +244,6 @@ describe("the cross-origin boundary", () => {
   });
 });
 
-/**
- * Writing a scene must not be able to destroy one.
- *
- * Two separate promises: a write either lands whole or not at all, and a write
- * built on a stale read is refused rather than silently winning.
- */
 describe("writing a scene", () => {
   const read = () => app.inject({ method: "GET", url: "/api/scenes/villa-carpathia" });
 
@@ -283,7 +256,6 @@ describe("writing a scene", () => {
     const before = await read();
     const stale = Number(before.headers["x-scene-mtime"]);
 
-    // Someone else saves in the meantime.
     const meanwhile = { ...reference, title: "Changed by someone else" };
     await app.inject({ method: "PUT", url: "/api/scenes/villa-carpathia", payload: meanwhile });
 
@@ -295,7 +267,6 @@ describe("writing a scene", () => {
     });
     expect(res.statusCode).toBe(409);
 
-    // And it changed nothing: the other person's title is still on disk.
     const after = await read();
     expect(after.json<{ title: string }>().title).toBe("Changed by someone else");
   });
@@ -313,8 +284,6 @@ describe("writing a scene", () => {
   });
 
   it("does not create a scene through PUT", async () => {
-    // A typo'd id used to write a second scene beside the one being edited,
-    // and the index listed it. Creation has exactly one door, and it is POST.
     const res = await app.inject({
       method: "PUT",
       url: "/api/scenes/villa-carpthia",
@@ -325,9 +294,6 @@ describe("writing a scene", () => {
   });
 
   it("leaves no temp files beside the scenes", async () => {
-    // The atomic write puts its temp file in the same directory on purpose —
-    // rename is only atomic within a filesystem — so it has to clean up after
-    // itself or the index would start scanning half-written documents.
     await app.inject({ method: "PUT", url: "/api/scenes/villa-carpathia", payload: reference });
     expect((await readdir(dir)).filter((f) => f.endsWith(".tmp"))).toEqual([]);
   });
@@ -335,7 +301,6 @@ describe("writing a scene", () => {
 
 describe("which scenes have a builder", () => {
   it("says so per scene, from src/<id>.ts beside the scene files", async () => {
-    // Villa gets a builder file; a drawn scene beside it does not.
     await mkdir(join(dir, "src"));
     await writeFile(join(dir, "src", "villa-carpathia.ts"), "export default {};\n", "utf8");
     const drawn = { ...reference, id: "test-cottage", title: "Test Cottage" };
@@ -355,7 +320,6 @@ describe("which scenes have a builder", () => {
     await writeFile(join(dir, "src", "villa-carpathia.ts"), "export default {};\n", "utf8");
     const after = (await get("/api/scenes")).json<{ scenes: { hasBuilder: boolean }[] }>();
     expect(after.scenes[0]!.hasBuilder).toBe(true);
-    // And the index itself holds no such column.
     expect(Object.keys(index.list()[0]!)).not.toContain("hasBuilder");
   });
 

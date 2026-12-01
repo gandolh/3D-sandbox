@@ -11,13 +11,10 @@ import { useOpeningTool } from "./useOpeningTool.jsx";
 import { useSelectTool } from "./useSelectTool.jsx";
 import { useWallTool } from "./useWallTool.jsx";
 
-/** Used until the surface has been measured, and forever in a DOM that does no layout. */
 const FALLBACK_SIZE = { width: 800, height: 600 };
 
-/** A press that travels further than this, in px, is a drag and not a click. */
 const CLICK_SLOP = 4;
 
-/** An empty level to hand the tools when the document has none, so hooks run unconditionally. */
 const NO_LEVEL: Level = {
   id: "none",
   name: "No levels",
@@ -28,14 +25,6 @@ const NO_LEVEL: Level = {
   rooms: [],
 };
 
-/**
- * The world point under a pointer event, `[x, z]` metres.
- *
- * Measured against the SVG's own box and the view transform, both of which the
- * app controls, rather than through `getScreenCTM`: the answer is the same, and
- * this one is plain arithmetic a test can check without a layout engine. Every
- * drawing tool reads the pointer through this one function.
- */
 export function pointerWorld(
   svg: SVGSVGElement,
   view: ViewTransform,
@@ -45,19 +34,10 @@ export function pointerWorld(
   return toWorld(view, [event.clientX - box.left, event.clientY - box.top]);
 }
 
-/** Fit the view to a level at the surface's current size. */
 export function fitTo(level: Level | undefined, width: number, height: number): ViewTransform {
   return fitExtent(levelExtent(level?.walls ?? []), width, height);
 }
 
-/**
- * The editable plan: an SVG in world metres, on white.
- *
- * The surface owns the view: wheel zooms about the pointer; middle-button
- * drag pans, and so does Space plus drag, for a trackpad with no middle
- * button. Every other gesture goes to the chosen tool — Select picks parts and
- * drags their grips, Wall draws.
- */
 export function PlanSurface({ doc, level }: { doc: SceneDocument; level: Level | undefined }) {
   const box = useRef<HTMLDivElement | null>(null);
   const svg = useRef<SVGSVGElement | null>(null);
@@ -79,8 +59,6 @@ export function PlanSurface({ doc, level }: { doc: SceneDocument; level: Level |
     tool: boolean;
   } | null>(null);
 
-  // Measure, and keep measuring: the pane changes size with the window and
-  // when the side panels do.
   useLayoutEffect(() => {
     const el = box.current;
     if (el === null) return;
@@ -95,14 +73,10 @@ export function PlanSurface({ doc, level }: { doc: SceneDocument; level: Level |
     return () => observer.disconnect();
   }, []);
 
-  // First paint of a document, or after a scene switch: frame the level.
   useEffect(() => {
     if (view === null) setPlanView(fitTo(level, size.width, size.height));
   }, [view, level, size.width, size.height]);
 
-  // Native, not React's `onWheel`: React attaches wheel listeners as passive,
-  // so `preventDefault` is ignored and Ctrl+wheel or a pinch zooms the whole
-  // page along with the plan.
   useEffect(() => {
     const el = svg.current;
     if (el === null) return;
@@ -120,15 +94,12 @@ export function PlanSurface({ doc, level }: { doc: SceneDocument; level: Level |
     return () => el.removeEventListener("wheel", onWheel);
   }, []);
 
-  // Space held over the plan turns a left drag into a pan. Window-level,
-  // because focus is rarely on the SVG when the hand goes to the space bar.
   useEffect(() => {
     const typing = (target: EventTarget | null): boolean =>
       target instanceof HTMLElement &&
       (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
     const down = (event: KeyboardEvent): void => {
       if (event.key !== " " || !hover.current || typing(event.target)) return;
-      // Otherwise the page scrolls, or a focused toolbar button presses itself.
       event.preventDefault();
       if (!space.current) {
         space.current = true;
@@ -149,13 +120,10 @@ export function PlanSurface({ doc, level }: { doc: SceneDocument; level: Level |
     };
   }, []);
 
-  // Leaving the plan view must not leave a stale coordinate in the readout.
   useEffect(() => () => setPlanPointer(null), []);
 
   const shown = view ?? fitTo(level, size.width, size.height);
 
-  // Both tools run every render — hooks cannot be conditional — and only the
-  // chosen one is active and receives events.
   const context = { doc, level: level ?? NO_LEVEL, view: shown };
   const on = (t: typeof planTool): boolean => planTool === t && level !== undefined;
   const tools: Record<typeof planTool, Tool> = {
@@ -263,8 +231,6 @@ export function PlanSurface({ doc, level }: { doc: SceneDocument; level: Level |
           setGrabbing(false);
         }}
         onDoubleClick={(event) => tool?.doubleClick?.(pointerOf(event))}
-        // The middle button's autoscroll (and, on Linux, its paste) would
-        // otherwise take over the pan.
         onMouseDown={(event) => {
           if (event.button === 1) event.preventDefault();
         }}

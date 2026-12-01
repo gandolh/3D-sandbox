@@ -15,9 +15,6 @@ const entity = (id: string): Element => {
   return el;
 };
 
-// happy-dom does no layout, so every box is at (0, 0): a client coordinate is
-// a surface coordinate. A fixed view makes "where is this wall end on screen"
-// exact arithmetic.
 const VIEW: ViewTransform = { scale: 50, originX: 400, originY: 300 };
 
 beforeEach(() => setPlanSheet(false));
@@ -31,7 +28,6 @@ describe("the plan view opens every scene on every level", () => {
         setPlanLevelId(level.id);
         render(<PlanView />);
         expect(screen.queryByRole("alert")).toBeNull();
-        // Every wall, opening and room on the level is a selectable mark.
         for (const wall of level.walls) {
           expect(entity(wall.id)).toBeTruthy();
           for (const opening of wall.openings) expect(entity(opening.id)).toBeTruthy();
@@ -59,8 +55,6 @@ describe("the plan view opens every scene on every level", () => {
   });
 
   it("shows an empty level as a grid, with no error", () => {
-    // `planSvg` throws on a level with no walls, which is why the plan view
-    // is not built on it. A new house starts exactly like this.
     const doc = parse("villa-carpathia");
     doc.subject.levels.push({
       id: "attic",
@@ -112,8 +106,6 @@ describe("the wheel", () => {
     act(() => setPlanView(VIEW));
     const at: [number, number] = [612, 155];
     const before = toWorld(VIEW, at);
-    // happy-dom's WheelEvent drops `clientX`/`clientY` from its init, so they
-    // are set on the event itself, as a browser would have them.
     const wheel = new WheelEvent("wheel", { deltaY: -240, bubbles: true, cancelable: true });
     Object.defineProperties(wheel, { clientX: { value: at[0] }, clientY: { value: at[1] } });
     act(() => {
@@ -160,7 +152,6 @@ describe("selection", () => {
     loadDocument(doc);
     render(<PlanView />);
     select(doc.subject.levels[0]!.walls[0]!.id);
-    // A middle-button drag pans and must not deselect.
     fireEvent.pointerDown(surface(), { button: 1, pointerId: 2, clientX: 100, clientY: 100 });
     fireEvent.pointerMove(surface(), { pointerId: 2, clientX: 160, clientY: 130 });
     fireEvent.pointerUp(surface(), { button: 1, pointerId: 2, clientX: 160, clientY: 130 });
@@ -186,20 +177,11 @@ describe("selection", () => {
     render(<PlanView />);
     const wall = doc.subject.levels[0]!.walls[2]!;
     expect(entity(wall.id).getAttribute("data-selected")).toBeNull();
-    // What the scene tree's click does.
     act(() => select(wall.id));
     expect(entity(wall.id).getAttribute("data-selected")).toBe("true");
   });
 });
 
-/**
- * The sheet overran its pane and painted over the timeline. It now
- * sits behind the Sheet toggle, and keeps the fix.
- *
- * happy-dom does no layout, so this cannot measure the overrun. It pins the
- * cause instead: `Scroll`'s root is `min-h-0 flex-1`, and those only bound its
- * height when the parent is a flex column that can itself shrink.
- */
 describe("the sheet", () => {
   for (const scene of SCENES) {
     it(`sits in a shrinkable flex column (${scene.id})`, async () => {

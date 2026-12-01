@@ -3,35 +3,23 @@ import { planSvg } from "@solstice/drawing";
 import { errorsOf, type LintFinding, loadScene, type SceneDocument, SceneValidationError } from "@solstice/schema";
 import { sceneLintOptions } from "./lint-options.ts";
 
-/** The file could not be linted at all: it could not be read, or it is not JSON. */
 export interface Unreadable {
   kind: "unreadable";
   path: string;
   reason: string;
 }
 
-/** The file was read and linted. */
 export interface Linted {
   kind: "linted";
   path: string;
-  /** Errors first, then warnings, in rule order, as `lintScene` reports them. */
   findings: readonly LintFinding[];
   errors: number;
   warnings: number;
-  /** The parsed document. Absent when it has errors: `loadScene` refuses those. */
   document?: SceneDocument;
 }
 
 export type SceneFileLint = Unreadable | Linted;
 
-/**
- * Read a scene file, parse it, and lint it with the build's options.
- *
- * Never throws for a bad file; the result says why. A file that is valid JSON
- * but the wrong shape is `linted`, with `schema` findings, because that is a
- * mistake in the scene, the same as any other error a rule finds. Only a file
- * that cannot be read or parsed as JSON is `unreadable`.
- */
 export async function lintSceneFile(path: string): Promise<SceneFileLint> {
   const read = await readJson(path);
   if (read.kind === "unreadable") return read;
@@ -41,7 +29,6 @@ export async function lintSceneFile(path: string): Promise<SceneFileLint> {
     const { document, findings } = loadScene(read.json, options);
     return linted(path, findings, document);
   } catch (error) {
-    // `loadScene` reports shape and lint errors alike by throwing this.
     if (error instanceof SceneValidationError) return linted(path, error.findings);
     throw error;
   }
@@ -50,31 +37,20 @@ export async function lintSceneFile(path: string): Promise<SceneFileLint> {
 export interface Plan {
   kind: "plan";
   path: string;
-  /** The level drawn. */
   levelId: string;
   svg: string;
-  /** Warnings only: a scene with errors is refused. */
   findings: readonly LintFinding[];
 }
 
-/** The scene was read but no plan was drawn, and why. */
 export interface Refused {
   kind: "refused";
   path: string;
   reason: string;
-  /** The lint errors (and warnings) when that is the reason; empty otherwise. */
   findings: readonly LintFinding[];
 }
 
 export type ScenePlan = Unreadable | Refused | Plan;
 
-/**
- * Draw one level's floor plan, as `planSvg` does, from a scene file.
- *
- * A scene with lint errors is refused, since a plan of a broken scene
- * misleads. So is a level id the scene does not have: `planSvg` would quietly
- * draw the first level instead, which is the wrong drawing with no warning.
- */
 export async function planSceneFile(path: string, levelId?: string): Promise<ScenePlan> {
   const lint = await lintSceneFile(path);
   if (lint.kind === "unreadable") return lint;

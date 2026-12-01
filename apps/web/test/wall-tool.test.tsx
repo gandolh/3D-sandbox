@@ -20,8 +20,6 @@ import { PlanView } from "../src/ui/PlanView.jsx";
 import { ToolBar } from "../src/ui/plan/ToolBar.jsx";
 import { useUndoKeys } from "../src/ui/useUndoKeys.js";
 
-// happy-dom does no layout: every box is at (0, 0), so a client coordinate is
-// a surface coordinate, and a fixed view makes world points exact pixels.
 const VIEW: ViewTransform = { scale: 40, originX: 400, originY: 300 };
 const surface = (): SVGSVGElement => screen.getByTestId("plan-surface") as unknown as SVGSVGElement;
 
@@ -37,7 +35,6 @@ const click = (pt: Pt, shiftKey = false) => {
   fireEvent.pointerUp(surface(), { ...at(pt), button: 0, pointerId: 1, shiftKey });
 };
 
-/** Villa Carpathia with an empty attic, the plan view on it. */
 function emptyLevel(): void {
   const doc = SceneDocument.parse(sceneById("villa-carpathia")!.json);
   doc.subject.levels.push({
@@ -63,7 +60,6 @@ beforeEach(() => {
   setPlanSheet(false);
   setPlanTool("select");
   setWallOptions({ thickness: 0.24, height: null, material: null });
-  // Villa has a builder; the draw-anyway warning is answered once, as a person would.
   allowDrawing("villa-carpathia");
   emptyLevel();
 });
@@ -77,14 +73,14 @@ async function pickWall(): Promise<void> {
 describe("drawing a box on an empty level", () => {
   it("makes four walls whose shared corners are exactly equal", async () => {
     await pickWall();
-    click([0.04, -0.03]); // grid snap: (0, 0)
-    move([5.37, -0.1]); // near east
+    click([0.04, -0.03]);
+    move([5.37, -0.1]);
     await userEvent.keyboard("8{Enter}");
-    move([8.1, -4]); // near north
+    move([8.1, -4]);
     await userEvent.keyboard("6{Enter}");
-    move([3, -6.1]); // near west
+    move([3, -6.1]);
     await userEvent.keyboard("8{Enter}");
-    click([0.05, 0.05]); // the first point: closes the loop
+    click([0.05, 0.05]);
 
     const walls = attic().walls;
     expect(walls.map((w) => w.id)).toEqual(["W-05", "W-06", "W-07", "W-08"]);
@@ -106,17 +102,14 @@ describe("drawing a box on an empty level", () => {
         [0, 0],
       ],
     ]);
-    // The tool's defaults: 0.24 m, the level's height (no key), a real material.
     for (const wall of walls) {
       expect(wall.thickness).toBe(0.24);
       expect("height" in wall).toBe(false);
       expect(getState().document!.materials[wall.material]).toBeDefined();
     }
-    // Nothing in the Inspector's error list is about them.
     const ids = new Set(walls.map((w) => w.id));
     expect(lintScene(getState().document!).filter((f) => f.entities.some((e) => ids.has(e)))).toEqual([]);
     expect(getState().undoStack.at(-1)?.label).toBe("Add wall W-08");
-    // The loop closed, so the chain is over.
     expect(surface().querySelector("[data-chain]")).toBeNull();
   });
 
@@ -218,7 +211,6 @@ describe("drawing a box on an empty level", () => {
 
 describe("snapping, as shown", () => {
   it("marks each snap kind with its word", async () => {
-    // Villa's ground floor: W-01 to W-04.
     loadDocument(SceneDocument.parse(sceneById("villa-carpathia")!.json));
     await pickWall();
     const wall = getState().document!.subject.levels[0]!.walls[0]!;
@@ -251,7 +243,6 @@ describe("snapping, as shown", () => {
 });
 
 describe("editing what exists", () => {
-  /** A drawn L: W-05 from (0,0) to (4,0), W-06 from (4,0) to (4,-3). */
   async function drawL(): Promise<void> {
     await pickWall();
     click([0, 0]);
@@ -292,7 +283,6 @@ describe("the tool bar", () => {
     const doc = SceneDocument.parse(sceneById("villa-carpathia")!.json);
     render(<ToolBar doc={{ ...doc, materials: {} }} />);
     const wall = screen.getByRole("button", { name: "Wall" });
-    // A toolbar keeps a disabled button in its arrow-key ring, so it is aria-disabled, not `disabled`.
     expect(wall.getAttribute("aria-disabled")).toBe("true");
     expect(wall.title).toMatch(/no materials/);
   });

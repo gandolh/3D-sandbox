@@ -38,12 +38,9 @@ export function Viewport() {
   const showPlan = useStore((s) => s.showPlan);
   const viewMode = useStore((s) => s.viewMode);
   const assetSizes = useStore((s) => s.assetSizes);
-  // The only thing that changes the viewport camera's focal length is framing a
-  // shot, so the picker's selection is an accurate read of it.
   const shotId = useStore((s) => s.shotId);
   const framedShot = doc?.shots.find((s) => s.id === shotId);
 
-  // The engine outlives every render; React only feeds it.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (canvas === null) return;
@@ -51,10 +48,6 @@ export function Viewport() {
     const engine = new SandboxEngine(canvas, {
       onSelect: select,
       onTranslate: (id, dx, dz) => {
-        // Checked against the *current* document before editing, so a drag that
-        // resolves to nothing never reaches `editDocument` — which bumps the
-        // revision unconditionally and would rebuild the whole scene to put the
-        // object back where it already was.
         const current = getState().document;
         if (current !== null && findEntity(current, id) === null) {
           setAlert(`Nothing named "${id}" to move`);
@@ -71,9 +64,6 @@ export function Viewport() {
       },
       onStats: setStats,
       onRenderProgress: setRender,
-      // Both heavy halves of the app now arrive on a click that used to feel
-      // instant. Saying so is the difference between a slow start and a broken
-      // button.
       onRenderLoading: () => setStatus("Loading the renderer…"),
     });
     engineRef.current = engine;
@@ -82,10 +72,6 @@ export function Viewport() {
     if (current !== null) {
       engine.setDocument(current, { includeContext: getState().showContext });
     }
-    // The toolbar's Render button is far from the engine; a custom event keeps
-    // the engine out of global state without threading a ref through the tree.
-    // Name the file after the shot: a render nobody can trace back to its
-    // framing is just a picture.
     const filename = (request: RenderRequest): string => `${request.shot?.id ?? "viewport"}-${Date.now()}.png`;
 
     /**
@@ -134,22 +120,11 @@ export function Viewport() {
       const queue = Array.isArray(detail.requests) ? detail.requests : [detail.requests];
       const directory = detail.directory ?? null;
       if (queue.length === 0) return;
-      // A render owns the frame, and playback drives the sun. Left running they
-      // would fight over the lighting mid-accumulation, and the samples already
-      // taken would be of a different time of day than the ones after.
       if (player.playing) {
         player.stop();
         setPlaying(false);
         commit();
       }
-      // Read from the store, not from the engine.
-      //
-      // `engine.isRendering` is not true yet at this point: `startRender` runs
-      // inside the async block below, so two events dispatched in the same tick
-      // — a double click, a keyboard repeat — both saw an idle engine and both
-      // started. The store flag is set synchronously, right here, which is the
-      // only thing that closes that window. The engine still refuses, as the
-      // backstop; this is what turns a refusal into something readable.
       if (getState().rendering || engine.isRendering) {
         setStatus("A render is already running");
         return;
@@ -164,22 +139,13 @@ export function Viewport() {
               queue.length === 1 ? request : { ...request, queue: { index: index + 1, total: queue.length } },
             );
           } catch (error) {
-            // Outside the try/catch below until now, so a render that threw
-            // took the whole queue down with an unhandled rejection and no
-            // message — including every shot after it, already paid for.
             setAlert(`Render failed: ${String(error)}`);
             break;
           }
-          // Null means cancelled, and cancelling one shot cancels the queue —
-          // otherwise the only way out of an hour of renders is to close the tab.
           if (blob === null) break;
-          // Written the instant it lands rather than collected and saved at the
-          // end: a queue abandoned at shot 3 must still leave shots 1 and 2 on
-          // disk, because those took fifteen minutes each.
           try {
             await save(blob, request, directory);
           } catch (error) {
-            // A write that fails must not be counted as a render that landed.
             setAlert(`Could not write ${filename(request)}: ${String(error)}`);
             break;
           }
@@ -190,17 +156,12 @@ export function Viewport() {
           setAlert(`Queue stopped after ${String(done)} of ${String(queue.length)}`);
         }
       })().finally(() => {
-        // Unconditionally: a flag that can get stuck true disables the Render
-        // button for the rest of the session, and the only way out is a reload.
         setRendering(false);
       });
     };
     const onFrame = (event: Event): void => {
       engine.frameShot((event as CustomEvent<Shot>).detail);
     };
-    // WASD, Q and E fly the camera. Bound on `window` like the undo keys, because focus is usually on the canvas
-    // or on nothing. A press is ignored in a text field, with Ctrl, Alt or Meta held, and while the plan is open;
-    // a release is never ignored, so a key let go in a field cannot stay held.
     const onKeyDown = (event: KeyboardEvent): void => {
       if (!startsFly(event) || editsText(event.target) || getState().showPlan) return;
       engine.setFlyKey(event.code, true);
@@ -216,9 +177,6 @@ export function Viewport() {
     window.addEventListener("solstice:render", onRenderRequest);
     window.addEventListener("solstice:frame", onFrame);
 
-    // The playhead drives the engine directly, never the document: an edit
-    // clones, re-parses, re-lints and regenerates the scene, which is fine once
-    // and impossible sixty times a second.
     let lastMinutes: number | null = null;
     const player = new Player(
       (sample, seconds) => {
@@ -235,21 +193,11 @@ export function Viewport() {
       },
     );
 
-    /**
-     * Write where the playhead left the sun back into the document.
-     *
-     * Playback deliberately bypasses the document, so without this the engine
-     * and the document disagree the moment you stop — and Save would record the
-     * time the document last happened to hold rather than the one on screen.
-     * Once, on stop; never during.
-     */
     const commit = (): void => {
       if (lastMinutes === null) return;
       const time = minutesToClock(lastMinutes);
       const current = getState().document;
       if (current === null || current.solar.time === time) return;
-      // The same group as the sun slider: scrubbing the playhead while paused
-      // commits per drag event, and one scrub is one undo step.
       editDocument(
         (draft) => {
           draft.solar = { ...draft.solar, time };
@@ -269,10 +217,6 @@ export function Viewport() {
       if (detail.action === "seek") {
         player.seek(detail.at ?? 0);
         setPlayhead(detail.at ?? 0);
-        // Commit while paused, so the readout, the document and the viewport
-        // agree. During playback this would be an edit per frame; while
-        // scrubbing it is an edit per drag event, which is what the solar
-        // slider beside it has always cost.
         commit();
         return;
       }
@@ -282,16 +226,9 @@ export function Viewport() {
     };
     window.addEventListener("solstice:transport", onTransport);
 
-    // Models arrive after the first frame. The scene is already standing by
-    // then, built from proxies — which is the point: the viewport is usable
-    // immediately and improves, rather than waiting on every glTF to download.
     const assetLoad = new AbortController();
     void loadAssets(assetLoad.signal).then((loaded) => {
       if (assetLoad.signal.aborted) return;
-      // Nothing here reads the current document, and that is the point. What
-      // arrives is the library; the per-document view of it is derived on every
-      // `setDocument`, so this works whether the load lands before or after the
-      // scene the user ends up on.
       engine.setAssets(loaded, { includeContext: getState().showContext });
       setAssetSizes(loaded.sizes);
       if (loaded.sizes.size > 0) setStatus(`${loaded.sizes.size} model(s) loaded`);
@@ -299,9 +236,6 @@ export function Viewport() {
 
     return () => {
       assetLoad.abort();
-      // The Rapier world outlives the document it describes otherwise: it is
-      // cached module-side by revision, and nothing had ever freed it, so every
-      // drop-to-rest since the tab opened stayed resident in the WASM heap.
       disposePhysics();
       setRendering(false);
       player.dispose();
@@ -326,7 +260,6 @@ export function Viewport() {
     playerRef.current?.setAnimation(doc?.animation ?? null);
   }, [doc?.animation]);
 
-  // Opening the plan stops a move already under way.
   useEffect(() => {
     if (showPlan) engineRef.current?.clearFlyKeys();
   }, [showPlan]);
@@ -335,7 +268,6 @@ export function Viewport() {
     engineRef.current?.select(selection);
   }, [selection]);
 
-  // After the engine effect above, so the first pass draws the stored mode.
   useEffect(() => {
     engineRef.current?.setViewMode(viewMode);
   }, [viewMode]);
@@ -343,9 +275,6 @@ export function Viewport() {
   useEffect(() => {
     if (doc === null) return;
     engineRef.current?.setColliderOverlay(showColliders ? collidersFor(doc, sizesFromMap(assetSizes)) : null);
-    // `assetSizes` is in the deps because it arrives late: without it the
-    // overlay drawn before the models loaded would keep its missing placement
-    // boxes until the next edit.
   }, [doc, showColliders, assetSizes]);
 
   return (

@@ -11,55 +11,18 @@ const transport = (action: "play" | "pause" | "seek", at?: number): void => {
 };
 
 const HOURS = 24;
-// Both conversions come from `@solstice/animation`. This file had its own copy
-// of `minutesToClock` under a different name while *also* importing the real
-// one, so the same component rendered the clock two ways.
 
-/**
- * Animation time and solar time share one track.
- *
- * Solar time is a single scalar on the document, so a sun-path study is one
- * tween over it — which is why the same strip serves both. Dragging sets the
- * clock directly; playing hands it to `Player`, which drives the engine rather
- * than the document, because an edit per frame would regenerate the scene per
- * frame.
- */
 export function Timeline() {
   const doc = useStore((s) => s.document);
   const playhead = useStore((s) => s.playhead);
   const playing = useStore((s) => s.playing);
   const animation = doc?.animation;
 
-  /**
-   * What the readout shows: the played time while a track drives the sun, the
-   * document's time otherwise.
-   *
-   * Playback never writes to the document — an edit per frame would regenerate
-   * the scene per frame — so reading `doc.solar` during playback leaves the
-   * numbers frozen while the viewport plainly shows morning. The document is
-   * still the truth; it is just not the truth about *right now*.
-   *
-   * Only **while playing**, though. Preferring the playhead whenever an
-   * animation merely exists killed the solar scrub: dragging it edited the
-   * document and the readout went on showing the playhead. Paused, the document
-   * wins — and `seek` commits to it, so scrubbing the playhead stays live too.
-   */
   const played = playing && animation !== undefined ? evaluate(animation, playhead)["solar.minutes"] : undefined;
   const minutes = played ?? (doc === null ? 0 : clockToMinutes(doc.solar.time));
 
-  /**
-   * Sunrise and sunset depend on the **date**, not on the clock.
-   *
-   * `dayBounds` opens by pinning its own time to noon — `localToUtc(solar.date,
-   * "12:00", …)` — so the time-of-day it is handed is irrelevant to its answer.
-   * It used to sit in the same memo as `sunPosition`, keyed on `[doc, minutes]`,
-   * and `minutes` changes on every `requestAnimationFrame` during playback. So
-   * four astronomical calculations were redone ~60 times a second for four
-   * clock times that are identical all day.
-   */
   const bounds = useMemo(() => (doc === null ? null : dayBounds(doc.site, doc.solar)), [doc]);
 
-  // This one genuinely does change every frame, which is why the memo exists.
   const solarState = useMemo(() => {
     if (doc === null) return null;
     const solar = { ...doc.solar, time: minutesToClock(minutes) };

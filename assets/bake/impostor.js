@@ -1,16 +1,3 @@
-/**
- * Render one glTF to a billboard atlas.
- *
- * Runs in a real browser because it needs a real GPU — see the corpus page on
- * running under WSL, which is also why this is driven headed rather than
- * headless. Node has no GL, and the whole point is to turn a 17 M-triangle mesh
- * into a few hundred kilobytes, which means actually rasterising it.
- *
- * The atlas is a single row of `angles` views, each `cell` pixels square, shot
- * from a ring around the subject at a fixed elevation. One row rather than an
- * octahedral map: scatter instances are seen from roughly eye level across a
- * field, so the elevation axis buys very little and doubles the bake.
- */
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
@@ -31,9 +18,6 @@ async function bake() {
   const subject = gltf.scene;
   subject.updateWorldMatrix(true, true);
 
-  // Leaves arrive as alpha-blended cards. Blending is order-dependent and the
-  // atlas has no fixed order, so they come out as grey mush; alpha *test* is
-  // both correct here and what the impostor itself will use downstream.
   let triangles = 0;
   subject.traverse((child) => {
     if (child.isMesh !== true) return;
@@ -64,9 +48,6 @@ async function bake() {
 
   const scene = new THREE.Scene();
   scene.add(subject);
-  // Flat, shadowless light. An impostor carries its own baked shading into every
-  // scene it appears in, so anything directional here would be a sun stuck at
-  // one angle while the real sun moves.
   scene.add(new THREE.AmbientLight(0xffffff, 1.6));
   const fill = new THREE.HemisphereLight(0xffffff, 0x6b7a5a, 1.4);
   scene.add(fill);
@@ -76,8 +57,6 @@ async function bake() {
   renderer.setSize(cell, cell, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-  // Orthographic: a billboard has no perspective of its own, and a perspective
-  // bake would bake in the distortion of whatever distance it was shot from.
   const half = Math.max(size.x, size.y, size.z) / 2;
   const camera = new THREE.OrthographicCamera(-half, half, half, -half, 0.01, half * 10);
 
@@ -100,9 +79,6 @@ async function bake() {
 
   const blob = await new Promise((resolve) => atlas.toBlob(resolve, "image/png"));
   const form = new FormData();
-  // The manifest id, not the glTF path the page was opened with: the server
-  // accepts exactly `<source>/<slug>` and writes beside that asset. Sending the
-  // path got every upload refused once the server's id check was tightened.
   form.append("asset", asset.split("/").slice(0, 2).join("/"));
   form.append(
     "meta",

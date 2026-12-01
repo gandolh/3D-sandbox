@@ -4,7 +4,6 @@ import { parseArgs } from "node:util";
 import { lintSceneFile, planSceneFile } from "@solstice/scene-tools";
 import { formatFinding, type LintFinding } from "@solstice/schema";
 
-/** Where the CLI writes, and what relative paths are relative to. */
 export interface Io {
   stdout(text: string): void;
   stderr(text: string): void;
@@ -41,16 +40,11 @@ const OPTIONS = {
   help: { type: "boolean", short: "h" },
 } as const;
 
-/** Which options each command takes. */
 const ACCEPTS: Record<string, readonly (keyof typeof OPTIONS)[]> = {
   lint: ["json"],
   plan: ["level", "out"],
 };
 
-/**
- * The whole CLI, minus the process: parse `argv`, run the command, print,
- * and return the exit code. The entry point only wires it to `process`.
- */
 export async function run(argv: readonly string[], io: Io): Promise<number> {
   let parsed: ReturnType<typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: true }>>;
   try {

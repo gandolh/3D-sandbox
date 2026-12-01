@@ -20,7 +20,6 @@ import {
 const wall = (id: string, start: Pt, end: Pt) =>
   makeWall(id, start, end, { thickness: 0.24, height: null, material: "m" });
 
-/** Run a sequence of points through the chain, collecting the walls it writes. */
 function draw(points: Pt[]): { walls: { start: Pt; end: Pt }[]; chain: Chain | null } {
   let chain: Chain | null = null;
   const walls: { start: Pt; end: Pt }[] = [];
@@ -37,8 +36,6 @@ function draw(points: Pt[]): { walls: { start: Pt; end: Pt }[]; chain: Chain | n
 
 describe("a chain of walls shares its corners exactly", () => {
   it("draws the acceptance box: 8, 6, 8 typed, then a click on the first point", () => {
-    // The Wall tool's acceptance, without a browser. East is bearing 90, north 0,
-    // west 270. Every corner must be the same numbers, not nearly.
     const start: Pt = [0, 0];
     const a = pointAtBearing(start, 90, 8);
     const b = pointAtBearing(a, 0, 6);
@@ -52,7 +49,6 @@ describe("a chain of walls shares its corners exactly", () => {
     expect(chain).toBeNull();
     for (let i = 0; i < 4; i++) {
       const next = walls[(i + 1) % 4]!;
-      // `toEqual` on exact values, deliberately: a corner is a shared point.
       expect(next.start).toEqual(walls[i]!.end);
     }
     expect(walls[3]!.end).toEqual(walls[0]!.start);
@@ -128,7 +124,6 @@ describe("ids and defaults", () => {
   const greenhollow = SceneDocument.parse(greenhollowJson);
 
   it("continues the document's highest W-NN", () => {
-    // Greenhollow's house walls are W-01 to W-04.
     expect(nextWallId(greenhollow)).toBe("W-05");
   });
 
@@ -178,8 +173,6 @@ describe("snapping", () => {
   const opts = { gridStep: 1 };
 
   it("prefers a wall end over its middle and the grid", () => {
-    // 40 px/m: 10 px is 0.25 m. The end at (8, 0) and the grid point there
-    // coincide; the end must win, and come back as the stored numbers.
     const s = snapPoint([7.9, 0.05], box, 40, opts);
     expect(s.kind).toBe("end");
     expect(s.point).toEqual([8, 0]);
@@ -193,8 +186,6 @@ describe("snapping", () => {
   });
 
   it("prefers a point on a wall over a grid intersection", () => {
-    // (3, 0) is both on wall A and a grid point; at (2.95, 0.1) the nearest
-    // point on the wall is (2.95, 0), nearer than the grid's (3, 0).
     const s = snapPoint([2.95, 0.1], box, 40, opts);
     expect(s.kind).toBe("on-wall");
     expect(s.point[0]).toBeCloseTo(2.95, 12);
@@ -207,7 +198,6 @@ describe("snapping", () => {
   });
 
   it("measures its tolerance in screen pixels, so zooming changes what catches", () => {
-    // 0.2 m from the end: 8 px at 40 px/m catches, 20 px at 100 px/m does not.
     expect(snapPoint([7.8, 0], box, 40, opts).kind).toBe("end");
     expect(snapPoint([7.8, 0], box, 100, opts).kind).not.toBe("end");
   });
@@ -218,7 +208,6 @@ describe("snapping", () => {
   });
 
   it("snaps a direction near a multiple of 15° onto it, exactly", () => {
-    // From (0, 0) to (5.3, −0.1): bearing 91.1°, within 3° of east.
     const s = snapPoint([5.37, -0.1], [], 40, { ...opts, from: [0, 0] });
     expect(s.kind).toBe("angle");
     expect(s.bearing).toBe(90);

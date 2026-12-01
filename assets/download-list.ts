@@ -1,21 +1,7 @@
-/**
- * Emit the list of assets the scenes reference, and a script that fetches them.
- *
- * Downloads are done by hand, so the useful artefact is not a wiki page that
- * goes stale — it is a file generated from the scenes themselves, which cannot
- * disagree with them. Run it, read `assets-src/DOWNLOADS.md`, then run
- * `assets-src/download.sh`.
- *
- * Resolution is 2k throughout: `.gitignore` keeps 4k out of git, and 2k is what
- * a 1920×1080 render can actually resolve.
- */
 import { chmod, mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SceneDocument } from "@solstice/schema";
-// `.ts`, not `.js`: this file is run by `node` directly, whose type-stripping
-// does not remap a `.js` specifier onto a `.ts` file, and `assets/` is not
-// compiled by any tsconfig.
 import { type Download, downloadScript, heavyScript } from "./download-script.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -30,8 +16,6 @@ interface Wanted {
   kind: "model" | "material";
   usedBy: Set<string>;
 }
-
-/* ── what the scenes ask for ───────────────────────────────────── */
 
 const wanted = new Map<string, Wanted>();
 const want = (source: string, slug: string, kind: Wanted["kind"], scene: string): void => {
@@ -58,28 +42,11 @@ for (const file of (await readdir(scenesDir)).filter((f) => f.endsWith(".scene.j
     }
   }
   for (const material of Object.values(doc.materials)) {
-    // `procedural` is a colour, not a download.
     if (material.source === "procedural" || material.slug === undefined) continue;
     want(material.source, material.slug, "material", doc.id);
   }
 }
 
-/* ── resolve real URLs ─────────────────────────────────────────── */
-
-/**
- * Above this, an asset is not fetched by default.
- *
- * Poly Haven's photoreal vegetation is mesh-heavy beyond anything the two-tier
- * decision anticipated: `pine_tree_01.bin` is **905 MB** — every needle —
- * against 2.7 MB for an armchair. The wiki's estimate of "50–200k triangles for
- * a photoreal tree" is out by about two orders of magnitude.
- *
- * Instancing does not save you here: a 905 MB mesh is 905 MB whether it appears
- * once or 284 times, and it has to reach the GPU and get a BVH built over it
- * either way. These need decimating to a scatter LOD before they are usable,
- * which is its own piece of work — so the script lists them, loudly, and does not pull
- * them.
- */
 const HEAVY_BYTES = 50 * 1024 * 1024;
 
 const totalBytes = (d: Download[]): number => d.reduce((n, f) => n + f.bytes, 0);
@@ -90,7 +57,6 @@ interface Resolved extends Wanted {
   note?: string;
 }
 
-/** Poly Haven texture maps worth having. `arm` packs AO/roughness/metalness. */
 const PH_MAPS = ["Diffuse", "nor_gl", "arm", "Displacement"];
 
 async function resolvePolyHaven(w: Wanted): Promise<Resolved> {
@@ -118,7 +84,6 @@ async function resolvePolyHaven(w: Wanted): Promise<Resolved> {
     )?.[RES]?.gltf;
     if (gltf?.url === undefined) return { ...w, ok: false, downloads: [], note: `no ${RES} glTF` };
     downloads.push({ url: gltf.url, target: `${w.slug}_${RES}.gltf`, bytes: gltf.size ?? 0 });
-    // A glTF is useless without the images it names — or its .bin.
     for (const [rel, file] of Object.entries(gltf.include ?? {})) {
       if (file.url !== undefined) {
         downloads.push({ url: file.url, target: rel, bytes: file.size ?? 0 });
@@ -167,15 +132,6 @@ async function resolveAmbientCg(w: Wanted): Promise<Resolved> {
   return {
     ...w,
     ok: true,
-    // A zip, so the script has to unpack it — flagged by the extension.
-    //
-    // `pick.size` is reported by the API and was simply never read: every
-    // ambientCG download carried a hardcoded `bytes: 0`. `totalBytes` was
-    // therefore 0, which is always `<= HEAVY_BYTES`, so **the heavy-asset split
-    // silently did not apply to this source at all** — the mechanism that keeps
-    // the 900 MB pine tree out of the default download was not running for one
-    // entire source. `DOWNLOADS.md` printed "—" for those rows, which reads as
-    // "small" rather than as "unknown".
     downloads: [
       {
         url: pick.downloadLink,
@@ -193,21 +149,11 @@ for (const w of [...wanted.values()].sort((a, b) => `${a.source}/${a.slug}`.loca
   else resolved.push({ ...w, ok: false, downloads: [], note: `unknown source "${w.source}"` });
 }
 
-/* ── write the artefacts ───────────────────────────────────────── */
-
 await mkdir(outDir, { recursive: true });
 
 const missing = resolved.filter((r) => !r.ok);
 const heavy = resolved.filter((r) => r.ok && totalBytes(r.downloads) > HEAVY_BYTES);
 const fetchable = resolved.filter((r) => r.ok && totalBytes(r.downloads) <= HEAVY_BYTES);
-/**
- * A size, or a warning that there is none.
- *
- * Never "—". An unknown size is not a small one, and printing a dash for it is
- * what let a whole source sit outside the heavy-asset split without anyone
- * noticing. If this string ever appears, the resolver for that source has
- * stopped reporting a size and the split has stopped protecting it.
- */
 const bytes = (n: number): string => (n === 0 ? "**size unknown**" : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
 const rows = resolved
@@ -273,15 +219,6 @@ await writeFile(
 );
 await chmod(join(outDir, "download-heavy.sh"), 0o755);
 
-/**
- * Slugs confirmed to exist at their source.
- *
- * Committed, and checked **offline** by the build. This is the layer that stops
- * invented slugs: verifying against the live API needs the network, and a check
- * that needs the network is a check that gets skipped. Regenerate this whenever
- * a scene names a new asset — which is exactly when you would run this script
- * anyway, to find out how to download it.
- */
 await writeFile(
   join(here, "verified.json"),
   `${JSON.stringify(
@@ -296,18 +233,6 @@ await writeFile(
   )}\n`,
 );
 
-/**
- * What is already on disk, and whether it is plausible.
- *
- * Nothing else looks. `download.sh` skips a file that exists, and
- * `assets/manifest.ts` checks a file is *present*, never that it is valid — so
- * a truncated model or a saved error page sits there indefinitely and the scene
- * loads broken geometry with no error anywhere. `fetch_one` now refuses to
- * create one; this is the sweep for the ones created before it existed.
- *
- * Two kinds of suspicion, and only ever reported — this script's job is to say
- * what to download, and deleting someone's assets is not its call.
- */
 const SUSPICIOUS_BELOW = 512;
 const suspect: string[] = [];
 for (const r of resolved) {
@@ -317,7 +242,7 @@ for (const r of resolved) {
     try {
       size = (await stat(path)).size;
     } catch {
-      continue; // Not downloaded. That is `DOWNLOADS.md`'s business, not this.
+      continue;
     }
     if (d.bytes > 0 && size !== d.bytes) {
       suspect.push(`${r.source}/${r.slug}/${d.target} — ${size} bytes on disk, source says ${d.bytes}`);

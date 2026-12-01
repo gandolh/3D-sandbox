@@ -8,13 +8,6 @@ const SITE = {
   northOffset: 0,
 } as never;
 
-/**
- * The property that makes hoisting `dayBounds` out of a per-frame memo safe.
- *
- * It was computed alongside `sunPosition` on `[doc, minutes]`, and `minutes`
- * changes every animation frame — so four astronomical calculations ran ~60
- * times a second for an answer that cannot change until the date does.
- */
 describe("dayBounds", () => {
   it("is the same all day, whatever clock it is handed", () => {
     const at = (time: string) => dayBounds(SITE, { date: "2026-06-21", time });

@@ -86,8 +86,6 @@ describe("wall solids", () => {
   });
 
   it("closes the outside corner where two walls meet, and doubles up nowhere", () => {
-    // Square-ended boxes left (−0.12, 0)–(0, 0.12) empty outside this corner,
-    // and both covered the square inside it.
     const a: Wall = { ...wall(), id: "W-a", start: [0, 0], end: [6, 0] };
     const b: Wall = { ...wall(), id: "W-b", start: [0, -4], end: [0, 0] };
     const meshes = [a, b].map((w) => {
@@ -95,12 +93,9 @@ describe("wall solids", () => {
       mesh.updateMatrixWorld(true);
       return mesh;
     });
-    // A ray straight down meets the top of whatever is under it (front faces
-    // only): one solid there, so one hit. Two would be an overlap, none a gap.
     const crossings = (x: number, z: number) =>
       new THREE.Raycaster(new THREE.Vector3(x, 5, z), new THREE.Vector3(0, -1, 0)).intersectObjects(meshes, false)
         .length;
-    // Either side of the mitre, which runs from (0.12, −0.12) to (−0.12, 0.12).
     for (const [x, z] of [
       [-0.08, 0.04],
       [-0.04, 0.08],
@@ -116,7 +111,6 @@ describe("wall solids", () => {
     const a: Wall = { ...wall(), id: "W-a", start: [0, 0], end: [6, 0] };
     const b: Wall = { ...wall(), id: "W-b", start: [0, -4], end: [0, 0] };
     const ends = wallEnds(a, [a, b]);
-    // Rounded to the micrometre, with −0 folded into 0, so equal points key equally.
     const key = (x: number, z: number) => [x, z].map((v) => (Math.round(v * 1e6) / 1e6 + 0).toFixed(6)).join(",");
     const position = wallSolid(a, level(), ends).getAttribute("position");
     const footprint = new Set<string>();
@@ -126,7 +120,6 @@ describe("wall solids", () => {
   });
 
   it("cuts an opening beside a mitred end out of its own wall, where it sits", () => {
-    // 250 mm from the corner, the linter's minimum.
     const a: Wall = {
       ...wall([{ id: "w-1", kind: "window", offset: 0.25, width: 0.9, height: 1.2, sill: 0.9 }]),
       id: "W-a",
@@ -137,7 +130,6 @@ describe("wall solids", () => {
     const hits = (x: number, y: number) =>
       new THREE.Raycaster(new THREE.Vector3(x, y, 1), new THREE.Vector3(0, 0, -1)).intersectObject(mesh, false).length;
     expect(hits(0.7, 1.5)).toBe(0);
-    // The pier between the window and the corner, and the wall under the sill.
     expect(hits(0.15, 1.5)).toBeGreaterThan(0);
     expect(hits(0.7, 0.5)).toBeGreaterThan(0);
   });
@@ -278,15 +270,10 @@ describe("deterministic scatter", () => {
   });
 
   it("hits the density estimate", () => {
-    // 10 000 m² at 2 per 100 m² → 200
     expect(scatterInstances(field(1))).toHaveLength(200);
   });
 
   it("counts an exclusion that hangs over the edge only where it overlaps", () => {
-    // 100 × 100 field, one 50 × 50 exclusion half outside it. Subtracting the
-    // exclusion whole removes 2 500 m² where 1 250 is excluded, so the field
-    // planted 300 where 350 belong — 14 % under, and shaped correctly, so
-    // nothing about the render said so.
     const big = ScatterField.parse({
       id: "meadow",
       assets: ["a"],
@@ -311,7 +298,6 @@ describe("deterministic scatter", () => {
   });
 
   it("counts two overlapping exclusions once", () => {
-    // Two 20 × 20 holes sharing a 10 × 10 corner: 700 m² of hole, not 800.
     const twice = ScatterField.parse({
       id: "meadow",
       assets: ["a"],
@@ -355,10 +341,6 @@ describe("deterministic scatter", () => {
   });
 
   it("separates two fields that share a polygon and omit the seed", () => {
-    // The authoring pattern this protects: an `oaks` bed and a `birches` bed
-    // over the same plot. Both default `seed` to 0, and before the field id was
-    // folded in they placed every instance at identical coordinates — one
-    // co-incident z-fighting thicket with twice the geometry.
     const named = (id: string) =>
       ScatterField.parse({
         id,
@@ -375,21 +357,15 @@ describe("deterministic scatter", () => {
     const birches = scatterInstances(named("birches"));
     expect(oaks).toHaveLength(birches.length);
     expect(oaks.map((i) => i.position)).not.toEqual(birches.map((i) => i.position));
-    // Not merely "some differ" — none of them may coincide.
     const shared = oaks.filter((o, i) => o.position[0] === birches[i]!.position[0]);
     expect(shared).toHaveLength(0);
   });
 
   it("still reproduces exactly for one id and one seed", () => {
-    // The dial has to keep working, or a render stops being re-makeable from
-    // its document — which is the reason the seed exists at all.
     expect(scatterInstances(field(12))).toEqual(scatterInstances(field(12)));
   });
 
   it("does not pin the first instance to the southern edge", () => {
-    // mulberry32's second output is ~0.0003 for seed 0, so the first accepted
-    // instance used to land within 0.03 % of `bounds.minZ` — hard against the
-    // boundary — for any low seed. The RNG is warmed before first use now.
     for (const seed of [0, 1, 2, 3]) {
       const first = scatterInstances(field(seed))[0]!;
       expect(first.position[2]).toBeGreaterThan(-50 + 1);
@@ -425,18 +401,11 @@ describe("generating the reference scene", () => {
     const scene = generateScene(doc);
     expect(scene.subject.children.length).toBeGreaterThan(0);
     expect(scene.context.children.length).toBeGreaterThan(0);
-    // 260 since the forest stopped growing through the neighbours: the six
-    // masses plus a 2 m skirt take about 24 trees out of the 284 it used to
-    // place.
     expect(scene.stats.instances).toBe(260);
     scene.dispose();
   });
 
   it("plants no tree inside a building", () => {
-    // The count above cannot see this, which is why it is separate. The forest
-    // covers 120 × 120 m and used to exclude one rectangle — the house
-    // clearing — so every one of the six neighbours had trees growing through
-    // its walls. n-03 is 108 m², about two trees' worth at this density.
     const field = doc.context.scatter[0]!;
     const buildings = doc.context.masses.map((mass) => bounds(mass.footprint));
     const planted = scatterInstances(field);
@@ -481,9 +450,6 @@ describe("generating the reference scene", () => {
 });
 
 describe("extruded polygons", () => {
-  // Regression: the first implementation rotated the wrong way, mirroring every
-  // footprint about X, and then lifted solids by base + height instead of base —
-  // so neighbouring building masses floated a full storey above the ground.
   const L: readonly (readonly [number, number])[] = [
     [0, 0],
     [10, 0],
@@ -522,9 +488,6 @@ describe("extruded polygons", () => {
   });
 });
 
-// The filtering these two share now lives in `./normals.ts`, with the rest of
-// the facing guard. It was written here for the gable bug and then the same
-// bug turned up in roads, which is the argument for one home.
 describe("gable slopes face the sky", () => {
   const footprint = [
     [-3.25, 1.4],
@@ -533,11 +496,6 @@ describe("gable slopes face the sky", () => {
     [-3.25, 10.6],
   ];
 
-  // The bug Elmsgate's black roof exposed: the ridge-along-X branch of both
-  // gable builders wound its slopes backwards, so the normals pointed into the
-  // building. The other branch was right, and nothing had ever asserted a
-  // direction — so Greenhollow's house and garage roofs, which both declare
-  // `ridgeBearing: 90`, had been inside out since they were written.
   it.each([undefined, 0, 90, 180, 270])("points up with ridgeBearing %s", (bearing) => {
     const roof = Roof.parse({
       id: "r",
@@ -550,7 +508,6 @@ describe("gable slopes face the sky", () => {
     });
     const found = slopes(buildRoof(roof));
     expect(found).toHaveLength(4);
-    // Every slope, not the average: an average hides one inverted face.
     expect(found.every((ny) => ny > 0)).toBe(true);
   });
 
@@ -596,10 +553,6 @@ describe("building masses sit on the ground", () => {
   });
 
   it("runs the ridge along the declared bearing, not the long axis", () => {
-    // Elmsgate's finding. A terrace neighbour is narrow and deep, so the
-    // long-axis guess points the ridge front-to-back and shows a gable end to
-    // the street — while the subject's roof, which *can* declare a bearing,
-    // runs along the row. A whole terrace could never line up.
     const terraced = {
       id: "nb",
       footprint: [
@@ -616,10 +569,6 @@ describe("building masses sit on the ground", () => {
     const guessed = boxOf(buildMass(BuildingMass.parse(terraced)));
     const declared = boxOf(buildMass(BuildingMass.parse({ ...terraced, ridgeBearing: 90 })));
 
-    // The apex is what tells the two apart, because the span the slopes cross
-    // is the axis the ridge does *not* run along. Guessed: ridge front-to-back,
-    // slopes cross the 6.5 m width. Declared 90°: ridge along the row, slopes
-    // cross the 9.2 m depth — a bigger span, so a higher ridge.
     const rise = (span: number) => 5.8 + (span / 2) * Math.tan((38 * Math.PI) / 180);
     expect(guessed.max.y).toBeCloseTo(rise(6.5), 4);
     expect(declared.max.y).toBeCloseTo(rise(9.2), 4);
@@ -628,9 +577,6 @@ describe("building masses sit on the ground", () => {
 });
 
 describe("attribute consistency", () => {
-  // three-gpu-pathtracer merges the whole scene into one buffer, so a mesh
-  // missing `uv` while its neighbour has one breaks the merge far from the
-  // cause. Every geometry leaving this package carries the same attributes.
   const doc = loadScene(
     JSON.parse(readFileSync(new URL("../../../scenes/villa-carpathia.scene.json", import.meta.url), "utf8")) as unknown,
   ).document;
@@ -662,15 +608,6 @@ describe("attribute consistency", () => {
   });
 });
 
-/**
- * The facing guard, applied to every builder that winds triangles by hand.
- *
- * Three bugs in this repo have been this one bug — the gable branch of
- * `buildRoof`, the same branch of `buildMass`, and `buildRoad` — and all three
- * survived a passing suite for the same reason: **a bounding box is identical
- * whether a surface faces the sky or the ground.** The assertions live in
- * `./normals.ts` so there is one of them rather than one per bug.
- */
 describe("hand-wound surfaces face outward", () => {
   const rect: [number, number][] = [
     [-3.25, 1.4],
@@ -682,9 +619,6 @@ describe("hand-wound surfaces face outward", () => {
   const road = (path: [number, number][]) => buildRoad({ id: "r", path, width: 6, material: "asphalt" });
 
   it("lays a road face-up, straight and round a bend", () => {
-    // The shipped winding produced (0, −1, 0) on every triangle, and every road
-    // in all three scenes rendered pure black against lit terrain. It read as
-    // "asphalt is dark" in two rounds of screenshots.
     for (const path of [
       [
         [0, 0],
@@ -695,8 +629,6 @@ describe("hand-wound surfaces face outward", () => {
         [20, 0],
         [20, 20],
       ] as [number, number][],
-      // Backwards, and diagonally: the winding must not depend on which way
-      // the centreline happens to run.
       [
         [20, 20],
         [20, 0],
@@ -714,17 +646,11 @@ describe("hand-wound surfaces face outward", () => {
   });
 
   it("lays paving face-up, whatever shape it is", () => {
-    // Same class as the roads, and the same reason it would never be noticed:
-    // a paving slab whose top faces the earth is simply invisible, and its
-    // bounding box is identical either way. The scene would read as "we forgot
-    // to pave the yard" rather than as a winding bug.
     const paved = (polygon: [number, number][]) =>
       buildPaving({ id: "p", polygon, material: "brick", thickness: 0.04 });
 
     const shapes: [string, [number, number][]][] = [
       ["a rectangle", rect],
-      // Wound the other way round: the builder must not depend on the author
-      // having listed the corners in a particular direction.
       ["the same rectangle reversed", [...rect].reverse()],
       [
         "an L",
@@ -741,10 +667,6 @@ describe("hand-wound surfaces face outward", () => {
 
     for (const [name, polygon] of shapes) {
       const geometry = paved(polygon);
-      // Paving is a thin *solid*, not a ribbon, so it has a bottom and
-      // `downwardFaces` is meant to find it. The assertion that matters is
-      // about the surface you walk on: every face at the top of the box must
-      // point at the sky.
       const top = faces(geometry).filter((f) => f.centroid.y > 0.04 - 1e-6);
       expect(top.length, `${name}: no top surface at all`).toBeGreaterThan(0);
       for (const face of top) {
@@ -756,8 +678,6 @@ describe("hand-wound surfaces face outward", () => {
   });
 
   it("puts the paving's walking surface above the ground, not below it", () => {
-    // `thickness` positions the *surface*, because the surface is what you see
-    // and what you stand on. Getting this upside down buries the courtyard.
     const geometry = buildPaving({
       id: "p",
       polygon: rect,
@@ -819,9 +739,6 @@ describe("hand-wound surfaces face outward", () => {
   });
 
   it("keeps winding through mergeSimple", () => {
-    // The merge copies vertices in order and so preserves winding by
-    // construction — which is exactly the kind of claim that stops being true
-    // silently. `buildMass`, the proxy tree and `prepareAsset` all rely on it.
     const box = new THREE.BoxGeometry(2, 3, 4);
     const before = faces(box).map((f) => f.normal.toArray().map((n) => Math.round(n)));
     const after = faces(mergeSimple([box])).map((f) => f.normal.toArray().map((n) => Math.round(n)));
@@ -829,18 +746,6 @@ describe("hand-wound surfaces face outward", () => {
     expect(inwardFaces(mergeSimple([box]))).toEqual([]);
   });
 
-  /**
-   * The fourth instance, and a different mechanism.
-   *
-   * A pergola's climber is crossed quads — flat planes, deliberately, so that
-   * foliage reads from any direction. Nothing about them is wound backwards.
-   * But three's default `FrontSide` culls a plane's back, so every leaf facing
-   * away from the camera vanished, and from under the canopy — where the
-   * approach shot puts the viewer — the pergola showed sky through it.
-   *
-   * Hence a facing bug with no inverted triangle in it: the surface only had
-   * one side and needed two.
-   */
   it("gives the climber's leaves both their sides", () => {
     const doc = loadScene(
       JSON.parse(readFileSync(new URL("../../../scenes/greenhollow.scene.json", import.meta.url), "utf8")),
@@ -854,8 +759,6 @@ describe("hand-wound surfaces face outward", () => {
     for (const mesh of climbers) {
       expect((mesh.material as THREE.Material).side).toBe(THREE.DoubleSide);
     }
-    // And nothing else got dragged two-sided with it: a solid rendered from
-    // both sides costs fill rate and hides inversions from the eye.
     let oneSided = 0;
     scene.root.traverse((o) => {
       const mesh = o as THREE.Mesh;
@@ -866,15 +769,6 @@ describe("hand-wound surfaces face outward", () => {
   });
 });
 
-/**
- * Greenhollow's house plan, and the one number that can break silently.
- *
- * The chimney is a wall carried past the ridge — there is no chimney primitive,
- * so its height is a literal that has to agree with a roof height nothing
- * computes for it. Widen the house, change the pitch, or raise the eave, and
- * the stack quietly ends up *inside* the roof: still rendered, still lit, and
- * wrong in a way no bounding box or triangle count would show.
- */
 describe("the house at Greenhollow", () => {
   const doc = loadScene(
     JSON.parse(readFileSync(new URL("../../../scenes/greenhollow.scene.json", import.meta.url), "utf8")),
@@ -885,8 +779,6 @@ describe("the house at Greenhollow", () => {
     const chimney = ground.walls.find((w) => w.id === "P-chimney")!;
     const roof = doc.subject.roofs.find((r) => r.id === "roof-house")!;
 
-    // Ridge bearing 0 means the slopes span the footprint's width, so that is
-    // the span the rise is taken from.
     expect(roof.ridgeBearing).toBe(0);
     const box = bounds(roof.footprint);
     const rise = ((box.maxX - box.minX) / 2) * Math.tan((roof.pitch * Math.PI) / 180);
@@ -894,16 +786,10 @@ describe("the house at Greenhollow", () => {
 
     expect(chimney.height).toBeDefined();
     expect(chimney.height!).toBeGreaterThan(ridge);
-    // And not absurdly clear of it either — a stack standing two metres proud
-    // of the ridge is a factory, not a house.
     expect(chimney.height! - ridge).toBeLessThan(1.5);
   });
 
   it("gives every room its own door off the hall", () => {
-    // The plan's whole claim is that no room is reached through another. The
-    // hall's two walls carry five doors — the larder joined them when the
-    // oversized 12.2 m² bathroom was split into a bathroom and a *cămară*; the
-    // day line carries the living room's; the living room carries bedroom 3's.
     const doors = ground.walls
       .filter((w) => w.id.startsWith("P-"))
       .flatMap((w) => w.openings.filter((o) => o.kind === "door").map((o) => o.id));
@@ -911,8 +797,6 @@ describe("the house at Greenhollow", () => {
   });
 
   it("keeps partitions thinner than the envelope", () => {
-    // 0.12 against 0.30 — a single leaf against a masonry wall. Reading the
-    // ratio off a plan is how you tell which walls hold the roof up.
     const external = ground.walls.filter((w) => /^W-\d/.test(w.id));
     const internal = ground.walls.filter((w) => w.id.startsWith("P-") && w.id !== "P-chimney");
     expect(external.every((w) => w.thickness === 0.3)).toBe(true);

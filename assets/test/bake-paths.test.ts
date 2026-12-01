@@ -2,12 +2,6 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ASSET_ID, insideRoot } from "../bake/paths.js";
 
-/**
- * The bake server writes files into the repo on an unauthenticated POST, with
- * the destination directory built from a form field. That makes these two
- * functions the whole of its security, and a traversal guard that has never
- * been run against `../` is a guard on paper.
- */
 const ROOT = resolve("/srv/project/assets-src");
 
 describe("what the bake server will accept as an asset id", () => {
@@ -46,8 +40,6 @@ describe("containment", () => {
   });
 
   it("rejects a sibling whose name merely starts the same way", () => {
-    // The bug a bare `startsWith` has: this directory is not inside the root,
-    // and without the trailing separator the test says it is.
     expect(insideRoot(ROOT, `${ROOT}-evil/atlas.png`)).toBe(false);
     expect(insideRoot(ROOT, `${ROOT}x`)).toBe(false);
   });

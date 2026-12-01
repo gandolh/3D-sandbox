@@ -3,7 +3,6 @@ import { intervalsOverlap, length } from "../../geometry.js";
 import { mToMm } from "../../units.js";
 import type { RawFinding, Rule } from "../types.js";
 
-/** A wall whose endpoints coincide generates no geometry and breaks openings. */
 export const wallNotDegenerate: Rule = {
   name: "wall-not-degenerate",
   run(doc) {
@@ -33,12 +32,6 @@ export const wallNotDegenerate: Rule = {
   },
 };
 
-/**
- * An opening must sit entirely within its host wall, leaving enough material
- * at each end to carry load. This is the single most common failure in a
- * hand- or model-authored document, because the offset is relative to the wall
- * and the wall's length is implied by its endpoints.
- */
 export const openingFitsWall: Rule = {
   name: "opening-fits-wall",
   run(doc, opts) {
@@ -46,7 +39,7 @@ export const openingFitsWall: Rule = {
     doc.subject.levels.forEach((level, li) => {
       level.walls.forEach((wall, wi) => {
         const len = length(wall.start, wall.end);
-        if (len < 1e-3) return; // wall-not-degenerate owns this
+        if (len < 1e-3) return;
         const margin = opts.minOpeningEdgeMargin;
 
         wall.openings.forEach((o, oi) => {
@@ -85,7 +78,6 @@ export const openingFitsWall: Rule = {
   },
 };
 
-/** An opening taller than its wall cuts through the plate above it. */
 export const openingFitsHeight: Rule = {
   name: "opening-fits-height",
   run(doc) {
@@ -118,7 +110,6 @@ export const openingFitsHeight: Rule = {
   },
 };
 
-/** Two openings overlapping along one wall produce a single malformed void. */
 export const openingsDoNotOverlap: Rule = {
   name: "openings-do-not-overlap",
   run(doc) {

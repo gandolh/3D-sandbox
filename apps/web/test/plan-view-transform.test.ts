@@ -34,8 +34,6 @@ describe("the plan view transform", () => {
   });
 
   it("puts east to the right and north up the screen", () => {
-    // The compass decision: +X east, −Z north. Screen y grows downward, so a
-    // point further north (more negative z) must sit higher, at a smaller y.
     const origin = toScreen(view, [0, 0]);
     const east = toScreen(view, [1, 0]);
     const north = toScreen(view, [0, -5]);
@@ -56,8 +54,6 @@ describe("the plan view transform", () => {
   });
 
   it("keeps the pointer still at the zoom limits too", () => {
-    // Clamped zoom is where a naive implementation drifts: the factor asked for
-    // is not the factor applied, and the origin must be solved for the latter.
     const pointer: [number, number] = [90, 410];
     const before = toWorld(view, pointer);
     const inFar = zoomAt(view, pointer, 1e6);
@@ -94,7 +90,6 @@ describe("the plan view transform", () => {
     expect(r).toBeLessThanOrEqual(800 - 32 + 1e-9);
     expect(t).toBeGreaterThanOrEqual(32 - 1e-9);
     expect(b).toBeLessThanOrEqual(600 - 32 + 1e-9);
-    // And it is tight on the constraining axis: 8 m of depth in 536 px.
     expect(fitted.scale).toBeCloseTo(536 / 8, 9);
   });
 
@@ -135,7 +130,6 @@ describe("the grid", () => {
   it("thins out as you zoom away, so it never turns grey", () => {
     for (const scale of [MIN_SCALE, 3, 5, 7.9, 12, 40, 400, MAX_SCALE]) {
       const tier = gridTier(scale);
-      // The minor lines are never closer than the floor on screen.
       expect(tier.minor * scale).toBeGreaterThanOrEqual(GRID_MIN_PX);
       expect(tier.major).toBe(tier.minor * 5);
     }

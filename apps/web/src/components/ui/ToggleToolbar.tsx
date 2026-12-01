@@ -11,19 +11,13 @@ export interface ToggleToolbarItem<Value extends string> {
 }
 
 export interface ToggleToolbarProps<Value extends string> {
-  /** Names the toolbar for a screen reader. */
   label: string;
   items: readonly ToggleToolbarItem<Value>[];
-  /** The chosen item. One is always chosen: pressing it again keeps it. */
   value: Value;
   onValueChange: (value: Value) => void;
   className?: string;
 }
 
-/**
- * A row of tool buttons that is one Tab stop: Tab enters it, the arrow keys move along it, Tab leaves. Each button
- * is a Toggle, so the chosen one reads as pressed; the group holds exactly one.
- */
 export function ToggleToolbar<Value extends string>({
   label,
   items,
@@ -38,7 +32,6 @@ export function ToggleToolbar<Value extends string>({
         value={[value]}
         onValueChange={(next) => {
           const chosen = next[0];
-          // Pressing the chosen tool again would leave none chosen.
           if (chosen !== undefined) onValueChange(chosen);
         }}
         className="flex"

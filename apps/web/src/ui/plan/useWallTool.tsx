@@ -19,7 +19,6 @@ import { SELECTED } from "./LevelDrawing.jsx";
 import { SnapMarker } from "./SnapMarker.jsx";
 import type { Tool, ToolContext, ToolPointer } from "./tool.js";
 
-/** What has been typed while a wall is in progress. */
 interface Typing {
   length: string;
   bearing: string;
@@ -28,18 +27,6 @@ interface Typing {
 
 const n = (v: number): string => v.toFixed(2);
 
-/**
- * The Wall tool: click points, and each pair becomes a wall.
- *
- * The habits are Revit's and ArchiCAD's: pick the tool, click a
- * start, click or type each next point, and the chain carries on from where the
- * last wall ended. Enter, a double-click or a right-click ends it; a click on
- * the chain's first point closes the loop; Esc drops the wall in progress, and
- * a second Esc returns to Select.
- *
- * Each wall is one `editDocument` call, labelled "Add wall W-07", so the 3D
- * view updates as you draw and one Ctrl+Z takes back one wall.
- */
 export function useWallTool({ doc, level, view, active }: ToolContext): Tool {
   const [chain, setChain] = useState<Chain | null>(null);
   const [hover, setHover] = useState<{ snap: Snap; pointer: ToolPointer } | null>(null);
@@ -47,8 +34,6 @@ export function useWallTool({ doc, level, view, active }: ToolContext): Tool {
   const options = useStore((s) => s.wallOptions);
   const material = options.material ?? defaultWallMaterial(doc, level);
 
-  // Handlers read the latest state through refs: the window key listener is
-  // bound once, and a stale chain there would start walls from the wrong point.
   const chainRef = useRef(chain);
   chainRef.current = chain;
   const hoverRef = useRef(hover);
@@ -68,16 +53,11 @@ export function useWallTool({ doc, level, view, active }: ToolContext): Tool {
     [level.walls, view.scale],
   );
 
-  // A different level or scene, or another tool: the chain was about walls
-  // that are not here any more.
-  // Reset on identity change only.
   useEffect(() => {
     setChain(null);
     setTyping(null);
   }, [doc.id, level.id, active]);
 
-  // A Ctrl+Z mid-chain removes the last wall; the chain steps back with it, so
-  // the next wall starts where the last surviving one ends.
   useEffect(() => {
     const current = chainRef.current;
     if (current === null) return;
@@ -86,7 +66,6 @@ export function useWallTool({ doc, level, view, active }: ToolContext): Tool {
     if (trimmed?.points.length !== current.points.length) setChain(trimmed);
   }, [level.walls]);
 
-  /** Where the wall in progress would end now: the typed numbers, or the snapped pointer. */
   const target = (from: readonly [number, number] | null, h: typeof hover, t: Typing | null) => {
     if (from === null) return h?.snap.point ?? null;
     const length = t === null ? null : parseDecimal(t.length);
@@ -137,8 +116,6 @@ export function useWallTool({ doc, level, view, active }: ToolContext): Tool {
         },
         { label: `Add wall ${id}` },
       );
-      // Only carry the chain on if the wall actually landed: a rejected edit
-      // leaves the document as it was, and the chain must not run ahead of it.
       const landed = getState().document?.subject.levels.some((l) => l.walls.some((w) => w.id === id));
       if (!landed) return;
       setChain(result.chain === null ? null : recordWall(result.chain, id));
@@ -155,8 +132,6 @@ export function useWallTool({ doc, level, view, active }: ToolContext): Tool {
     if (point !== null) placeRef.current(point);
   };
 
-  // Keys, on `window`: focus is rarely on the SVG. Text fields — the
-  // Inspector's, and the typed-length field's own — keep theirs.
   useEffect(() => {
     if (!active) return;
     const onKey = (event: KeyboardEvent): void => {
@@ -182,7 +157,6 @@ export function useWallTool({ doc, level, view, active }: ToolContext): Tool {
         setChain(null);
         return;
       }
-      // A number while a wall is in progress opens the length field with it.
       if (chainRef.current !== null && /^[0-9.,]$/.test(event.key)) {
         event.preventDefault();
         setTyping({ length: event.key, bearing: "", field: "length" });
@@ -217,7 +191,6 @@ export function useWallTool({ doc, level, view, active }: ToolContext): Tool {
   const html =
     !active || typing === null || last === null ? null : (
       <TypedField
-        // By the cursor, or by the wall's start if the pointer has left the plan.
         at={hover?.pointer.screen ?? toScreen(view, last)}
         typing={typing}
         onChange={setTyping}
@@ -245,7 +218,6 @@ export function useWallTool({ doc, level, view, active }: ToolContext): Tool {
   };
 }
 
-/** The points placed so far; the first is open, because a click on it closes the loop. */
 function ChainPoints({ points, view }: { points: Chain["points"]; view: ToolContext["view"] }) {
   const [first, ...rest] = points.map((pt) => toScreen(view, pt));
   if (first === undefined) return null;
@@ -258,7 +230,6 @@ function ChainPoints({ points, view }: { points: Chain["points"]; view: ToolCont
   );
 }
 
-/** The wall in progress: its outline, dashed, and its live length as a dimension line. */
 function Ghost({
   from,
   to,
@@ -285,7 +256,6 @@ function Ghost({
   const b = toScreen(view, to);
   const ux = (b[0] - a[0]) / Math.hypot(b[0] - a[0], b[1] - a[1]);
   const uy = (b[1] - a[1]) / Math.hypot(b[0] - a[0], b[1] - a[1]);
-  // The dimension sits off the wall's left side, clear of the wall at any thickness.
   const off = Math.max(16, (thickness * view.scale) / 2 + 12);
   const nx = uy * off;
   const ny = -ux * off;
@@ -320,18 +290,6 @@ function Ghost({
   );
 }
 
-/**
- * The length and bearing field by the cursor, opened by typing a number.
- *
- * `type="text"` with a decimal keypad, not `type="number"`: Chrome's number
- * input refuses a comma, and "4,2" is how much of Europe writes 4.2. Tab moves
- * between the two; Enter places the point; Esc closes the field and keeps the
- * wall in progress.
- *
- * Bearing, not a CAD angle: degrees clockwise from north, the convention the
- * Inspector's Bearing field and the document already use, so a wall typed at
- * 90 reads 90 when you select it.
- */
 function TypedField({
   at,
   typing,

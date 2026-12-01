@@ -7,11 +7,6 @@ import { SceneDocument } from "@solstice/schema";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { run, USAGE } from "../src/run.ts";
 
-/**
- * The CLI without the process: `run` gets the arguments and a fake terminal,
- * and returns the exit code. Paths are relative to the repo root, as they are
- * under `npm run solstice --`.
- */
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 
 interface Ran {
@@ -38,7 +33,6 @@ async function cli(...argv: string[]): Promise<Ran> {
 const GREENHOLLOW = "scenes/greenhollow.scene.json";
 
 let tmp: string;
-/** A copy of Greenhollow with one opening made wider than its wall. */
 let widened: string;
 let widenedId: string;
 
@@ -52,7 +46,6 @@ beforeAll(async () => {
       }[];
     };
   };
-  // A wall with one opening, so the only error is the opening running past the wall's end.
   const wall = doc.subject.levels[0]?.walls.find((w) => w.openings.length === 1);
   const opening = wall?.openings[0];
   if (wall === undefined || opening === undefined) throw new Error("greenhollow has no lone opening to widen");

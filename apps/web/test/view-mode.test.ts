@@ -36,7 +36,6 @@ const linesIn = (root: THREE.Object3D): LineSegments2[] => {
 const materialsOf = (mesh: THREE.Mesh): THREE.Material[] =>
   Array.isArray(mesh.material) ? mesh.material : [mesh.material];
 
-/** What a scene looks like with no mode applied: every mesh's material and visibility, and every child list. */
 const snapshot = (root: THREE.Object3D) => {
   const objects: THREE.Object3D[] = [];
   root.traverse((object) => objects.push(object));
@@ -59,7 +58,6 @@ const expectRestored = (root: THREE.Object3D, before: ReturnType<typeof snapshot
   });
 };
 
-/** Counts every geometry and material the layer made while in a blueprint, and how many were disposed. */
 function trackMade(root: THREE.Object3D, original: ReadonlySet<THREE.Material>) {
   const made = new Set<THREE.BufferGeometry | THREE.Material>();
   let disposed = 0;
@@ -126,7 +124,6 @@ describe.each(SCENES.map((scene) => [scene.id] as const))("%s", (id) => {
     layer.apply(root, "no-roofs");
     const hidden = snapshot(root).filter((entry) => !entry.visible);
     expect(hidden.map((entry) => entry.object)).toEqual(roofs);
-    // Nothing else moved: same materials, same children.
     snapshot(root).forEach((entry, i) => {
       expect(entry.material).toBe(before[i]?.material);
       expect(entry.children).toEqual(before[i]?.children);
@@ -160,13 +157,11 @@ describe.each(SCENES.map((scene) => [scene.id] as const))("%s", (id) => {
       expect(edges[0]?.material.color.getHex()).toBe(BLUEPRINT.line);
       expect(edges[0]?.material.linewidth).toBeGreaterThan(1);
     }
-    // Foliage is filled and never outlined.
     for (const mesh of meshes) {
       if ((mesh as THREE.InstancedMesh).isInstancedMesh === true) {
         expect(mesh.children.some((child) => child instanceof LineSegments2)).toBe(false);
       }
     }
-    // A line is never what a click picks, and never what an id lookup finds.
     for (const line of lines) {
       expect(line.name.includes(":")).toBe(false);
       const hits: THREE.Intersection[] = [];
@@ -184,7 +179,6 @@ describe.each(SCENES.map((scene) => [scene.id] as const))("%s", (id) => {
     const made = trackMade(root, originals);
     const layer = new ViewModeLayer();
 
-    // Fifty switches, as many times through each mode.
     const modes = ["blueprint", "no-roofs", "current", "blueprint", "blueprint"] as const;
     for (let i = 0; i < 50; i++) {
       layer.apply(root, modes[i % modes.length] ?? "current");
@@ -195,7 +189,6 @@ describe.each(SCENES.map((scene) => [scene.id] as const))("%s", (id) => {
     expectRestored(root, before);
     expect(made.made).toBeGreaterThan(0);
     expect(made.disposed).toBe(made.made);
-    // The scene's own materials are the generator's to free, never the layer's.
     for (const spy of spies) expect(spy).not.toHaveBeenCalled();
   });
 });
@@ -219,7 +212,6 @@ describe("a cut-out impostor", () => {
     expect(fill.customProgramCacheKey()).toBe("blueprint-silhouette");
     expect(tree.children).toEqual([]);
 
-    // The patched shader keeps the map's alpha and drops its colour.
     const shader = {
       fragmentShader: "void main() {\n#include <map_fragment>\n}",
     } as THREE.WebGLProgramParametersWithUniforms;

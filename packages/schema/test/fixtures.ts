@@ -1,9 +1,5 @@
 import type { SceneDocumentInput } from "../src/index.js";
 
-/**
- * The smallest document that passes every rule. Tests clone it and break one
- * thing, so a test that fails tells you exactly which rule fired.
- */
 export const baseScene = (): SceneDocumentInput => ({
   schemaVersion: 1,
   id: "fixture",

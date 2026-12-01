@@ -8,19 +8,15 @@ export interface SelectItem<Value extends string> {
 }
 
 export interface SelectProps<Value extends string> {
-  /** Names the control for a screen reader; the caller draws any visible label beside it. */
   label: string;
-  /** Every choice, with the label the trigger shows for it, so the trigger never shows a raw id. */
   items: readonly SelectItem<Value>[];
   value: Value;
   onValueChange: (value: Value) => void;
   disabled?: boolean;
   title?: string | undefined;
-  /** The trigger's size, colours and typography. */
   className?: string;
 }
 
-/** A choice from a short list, in a popup. The popup drops below the trigger. */
 export function Select<Value extends string>({
   label,
   items,

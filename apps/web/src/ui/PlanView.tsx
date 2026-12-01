@@ -10,21 +10,6 @@ const barButton = (on: boolean): string =>
     on ? "border-accent bg-accent text-accent-ink" : "border-line bg-panel text-muted hover:text-ink"
   }`;
 
-/**
- * The plan view, in place of the viewport: where the house is drawn.
- *
- * Two surfaces behind one toggle. The **plan view** is an SVG in world metres
- * with pan, zoom, a grid and selection, for working on. The **sheet** is the
- * 1:100 `planSvg` drawing, for reading. The owner settled the split on
- * 2026-10-21: the toolbar's Plan button opens the plan view, and the drawing
- * moved behind Sheet. A 1:100 sheet refits to the walls on every call and
- * cannot show an empty level, which is right for a drawing and wrong for a
- * surface you add walls to.
- *
- * Not the 3D viewport with a top-down camera: a camera pointing down sees a
- * roof, and a plan is a section cut at 1.2 m. The viewport stays mounted
- * underneath (see `App.tsx`) for looking at the result.
- */
 export function PlanView() {
   const doc = useStore((s) => s.document);
   const planLevelId = useStore((s) => s.planLevelId);
@@ -40,11 +25,8 @@ export function PlanView() {
   }
 
   const levels = doc.subject.levels;
-  // An id that names nothing — the level was removed, or a scene switch has
-  // not reset it yet — falls back to the first, rather than to a blank view.
   const level = levels.find((l) => l.id === planLevelId) ?? levels[0];
 
-  // A null view is what the surface refits from, at the size it has measured.
   const fit = (): void => setPlanView(null);
 
   return (
@@ -100,15 +82,6 @@ export function PlanView() {
   );
 }
 
-/**
- * Where the pointer is, in world metres to the centimetre.
- *
- * A strip of its own at the foot of the plan rather than in the app's footer.
- * That footer is a polite live region (`role="status"`, `aria-atomic`), so a
- * coordinate there would be read aloud at every pointer move, and writing it
- * through `setStatus` would clear a standing alert. This strip is `aria-live`
- * off: it is a readout to glance at, not news.
- */
 function PointerReadout() {
   const pointer = useStore((s) => s.planPointer);
   return (

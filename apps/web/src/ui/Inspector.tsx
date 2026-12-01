@@ -20,12 +20,6 @@ export function Inspector() {
       <Scroll>
         <div className="px-3 pb-4">
           {loadError !== null ? (
-            /*
-              A failed scene and an empty selection are different states, and
-              this panel used to render the same sentence for both — inviting
-              the user to select something in a scene that never loaded. This
-              one says what went wrong and what to do about it.
-            */
             <div
               role="alert"
               className="mt-3 rounded-sm border border-danger/40 bg-danger/10 p-2 text-[11px] leading-snug text-danger"
@@ -72,15 +66,6 @@ export function Inspector() {
                       : "border-warn/40 bg-warn/10 text-warn"
                   }`}
                 >
-                  {/*
-                    The severity in words, not only in hue. This line used to
-                    carry the rule name alone and leave `text-danger` against
-                    `text-warn` to say whether the document is *broken* or
-                    merely suspect — which is the part a user acts on, and the
-                    part a colour-blind user or a greyscale screenshot loses.
-                    The footer counts always used text; the per-finding list a
-                    user actually reads did not.
-                  */}
                   <span className="mb-1 block font-mono text-[9.5px] tracking-[0.1em] uppercase">
                     {finding.severity === "error" ? "Error" : "Warning"} · {finding.rule}
                   </span>
@@ -104,12 +89,6 @@ const Header = ({ kind, id }: { kind: string; id: string }) => (
   </div>
 );
 
-/**
- * One field's edit of a wall or one of its openings, named for the undo
- * history. Grouped by field, so a held spinner arrow — one commit per press —
- * is one undo step, and so is a run of edits to the same field with nothing
- * else in between.
- */
 const wallEdit =
   (levelIndex: number, wallIndex: number, id: string): WallEdit =>
   (field, mutate, of = id) =>
@@ -121,12 +100,6 @@ const wallEdit =
       { label: `Change ${of} ${field}`, group: `${of}:${field}` },
     );
 
-/**
- * A selected opening: its own four numbers, and the wall it is cut in.
- *
- * The offset is typed here, as a CAD program does; the plan
- * view's Select tool drags it along the wall instead.
- */
 function OpeningInspector({
   levelIndex,
   wallIndex,
@@ -157,7 +130,6 @@ function OpeningInspector({
   );
 }
 
-/** A selected room: what it is called, what it is for, and its derived area. */
 function RoomInspector({ levelIndex, roomIndex }: { levelIndex: number; roomIndex: number }) {
   const doc = useStore((s) => s.document);
   const room = doc?.subject.levels[levelIndex]?.rooms[roomIndex];
@@ -252,13 +224,6 @@ function WallInspector({ id, levelIndex, wallIndex }: { id: string; levelIndex: 
   );
 }
 
-/**
- * Placements are the one thing physics is here to help with.
- *
- * "Drop to floor" settles the object under gravity and writes the resting
- * position back to the document — the simulation itself is never persisted, only
- * the transform it arrived at.
- */
 function PlacementInspector({ index }: { index: number }) {
   const doc = useStore((s) => s.document);
   const revision = useStore((s) => s.revision);
@@ -267,7 +232,6 @@ function PlacementInspector({ index }: { index: number }) {
   const assetSize = placement === undefined ? undefined : assetSizes.get(placement.asset);
   if (doc === undefined || doc === null || placement === undefined) return null;
 
-  /** Named for the undo history, and grouped by field like the wall's. */
   const edit = (field: string, mutate: (p: NonNullable<typeof placement>) => void, group = true): void =>
     editDocument(
       (draft) => {
@@ -282,9 +246,6 @@ function PlacementInspector({ index }: { index: number }) {
   const drop = async (): Promise<void> => {
     const current = getState().document;
     if (current === null) return;
-    // Rapier is ~2 MB of inlined WASM and it is fetched on this click rather
-    // than at first paint, so the first drop of a session waits for a download
-    // and every later one does not. Two different waits, two messages.
     setStatus(physicsReady() ? `Dropping ${placement.id}…` : "Loading the physics engine…");
     const world = await physicsFor({
       doc: current,
@@ -296,9 +257,6 @@ function PlacementInspector({ index }: { index: number }) {
       return;
     }
     setStatus(`Dropping ${placement.id}…`);
-    // The asset's real size when it is loaded; the old guess when it is not.
-    // A guessed box is why placements could not collide before — it settles
-    // things onto a surface that is not where the model's surface is.
     const size = getState().assetSizes.get(placement.asset);
     const half: [number, number, number] =
       size === undefined
@@ -309,12 +267,8 @@ function PlacementInspector({ index }: { index: number }) {
       Math.max(placement.position[1], half[1] + 0.05) + 2,
       placement.position[2],
     ];
-    // Without this the placement lands on its own static collider and never
-    // moves — "bench-vine settled on bench-vine".
     const result = world.dropToRest(from, {
       halfExtents: half,
-      // Radians, as the placement's own collider is turned — the box that falls
-      // has to be the box that is there.
       rotationY: degToRad(placement.rotationY),
       ignoreEntity: placement.id,
     });
@@ -410,7 +364,6 @@ function PlacementInspector({ index }: { index: number }) {
 
 type WallEdit = (field: string, mutate: (w: Wall) => void, of?: string) => void;
 
-/** One opening's four numbers. Listed under its wall, or alone when the opening itself is selected. */
 function OpeningFields({
   opening,
   openingIndex,

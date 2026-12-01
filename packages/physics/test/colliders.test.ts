@@ -30,13 +30,12 @@ describe("wall colliders", () => {
   });
 
   it("splits around a door, leaving the doorway open", () => {
-    // A door reaching 2.1 m in a 2.7 m wall leaves a lintel and two solid spans.
     const out = wallColliders(wall([{ id: "d-1", kind: "door", offset: 2, width: 1, height: 2.1, sill: 0 }]), level);
     const ids = out.map((c) => c.id);
-    expect(ids).toContain("wall:W-01:s0"); // before the door
-    expect(ids).toContain("wall:W-01:a0"); // lintel over it
-    expect(ids).toContain("wall:W-01:s1"); // after it
-    expect(ids).not.toContain("wall:W-01:b0"); // no spandrel under a door
+    expect(ids).toContain("wall:W-01:s0");
+    expect(ids).toContain("wall:W-01:a0");
+    expect(ids).toContain("wall:W-01:s1");
+    expect(ids).not.toContain("wall:W-01:b0");
 
     const lintel = out.find((c) => c.id === "wall:W-01:a0")!;
     expect(lintel.position[1] - lintel.halfExtents[1]).toBeCloseTo(2.1);
@@ -48,7 +47,7 @@ describe("wall colliders", () => {
     const atFloor = out.filter((c) => c.position[1] - c.halfExtents[1] < 0.01);
     const doorway = atFloor.some((c) => {
       const [lo, hi] = spanAlong(c);
-      return lo < 2.4 && hi > 2.6; // straddles the middle of the door
+      return lo < 2.4 && hi > 2.6;
     });
     expect(doorway).toBe(false);
   });
@@ -106,7 +105,6 @@ describe("wall colliders", () => {
     const [piece] = wallColliders(a, level, ends);
     expect(piece!.outline).toBeDefined();
 
-    // The outline, yawed and placed, is the wall's own plan outline.
     const [cx, , cz] = piece!.position;
     const yaw = piece!.rotationY;
     const placed = piece!.outline!.map(([x, z]) => [
@@ -121,8 +119,6 @@ describe("wall colliders", () => {
   });
 
   it("cuts the pieces beside a door in a sharp corner's mitre to the wall's outline", () => {
-    // At 30° the inside face stops 0.45 m from the corner, past the door's
-    // 250 mm: the pier and the lintel both reach into the mitre.
     const turn = (30 * Math.PI) / 180;
     const a = Wall.parse({
       id: "W-a",
@@ -146,7 +142,6 @@ describe("wall colliders", () => {
     expect(pier!.outline).toBeDefined();
     expect(lintel!.outline).toBeDefined();
     expect(rest!.outline).toBeUndefined();
-    // Side by side along the wall, the three cover its outline exactly once.
     const whole = wallOutline(a, wallEnds(a, [a, b]));
     expect(footprint(pier!) + footprint(lintel!) + footprint(rest!)).toBeCloseTo(area(whole), 9);
   });
@@ -168,14 +163,6 @@ describe("scene colliders", () => {
   });
 
   it("omits roofs — placing furniture on a roof is not a use case", () => {
-    // Asserted by *adding a roof and counting*, not by looking for an id that
-    // starts with "roof".
-    //
-    // `colliders.ts` never mentions `doc.subject.roofs`, so an id-prefix check
-    // could not fail from any logic the function has — and if roof support were
-    // ever added under an id that did not literally begin "roof", it would slip
-    // straight past the guard it exists to be. A second roof changing nothing
-    // is a claim about the function's inputs, which is the claim being made.
     const doc = baseScene();
     const before = deriveColliders(doc).length;
     const withRoof: SceneDocument = {
@@ -234,8 +221,6 @@ describe("placement colliders", () => {
   });
 
   it("skips a placement whose asset is not loaded", () => {
-    // An invisible collider around a visible proxy is worse than no collider:
-    // things would settle onto a surface that is not there.
     const ids = deriveColliders(withPlacements(), sizes)
       .filter((c) => c.source === "placement")
       .map((c) => c.entity);
@@ -249,17 +234,6 @@ describe("placement colliders", () => {
     expect(table?.rotationY).toBeCloseTo(degToRad(30));
   });
 
-  /**
-   * The collider's yaw must mean the same thing as the mesh's.
-   *
-   * Asserting a number against `degToRad(90)` alone would only prove the
-   * implementation calls the function the test calls. So this turns the yaw
-   * back into a direction, using the rotation three applies to the geometry for
-   * the same placement — `geometry.rotateY(degToRad(rotationY))`, which maps
-   * (x, z) to (x·cos + z·sin, −x·sin + z·cos). A quarter turn must send the
-   * box's local +X axis to −Z. Copying the degrees through sends it to roughly
-   * (−0.45, 0, −0.89), which is what shipped.
-   */
   it("yaws the box the way the same placement's mesh is yawed", () => {
     const doc = {
       ...withPlacements(),

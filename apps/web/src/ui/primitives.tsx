@@ -4,27 +4,6 @@ export const PanelTitle = ({ children }: { children: ReactNode }) => (
   <div className="px-3 pt-3 pb-2 font-mono text-[9.5px] tracking-[0.13em] text-subtle uppercase">{children}</div>
 );
 
-/**
- * A numeric property of the document.
- *
- * **`onCommit` means what it says: it fires when the value is committed, not
- * while it is being typed.** It used to be wired to React's `onChange`, which
- * on an `<input>` fires on every character — and every call ran
- * `structuredClone` of the whole document, a full Zod re-parse, a full re-lint
- * and a **complete scene regeneration**. Measured on Greenhollow that is about
- * 100 ms per keystroke, so typing a four-digit millimetre value blocked the
- * main thread for roughly 0.4 s.
- *
- * It was also wrong, not just slow. Typing `150` committed a wall of length 1,
- * then 15, then 150 — each a real document, each fully linted, each able to
- * flash findings into the Inspector for a plan the user never asked for. A
- * half-typed number is not an edit.
- *
- * So the input keeps its own text while focused and commits on **blur** and on
- * **Enter**; Escape abandons the edit. The arrow keys and the spinner commit
- * immediately, because those produce a complete value in one gesture and a user
- * pressing Up expects the model to move.
- */
 export function Field({
   label,
   value,
@@ -45,10 +24,6 @@ export function Field({
   const [draft, setDraft] = useState<string | null>(null);
   const input = useRef<HTMLInputElement | null>(null);
 
-  // While the field is not being edited it mirrors the document, so an undo, a
-  // scene switch or a drag-driven change shows up here without the field
-  // fighting it. While it *is* being edited the draft wins, or every keystroke
-  // would be overwritten by the value the user is trying to replace.
   useEffect(() => {
     if (draft !== null && document.activeElement !== input.current) setDraft(null);
   }, [draft]);
@@ -56,8 +31,6 @@ export function Field({
   const commit = (raw: string): void => {
     setDraft(null);
     const next = Number.parseFloat(raw);
-    // An unparseable or unchanged value is not an edit. Committing `shown`
-    // again would still bump the revision and rebuild the scene.
     if (!Number.isFinite(next) || next === shown) return;
     onCommit?.(next);
   };
@@ -73,8 +46,6 @@ export function Field({
           disabled={readOnly}
           value={draft ?? shown}
           onChange={(event) => {
-            // `-`, `0.` and an empty field are all states a number input passes
-            // through legitimately on the way to a value. Held, not committed.
             setDraft(event.target.value);
           }}
           onKeyDown={(event) => {
@@ -88,9 +59,6 @@ export function Field({
               setDraft(null);
               return;
             }
-            // A spinner press produces a whole value in one gesture, so it
-            // commits at once — waiting for blur would make the arrows feel
-            // broken.
             if (event.key === "ArrowUp" || event.key === "ArrowDown") {
               requestAnimationFrame(() => {
                 if (input.current !== null) commit(input.current.value);

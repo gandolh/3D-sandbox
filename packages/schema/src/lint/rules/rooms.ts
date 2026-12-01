@@ -4,16 +4,6 @@ import type { Level, Room, Wall } from "../../document.js";
 import { area, bounds, boundsContain, pointInPolygon, polygonNetArea } from "../../geometry.js";
 import type { RawFinding, Rule } from "../types.js";
 
-/**
- * Minimum floor area by use, in m².
- *
- * These are the sizes below which a room stops being the thing it is named
- * after rather than merely being small — a 4 m² "bedroom" is a box room however
- * the document labels it. Deliberately generous: this rule exists to catch a
- * plan that has drifted while being edited, not to impose a housing standard on
- * a scene, and a warning that fires on a legitimately cosy room teaches people
- * to ignore the linter.
- */
 const MIN_AREA: Record<Room["use"], number> = {
   living: 12,
   bed: 6.5,
@@ -24,18 +14,8 @@ const MIN_AREA: Record<Room["use"], number> = {
   utility: 1,
 };
 
-/** A habitable room needs daylight; the rest do not. */
 const NEEDS_DAYLIGHT: readonly Room["use"][] = ["living", "bed", "kitchen"];
 
-/**
- * Rooms have to describe a plan that could be built.
- *
- * Everything here is a check the *geometry* cannot make and the *schema* cannot
- * express: the schema knows a room is a polygon, and the generator does not
- * read rooms at all. What is left over is whether the plan is architecturally
- * coherent — whether the rooms are inside the building, whether they overlap
- * each other, and whether a space called a bedroom could be one.
- */
 export const roomsAreHabitable: Rule = {
   name: "rooms-are-habitable",
   run(doc) {
@@ -59,10 +39,6 @@ export const roomsAreHabitable: Rule = {
           return;
         }
 
-        // Inside the building, with a tolerance of one thick wall: a room's
-        // outline runs to the *inner* face, so it can never legitimately reach
-        // the envelope's bounds, but it can legitimately come within a wall of
-        // them.
         if (level.walls.length > 0 && !boundsContain(envelope, bounds(room.polygon), 1e-6)) {
           out.push({
             rule: "rooms-are-habitable",
@@ -92,9 +68,6 @@ export const roomsAreHabitable: Rule = {
         }
       });
 
-      // Overlap is checked pairwise, on the net area of the intersection rather
-      // than on bounding boxes: two L-shaped rooms interlocking round a corner
-      // have overlapping bounds and share no floor.
       for (let a = 0; a < level.rooms.length; a++) {
         for (let b = a + 1; b < level.rooms.length; b++) {
           const first = itemAt(level.rooms, a);
@@ -115,15 +88,6 @@ export const roomsAreHabitable: Rule = {
   },
 };
 
-/**
- * Does any wall's window open into this room?
- *
- * A window is positioned along its wall by offset, so its centre in plan is the
- * wall's midpoint stepped along the wall's own direction — the same
- * `wallAngle` the mesh and the collider use. Stepping half a wall thickness to
- * *both* sides and asking whether either lands inside the room is what makes
- * this work without knowing which side of the wall the room is on.
- */
 function hasWindow(room: Room, level: Level): boolean {
   return level.walls.some((wall) =>
     wall.openings.some((opening) => {
@@ -133,16 +97,6 @@ function hasWindow(room: Room, level: Level): boolean {
   );
 }
 
-/**
- * The two points just inside each face of a wall, at `along` metres along it.
- *
- * `REACH` past the face rather than a hair past it: a room outline is drawn to
- * the inner face *by convention*, not by rule, and a scene that leaves a few
- * centimetres of slack would otherwise report every one of its windows as
- * belonging to no room. 300 mm is comfortably more than any such gap and
- * comfortably less than the depth of the shallowest room worth the name, so it
- * cannot reach through a wall into the room beyond.
- */
 const REACH = 0.3;
 
 function sidesOf(wall: Wall, along: number): [number, number][] {
@@ -153,8 +107,6 @@ function sidesOf(wall: Wall, along: number): [number, number][] {
   const t = length === 0 ? 0 : along / length;
   const x = x1 + (x2 - x1) * t;
   const z = z1 + (z2 - z1) * t;
-  // The wall's own normal in plan. `wallAngle` rotates +X onto the wall, so the
-  // perpendicular is a quarter turn from it.
   const step = wall.thickness / 2 + REACH;
   const nx = Math.sin(angle) * step;
   const nz = Math.cos(angle) * step;

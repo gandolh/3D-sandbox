@@ -11,7 +11,6 @@ import { Toolbar } from "../src/ui/Toolbar.jsx";
 
 const bundled = (id: string): SceneDocument => SceneDocument.parse(sceneById(id)!.json);
 
-/** A fake `apps/api`: files in a map, each with a version, answering the four routes the app uses. */
 function fakeApi(files: Record<string, { json: unknown; mtime: number; hasBuilder: boolean }>) {
   const calls: { method: string; url: string; mtime: string | null }[] = [];
   const reply = (status: number, body: unknown, mtime?: number): Response =>
@@ -164,7 +163,6 @@ describe("saving", () => {
 
   it("says the file changed on disk, offers to reload it, and overwrites nothing", async () => {
     const api = await openFromApi();
-    // Edited by hand while open.
     api.files.greenhollow!.json = { ...(sceneById("greenhollow")!.json as object), title: "By hand" };
     api.files.greenhollow!.mtime = 99;
     await saveOpenScene();
@@ -261,7 +259,6 @@ describe("the builder warning", () => {
   });
 
   it("stops the first drawing tool in a scene with a builder, and says plainly why", async () => {
-    // Nothing earlier in this file answers Greenhollow's warning.
     loadDocument(bundled("greenhollow"));
     act(() => pickTool("wall"));
     expect(getState().planTool).toBe("select");
@@ -271,7 +268,6 @@ describe("the builder warning", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Draw anyway" }));
     expect(getState().planTool).toBe("wall");
-    // Once per scene per session.
     act(() => setPlanTool("select"));
     act(() => pickTool("door"));
     expect(getState().dialog).toBeNull();
@@ -292,7 +288,6 @@ describe("the builder warning", () => {
       greenhollow: { json: sceneById("greenhollow")!.json, mtime: 42, hasBuilder: true },
     });
     await refreshScenes();
-    // A scene whose warning nobody has answered yet this session.
     api.files["elm-copy-source"] = {
       json: { ...(sceneById("elmsgate")!.json as object), id: "elm-copy-source" },
       mtime: 3,

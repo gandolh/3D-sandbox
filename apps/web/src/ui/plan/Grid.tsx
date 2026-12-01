@@ -3,15 +3,6 @@ import { gridLines, gridTier, toScreen, type ViewTransform, visibleExtent } from
 
 const n = (v: number): string => v.toFixed(1);
 
-/**
- * The drawing grid: minor and major lines, in world metres.
- *
- * Only the lines on screen are generated, so a pan across a 400 m site costs
- * what one screen of lines costs. `gridTier` steps the spacing up by five when
- * the lines crowd, so zoomed out the grid thins rather than turning grey.
- * The two axes through the origin are drawn a shade darker, because "where is
- * zero" is the first question a typed coordinate raises.
- */
 export const Grid = memo(function Grid({
   view,
   width,

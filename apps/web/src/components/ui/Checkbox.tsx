@@ -4,13 +4,10 @@ import { cn } from "../../lib/cn.js";
 
 export interface CheckboxProps extends Omit<ComponentProps<typeof BaseCheckbox.Root>, "className" | "children"> {
   label: ReactNode;
-  /** Why it is off, or what it does: shown for the whole row. */
   title?: string | undefined;
-  /** The row's typography; the box is drawn by the wrapper. */
   className?: string;
 }
 
-/** A tick box with its label. The whole row is the click target. */
 export function Checkbox({ label, title, className, ...props }: CheckboxProps) {
   return (
     <label

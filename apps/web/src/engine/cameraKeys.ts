@@ -1,9 +1,3 @@
-/**
- * Fly keys for the viewport camera: which held keys mean which move, and how far
- * one frame of holding them goes. Pure, so the engine only has to apply the result.
- */
-
-/** The fly keys, by `KeyboardEvent.code`, so the layout (QWERTY or AZERTY) does not matter. */
 export const FLY_CODES: ReadonlySet<string> = new Set([
   "KeyW",
   "KeyA",
@@ -15,13 +9,9 @@ export const FLY_CODES: ReadonlySet<string> = new Set([
   "ShiftRight",
 ]);
 
-/** Distances per second, as a fraction of the distance to the orbit target. */
 export const SPEED_PER_DISTANCE = 0.6;
-/** Shift's multiplier. */
 export const FAST_FACTOR = 3;
-/** Closer than this, the target counts as this far, so a step never shrinks to nothing. */
 export const MIN_DISTANCE = 0.5;
-/** A long frame (a background tab) must not throw the camera across the scene. */
 export const MAX_DELTA_SECONDS = 0.1;
 
 export interface Vec3 {
@@ -32,21 +22,12 @@ export interface Vec3 {
 
 const ZERO: Vec3 = { x: 0, y: 0, z: 0 };
 
-/** The horizontal part of a direction, unit length, or null when it points (nearly) straight up or down. */
 function flatten(v: Vec3): { x: number; z: number } | null {
   const length = Math.hypot(v.x, v.z);
   if (length < 1e-6) return null;
   return { x: v.x / length, z: v.z / length };
 }
 
-/**
- * How far the camera and its orbit target move this frame.
- *
- * `forward` is the view direction and `up` the camera's up vector, both in world space. W and S go along
- * `forward` flattened onto the ground; looking straight down, the camera's up vector stands in for it. A and
- * D strafe to the right of that, E goes up and Q down. Opposite keys cancel. Two keys at once move on both
- * axes, scaled so a diagonal is no faster than a straight line.
- */
 export function flyDelta(
   keys: ReadonlySet<string>,
   view: { forward: Vec3; up: Vec3 },
@@ -59,7 +40,6 @@ export function flyDelta(
   if (ahead === 0 && right === 0 && rise === 0) return ZERO;
 
   const dir = flatten(view.forward) ?? flatten(view.up) ?? { x: 0, z: -1 };
-  // Right of the heading in a Y-up, right-handed world: (x, z) turns to (-z, x).
   const side = { x: -dir.z, z: dir.x };
 
   const fast = keys.has("ShiftLeft") || keys.has("ShiftRight") ? FAST_FACTOR : 1;
@@ -76,7 +56,6 @@ export function flyDelta(
   return { x: (x / norm) * step, y: (rise / norm) * step, z: (z / norm) * step };
 }
 
-/** Should this keydown start a fly move? Not with Ctrl, Alt or Meta held, and not while a text field has it. */
 export function startsFly(event: { code: string; ctrlKey: boolean; altKey: boolean; metaKey: boolean }): boolean {
   return FLY_CODES.has(event.code) && !event.ctrlKey && !event.altKey && !event.metaKey;
 }

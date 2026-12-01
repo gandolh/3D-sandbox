@@ -18,22 +18,12 @@ export class SceneValidationError extends Error {
 
 export interface LoadResult {
   document: SceneDocument;
-  /** Warnings only — errors throw. */
   findings: readonly LintFinding[];
 }
 
-/**
- * Parse, then lint. A document that fails either does not load.
- *
- * Nothing in this project ever writes an invalid document: the API validates on
- * write, the build step validates on emit, and the editor validates on load. A
- * malformed scene should be impossible to persist, not merely discouraged.
- */
 export function loadScene(input: unknown, options: LintOptions = {}): LoadResult {
   const parsed = SceneDocument.safeParse(input);
   if (!parsed.success) {
-    // Shape failures are surfaced as findings too, so every caller deals with
-    // one error type. A route handler should not have to know that Zod exists.
     throw new SceneValidationError("document", schemaFindings(parsed.error));
   }
 
@@ -45,7 +35,6 @@ export function loadScene(input: unknown, options: LintOptions = {}): LoadResult
   return { document, findings };
 }
 
-/** Zod issues as lint findings, so the two validation layers report alike. */
 function schemaFindings(error: z.ZodError): LintFinding[] {
   return error.issues.map((issue) => ({
     rule: "schema",
@@ -56,5 +45,4 @@ function schemaFindings(error: z.ZodError): LintFinding[] {
   }));
 }
 
-/** Canonical on-disk form: stable key order via the schema, two-space indent. */
 export const serializeScene = (doc: SceneDocument): string => `${JSON.stringify(doc, null, 2)}\n`;

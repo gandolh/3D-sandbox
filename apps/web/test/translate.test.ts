@@ -3,16 +3,6 @@ import { describe, expect, it } from "vitest";
 import { translateEntity } from "../src/lib/entities.js";
 import { DEFAULT_SCENE_ID, sceneById } from "../src/scenes.js";
 
-/**
- * What the gizmo's drag is allowed to move.
- *
- * The bug this guards: the gizmo attaches to **any** selected mesh, because
- * `findMesh` matches `name.endsWith(":" + id)` and placements are named
- * `placement:<id>`. The handler searched only `level.walls`, so a furniture
- * drag matched nothing, changed nothing, and still bumped the revision — the
- * scene then rebuilt from the unchanged document and the chair snapped back,
- * silently.
- */
 const fresh = () => SceneDocument.parse(sceneById(DEFAULT_SCENE_ID)!.json);
 
 describe("translateEntity", () => {
@@ -27,9 +17,6 @@ describe("translateEntity", () => {
     const after = doc.subject.placements.find((p) => p.id === id)!;
     expect(after.position[0]).toBeCloseTo(x + 1.5, 6);
     expect(after.position[2]).toBeCloseTo(z - 2.25, 6);
-    // Y is `drop to floor`'s business. A lateral drag that also changed height
-    // would put the one control that knows about collisions in a fight with the
-    // one that does not.
     expect(after.position[1]).toBe(y);
   });
 
@@ -45,8 +32,6 @@ describe("translateEntity", () => {
   });
 
   it("refuses an id it cannot move, rather than reporting success", () => {
-    // The whole failure mode: returning nothing and returning "done" used to be
-    // the same thing.
     const doc = fresh();
     expect(translateEntity(doc, "no-such-entity", 1, 1)).toBe(false);
   });

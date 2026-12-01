@@ -6,11 +6,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
 
-/**
- * What the API answers when a request goes wrong before a route can explain itself: Fastify's own 4xx keep
- * their status, an unknown route gets the API's body, and an unanticipated failure is a 500 that is logged in
- * full and reported as a fact.
- */
 const REFERENCE = new URL("../../../scenes/villa-carpathia.scene.json", import.meta.url);
 
 let dir: string;
@@ -79,8 +74,6 @@ describe("the API's own answers", () => {
 
 describe("an unanticipated failure", () => {
   it("answers 500 with a fixed message, and logs the detail it keeps from the client", async () => {
-    // A create into a scenes directory that has gone: the existence check finds nothing, and the write fails
-    // with an error naming the path.
     await rm(dir, { recursive: true, force: true });
     const document = { ...(JSON.parse(await readFile(REFERENCE, "utf8")) as object), id: "cabin" };
     const res = await sendJson("POST", "/api/scenes", JSON.stringify(document));

@@ -10,24 +10,11 @@ export interface DialogProps {
   onOpenChange: (open: boolean) => void;
   title: ReactNode;
   children?: ReactNode;
-  /** The actions, Cancel first. */
   footer?: ReactNode;
-  /** For a dialog that holds a form: an outside click must not throw away what was typed. */
   disablePointerDismissal?: boolean;
   className?: string;
 }
 
-/**
- * A modal dialog: focus stays inside, the page behind is inert, and focus goes back where it was on close.
- * Esc, the X and (unless `disablePointerDismissal`) an outside click close it.
- *
- * On open, focus goes to the first `[data-autofocus]` inside, else the body's first control, else the footer's
- * first button: never the X.
- *
- * The Escape guard: an Esc that a control inside already used (a list closing) is not the dialog's. The Esc that
- * does close it stops at the document (Base UI stops its propagation), so the plan tools' window listeners never
- * see it and a half-drawn wall stays.
- */
 export function Dialog({
   open,
   onOpenChange,

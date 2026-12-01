@@ -8,11 +8,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
 
-/**
- * A response schema must change nothing a client reads. The document routes encode every reply through
- * `SceneDocument`, so each real scene, read through the API, must come out as the exact bytes Fastify sent
- * before the schema: `JSON.stringify` of the loaded document.
- */
 const SCENES = fileURLToPath(new URL("../../../scenes/", import.meta.url));
 const FILES = (await readdir(SCENES)).filter((file) => file.endsWith(".scene.json")).sort();
 

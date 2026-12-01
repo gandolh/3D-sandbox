@@ -57,7 +57,6 @@ describe("the View menu", () => {
     expect(menu().textContent).toContain("Current");
     await userEvent.click(menu());
     const options = await screen.findAllByRole("option");
-    // The tick beside the chosen one is aria-hidden, so it is no part of an option's name.
     expect(options.map((option) => option.textContent.replace("✓", ""))).toEqual(["Current", "No roofs", "Blueprint"]);
     expect(screen.getByRole("option", { name: "Current" }).getAttribute("aria-selected")).toBe("true");
   });
@@ -72,7 +71,6 @@ describe("the View menu", () => {
     expect(getState().viewMode).toBe("blueprint");
     expect(localStorage.getItem(KEY)).toBe("blueprint");
     expect(menu().textContent).toContain("Blueprint");
-    // A view setting: no edit, no regeneration, nothing for Save to write or Undo to take back.
     expect(getState().document).toBe(document);
     expect(getState().revision).toBe(revision);
     expect(getState().undoStack).toEqual([]);

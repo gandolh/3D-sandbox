@@ -40,8 +40,6 @@ describe("strictness", () => {
     expect(() => SceneDocument.parse(doc)).toThrow();
   });
 
-  // A slug reaches `download.sh`. Each of these once parsed, linted clean and
-  // could be persisted; the first one ran its `$(…)` when the script did.
   it.each([
     ["a newline and a command", "x\n$(touch pwned) #"],
     ["a double quote", 'x"y'],

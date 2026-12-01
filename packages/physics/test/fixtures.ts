@@ -1,6 +1,5 @@
 import { SceneDocument } from "@solstice/schema";
 
-/** A room with a doorway, a floor, and one neighbour to collide with. */
 export const baseScene = (): SceneDocument =>
   SceneDocument.parse({
     schemaVersion: 1,

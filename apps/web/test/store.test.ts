@@ -31,7 +31,6 @@ describe("editDocument", () => {
   });
 
   it("rejects an edit that breaks the schema, leaving the document alone", () => {
-    // The guard that makes it safe to hand `editDocument` to a slider.
     const before = getState().document;
     editDocument((draft) => {
       (draft as { solar: { time: string } }).solar.time = "not a time";
@@ -41,8 +40,6 @@ describe("editDocument", () => {
   });
 
   it("does not mutate the document in place", () => {
-    // Callers hold the previous document; an in-place edit would make React's
-    // identity check miss the change and the viewport never regenerate.
     const before = getState().document!;
     const time = before.solar.time;
     setSolar({ ...before.solar, time: "11:11" });
@@ -55,8 +52,6 @@ describe("cheap setters", () => {
   beforeEach(() => loadDocument(doc()));
 
   it("do not touch the document or the revision", () => {
-    // The playhead moves every frame during playback. If it bumped the revision
-    // the viewport would regenerate the whole scene sixty times a second.
     const before = getState();
     setPlayhead(4.2);
     setShotId("approach");
@@ -68,18 +63,12 @@ describe("cheap setters", () => {
 
 describe("what the app tells you", () => {
   it("distinguishes no document from nothing selected", () => {
-    // These are different states, and the Inspector rendered the same sentence
-    // for both — inviting the user to select something in a scene that never
-    // loaded. `document === null` alone cannot tell them apart, because it is
-    // also true for a moment on every load.
     loadDocument(SceneDocument.parse(scene));
     expect(getState().loadError).toBeNull();
 
     setLoadError("Greenhollow failed to parse: expected number");
     expect(getState().document).toBeNull();
     expect(getState().loadError).toMatch(/failed to parse/);
-    // And the selection is dropped, because it pointed into a document that is
-    // no longer there.
     expect(getState().selection).toBeNull();
   });
 
@@ -90,10 +79,6 @@ describe("what the app tells you", () => {
   });
 
   it("keeps the polite and the interrupting channels apart", () => {
-    // `status` is announced by a polite live region and waits its turn, which
-    // is right for "12 model(s) loaded" and wrong for "Render failed" after
-    // forty minutes of GPU. Both show in the same footer slot, so the sighted
-    // reading and the announced one are one sentence.
     setStatus("12 model(s) loaded");
     expect(getState().alert).toBeNull();
 
@@ -101,7 +86,6 @@ describe("what the app tells you", () => {
     expect(getState().alert).toBe("Render failed: out of memory");
     expect(getState().status).toBe("Render failed: out of memory");
 
-    // An alert stands until something else actually happens.
     setStatus("Saved");
     expect(getState().alert).toBeNull();
   });
@@ -126,8 +110,6 @@ describe("undo and redo", () => {
     thicken(0.01);
     const edited = getState().document;
     undo();
-    // The same object, not an equal one: the step is a reference to the
-    // document the edit replaced.
     expect(getState().document).toBe(original);
     redo();
     expect(getState().document).toBe(edited);
@@ -135,7 +117,6 @@ describe("undo and redo", () => {
 
   it("re-lints and bumps the revision, so the engine regenerates", () => {
     const loaded = getState().findings;
-    // An opening off the end of its wall parses, and the linter flags it.
     editDocument((draft) => {
       draft.subject.levels[0]!.walls[0]!.openings[0]!.offset = 900;
     });
@@ -171,7 +152,6 @@ describe("undo and redo", () => {
     for (let i = 0; i < HISTORY_LIMIT + 5; i++) thicken(0.001, `step ${i}`);
     const stack = getState().undoStack;
     expect(stack).toHaveLength(HISTORY_LIMIT);
-    // Steps 0–4 are gone; the oldest left is the one step 5 replaced.
     expect(stack[0]!.label).toBe("step 5");
     expect(stack.some((step) => step.document === original)).toBe(false);
     for (let i = 0; i < HISTORY_LIMIT; i++) undo();
@@ -180,7 +160,6 @@ describe("undo and redo", () => {
   });
 
   it("folds consecutive edits with one group into one step", () => {
-    // One drag of the sun slider: a `setSolar` per input event.
     const original = getState().document;
     for (const time of ["09:00", "09:10", "09:20", "09:30"]) setSolar({ ...original!.solar, time });
     expect(getState().undoStack).toHaveLength(1);
@@ -198,7 +177,6 @@ describe("undo and redo", () => {
     expect(getState().undoStack).toHaveLength(3);
     undo();
     setSolar({ ...solar, time: "10:00" });
-    // A new step, not folded into the one just undone.
     expect(getState().undoStack).toHaveLength(3);
   });
 
@@ -238,7 +216,6 @@ describe("undo and redo", () => {
     select(id);
     undo();
     expect(getState().selection).toBeNull();
-    // And keeps one that still exists.
     select("W-01");
     redo();
     expect(getState().selection).toBe("W-01");

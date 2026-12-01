@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ConfigError, loadConfig } from "../src/config.js";
 
-/** The error `loadConfig` throws for this environment, as text. */
 function failure(env: NodeJS.ProcessEnv): string {
   try {
     loadConfig({}, env);

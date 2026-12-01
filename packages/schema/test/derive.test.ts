@@ -13,14 +13,6 @@ import {
 } from "../src/index.js";
 import { baseScene } from "./fixtures.js";
 
-/**
- * The half of the shared primitives' drift guards that fits inside one package.
- *
- * The cross-package agreements — mesh against collider, generator against
- * estimate — are in `apps/web/test/shared-primitives.test.ts`, because that is
- * the only workspace allowed to import both sides.
- */
-
 const narrowFindings = (width: number) => {
   const input = baseScene();
   input.subject = {
@@ -43,11 +35,6 @@ const narrowFindings = (width: number) => {
   return lintScene(SceneDocument.parse(input)).filter((f) => f.message.includes("narrower than its own posts"));
 };
 
-/**
- * The compass a wall is described by. North is −Z and east is +X, so with +Y up
- * a bearing turns clockwise seen from above, as a real compass does. It was +Z
- * north until 2026-10-07, which made every bearing a mirror image's.
- */
 describe("wall bearing", () => {
   it.each([
     [[0, 3], [0, -1], 0],
@@ -59,7 +46,6 @@ describe("wall bearing", () => {
   });
 
   it("numbers a rectangle's walls from the south side, anticlockwise seen from above", () => {
-    // x 1…5, z −6…−4: the south edge is z = −4, the larger z.
     const footprint = rect(1, -6, 4, 2);
     expect(footprint).toEqual([
       [1, -4],
@@ -67,18 +53,12 @@ describe("wall bearing", () => {
       [5, -6],
       [1, -6],
     ]);
-    // W-01 the south wall running east, then the east wall running north.
     const walls = wallsFromFootprint(footprint, { material: "m" });
     expect(walls.map((w) => wallBearing({ start: w.start, end: w.end }))).toEqual([90, 0, 270, 180]);
   });
 });
 
 describe("post width", () => {
-  // Absolute widths, not expressions of the constant: the previous version of
-  // these tests bracketed `2 * POST_HALF_WIDTH` and so asserted whatever the
-  // rule computed, bug included. The geometric fact — the rule fires exactly
-  // when the generated rows overlap — is asserted against the real mesh in
-  // `apps/web/test/shared-primitives.test.ts`, the one workspace that sees both.
   it("stays quiet for a 120 mm colonnade, whose rows stand 40 mm apart", () => {
     expect(narrowFindings(0.12)).toHaveLength(0);
   });
@@ -112,8 +92,6 @@ describe("scatter lattice", () => {
   });
 
   it("starts in the south-west cell and steps north, toward −Z", () => {
-    // Rows were laid from the south edge while north was +Z, and still are.
-    // That is what let the scenes keep their orchards when they were mirrored.
     const lattice = scatterLattice(field([3, 4], 40));
     expect(lattice.originX).toBe(1.5);
     expect(lattice.originZ).toBe(38);
@@ -121,10 +99,6 @@ describe("scatter lattice", () => {
   });
 
   it("terminates at the largest coordinate the schema admits", () => {
-    // `1e15 + 0.001 === 1e15`, so the accumulating form this replaced never
-    // moved and never ended. Two things stop that now and both are tested:
-    // the schema refuses the coordinate (see "document ceiling"), and the
-    // lattice reports a count rather than a step to accumulate.
     const f = ScatterField.parse({
       id: "f",
       assets: ["a/b"],
@@ -142,8 +116,6 @@ describe("scatter lattice", () => {
     const lattice = scatterLattice(f);
     expect(lattice.countX).toBe(100);
     expect(lattice.countZ).toBe(100);
-    // The step is still resolvable at this magnitude, which is the property
-    // `MAX_COORDINATE` was chosen for.
     expect(lattice.originX + lattice.stepX).toBeGreaterThan(lattice.originX);
   });
 });
@@ -158,9 +130,6 @@ describe("net area with holes", () => {
     ] as const;
   const field = rect(0, 0, 100, 100);
 
-  // Exact, not close — the method cuts the plane into slabs where the covered
-  // length is linear and integrates each one in closed form, so a tolerance
-  // here would be hiding something rather than allowing for something.
   it("subtracts only the part of a hole that is inside", () => {
     expect(polygonNetArea(field, [rect(75, 25, 50, 50)])).toBe(8750);
   });
@@ -174,8 +143,6 @@ describe("net area with holes", () => {
   });
 
   it("handles a non-convex outline", () => {
-    // An L, 75 m², with a 4 × 4 hole straddling its inner corner — 12 m² of
-    // which lies on the L. Sutherland–Hodgman would not survive this shape.
     const L = [
       [0, 0],
       [0, 10],
@@ -238,8 +205,6 @@ describe("the document ceiling", () => {
 
   it("refuses a density no planting could mean", () => {
     expect(() => ScatterField.parse(field({ density: 1e9 }))).toThrow();
-    // The band below the cap is still authorable — a dense ground cover is a
-    // real thing, and a schema that forbids it is wrong in the other direction.
     expect(() => ScatterField.parse(field({ density: 900 }))).not.toThrow();
   });
 
@@ -248,9 +213,6 @@ describe("the document ceiling", () => {
   });
 
   it("makes an absurd field an error, not a warning", () => {
-    // The exact document from the audit: it used to parse, lint with a
-    // *warning*, and be persisted by `PUT /api/scenes/:id` as a legitimate
-    // authored scene, because `loadScene` only refuses on errors.
     const input = baseScene();
     input.context = {
       ...input.context,
@@ -262,9 +224,6 @@ describe("the document ceiling", () => {
   });
 
   it("keeps the merely-expensive field a warning", () => {
-    // 10 000 m² at 60 per 100 m² is 6 000 — over the 4 000 budget, well under
-    // the 40 000 ceiling. An author who wants this and will wait is making a
-    // legitimate choice.
     const input = baseScene();
     input.context = {
       ...input.context,

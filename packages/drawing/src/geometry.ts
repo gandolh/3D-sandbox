@@ -9,43 +9,21 @@ import {
   wallPoint,
 } from "@solstice/schema";
 
-/** A point on the sheet, in millimetres from the top-left. */
 export type Pt = readonly [number, number];
 
-/**
- * Plan space is XZ with −Z north and +X east; a sheet is XY with +Y **down**.
- *
- * So the sheet is the plan seen from above: x maps to x, and z maps to y
- * unchanged, which puts north up the page. Negate either axis and the drawing
- * is a mirror of the building — the failure that looks plausible from every
- * angle until someone builds from it.
- *
- * Z was negated here until 2026-10-07, when north was +Z. That compass was
- * itself a mirror, and this was the line that hid it on paper.
- */
 export interface Sheet {
-  /** Millimetres on paper per metre in the world. */
   mmPerM: number;
-  /** World point that lands at the sheet's origin. */
   originX: number;
   originZ: number;
-  /** Sheet margin, mm. */
   margin: number;
   height: number;
 }
 
 export const project = (sheet: Sheet, x: number, z: number): Pt => [
   sheet.margin + (x - sheet.originX) * sheet.mmPerM,
-  // Measured from the top, not negated: −Z is north and north is up.
   sheet.margin + (z - sheet.originZ) * sheet.mmPerM,
 ];
 
-/**
- * A wall's plan outline, in world space: the four corners of a rectangle where
- * it meets nothing, and the ends `wallEnds` cut where it meets another wall.
- * The mesh is extruded from this outline and the collider is cut to it, so the
- * plan cannot disagree with either about where a wall stops.
- */
 export function wallCorners(wall: Wall, ends: WallEnds = squareEnds(wall)): [number, number][] {
   return wallOutline(wall, ends).map(([along, across]) => {
     const [x, z] = wallPoint(wall, along, across);
@@ -53,13 +31,10 @@ export function wallCorners(wall: Wall, ends: WallEnds = squareEnds(wall)): [num
   });
 }
 
-/** Where an opening sits along its wall, in world space. */
 export interface OpeningPlan {
   opening: Opening;
-  /** Centreline endpoints of the hole, on the wall's own line. */
   near: [number, number];
   far: [number, number];
-  /** Unit vector along the wall, and its left perpendicular seen from above. */
   along: [number, number];
   normal: [number, number];
   halfThickness: number;
@@ -76,15 +51,11 @@ export function openingPlan(wall: Wall, opening: Opening): OpeningPlan {
     near: at(opening.offset),
     far: at(opening.offset + opening.width),
     along: [dx, dz],
-    // Left as you walk along the wall, seen from above with north up. With −Z
-    // north that is `[dz, -dx]`. It was `[-dz, dx]` while +Z was north: the
-    // same side on paper both times.
     normal: [dz, -dx],
     halfThickness: wall.thickness / 2,
   };
 }
 
-/** Does the section plane pass through this opening? */
 export const cutsThrough = (opening: Opening, cut: number): boolean =>
   opening.sill < cut && opening.sill + opening.height > cut;
 

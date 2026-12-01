@@ -1,33 +1,11 @@
 import type { SceneDocument } from "../document.js";
 
-/** One place a material id appears in a document. */
 export interface MaterialReference {
   id: string;
-  /** JSON path, for a finding. */
   path: string;
-  /** How to name the owner in a message: `wall "W-01"`. */
   owner: string;
 }
 
-/**
- * Every material id a document references, once.
- *
- * Two rules needed this list and each walked the document itself:
- * `material-resolves` to check ids exist, `materials-are-used` to check the
- * table has no leftovers. Two hand-written enumerations of the same tiers, and
- * adding a tier meant editing both — which is precisely what happened when
- * `context.paving` arrived. One rule was updated and the other silently
- * reported every paving material as unused, so the *new* feature looked like
- * the bug.
- *
- * A generator rather than an array because the two callers want different
- * things from it: one needs the path to report a finding, the other only needs
- * the id. Both get the same traversal.
- *
- * **Adding a tier means adding it here, once.** That is the whole point; if you
- * find yourself writing `doc.context.something.forEach` inside a rule again,
- * it belongs in this function instead.
- */
 export function* materialReferences(doc: SceneDocument): Generator<MaterialReference> {
   yield { id: doc.site.terrain.material, path: "site.terrain", owner: "terrain" };
 

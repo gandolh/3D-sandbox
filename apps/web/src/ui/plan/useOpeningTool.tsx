@@ -17,12 +17,10 @@ import { editsText } from "../useUndoKeys.js";
 import { SELECTED } from "./LevelDrawing.jsx";
 import type { Tool, ToolContext, ToolPointer } from "./tool.js";
 
-/** The red a part turns when the linter would refuse it. */
 export const REFUSED = "#c8381c";
 
 const n = (v: number): string => v.toFixed(2);
 
-/** An opening's ghost: its stretch of wall, slightly wider than the wall, and a word. */
 export function OpeningGhost({
   wall,
   opening,
@@ -67,15 +65,6 @@ export function OpeningGhost({
   );
 }
 
-/**
- * The Door and Window tools: hover a wall and the opening follows the pointer
- * along it; click to cut it.
- *
- * The offset snaps to the wall's centre and otherwise to 0.05 m steps. Typing
- * a number sets the distance from the nearer end instead. The ghost turns red
- * when the linter's own opening rules would refuse it, and a click on a red
- * ghost places nothing. One `editDocument` per opening, "Add door d-2".
- */
 export function useOpeningTool(kind: Opening["kind"], { doc, level, view, active }: ToolContext): Tool {
   const size = useStore((s) => s.openingOptions[kind]);
   const [hover, setHover] = useState<{ hit: WallHit; pointer: ToolPointer } | null>(null);
@@ -85,13 +74,11 @@ export function useOpeningTool(kind: Opening["kind"], { doc, level, view, active
   const typingRef = useRef(typing);
   typingRef.current = typing;
 
-  // Reset on identity change only.
   useEffect(() => {
     setHover(null);
     setTyping(null);
   }, [doc.id, level.id, active]);
 
-  /** The opening this tool would cut now, and what the linter says about it. */
   const candidate = (h: typeof hover, t: string | null) => {
     if (h === null) return null;
     const typed = t === null ? null : parseDecimal(t);
@@ -157,8 +144,6 @@ export function useOpeningTool(kind: Opening["kind"], { doc, level, view, active
     cursor: "crosshair",
     move(p) {
       const hit = wallUnder(level.walls, p.world, view.scale);
-      // While a distance is being typed the wall stays put, so the pointer can
-      // wander off it without losing the opening.
       if (hit === null) {
         if (typingRef.current === null) setHover(null);
         return;

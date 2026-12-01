@@ -13,7 +13,6 @@ import {
 } from "../../state/store.js";
 import { defaultSlabMaterial } from "./useAreaTools.jsx";
 
-/** Why a tool is off, or null when it is available. */
 export function toolUnavailable(tool: PlanTool, doc: SceneDocument): string | null {
   if (Object.keys(doc.materials).length > 0) return null;
   if (tool === "wall") return "This scene has no materials, and every wall must name one";
@@ -21,12 +20,10 @@ export function toolUnavailable(tool: PlanTool, doc: SceneDocument): string | nu
   return null;
 }
 
-/** Why a door swings the way it does, and why there is no flip. */
 export const SWING_NOTE =
   "A door swings to its wall's left, walking from the wall's start to its end. There is no flip: " +
   "flipping would mean reversing the wall, which moves every other opening on it.";
 
-/** Select and the drawing tools. The chosen one lives in the store; Esc returns to Select. */
 export function ToolBar({ doc }: { doc: SceneDocument }) {
   const tool = useStore((s) => s.planTool);
   const tools: { id: PlanTool; label: string; title: string }[] = [
@@ -53,17 +50,11 @@ export function ToolBar({ doc }: { doc: SceneDocument }) {
         return { value: t.id, label: t.label, title: why ?? t.title, disabled: why !== null };
       })}
       value={tool}
-      // Through `pickTool`, which warns before drawing in a scene the
-      // next build would overwrite.
       onValueChange={pickTool}
     />
   );
 }
 
-/**
- * A metre value in an options bar: typed, committed on Enter or blur, with a
- * comma or a dot. An empty field means "none" where `optional` allows it.
- */
 function MetreBox({
   label,
   value,
@@ -76,7 +67,6 @@ function MetreBox({
   value: number | null;
   placeholder?: string;
   optional?: boolean;
-  /** A sill can be 0; a width or a thickness cannot. */
   allowZero?: boolean;
   onCommit: (next: number | null) => void;
 }) {
@@ -112,7 +102,6 @@ function MetreBox({
   );
 }
 
-/** What the Wall tool gives a new wall: thickness, height, material. */
 export function WallOptionsBar({ doc, levelHeight }: { doc: SceneDocument; levelHeight: number }) {
   const options = useStore((s) => s.wallOptions);
   const materials = Object.entries(doc.materials);
@@ -155,7 +144,6 @@ export function WallOptionsBar({ doc, levelHeight }: { doc: SceneDocument; level
 
 const barClass = "flex h-[30px] min-w-0 shrink-0 items-center gap-4 border-0 border-b border-line bg-panel px-2.5";
 
-/** What the Door or Window tool cuts. The tooltip says why a door cannot be flipped. */
 export function OpeningOptionsBar({ kind }: { kind: "door" | "window" }) {
   const size = useStore((s) => s.openingOptions[kind]);
   const set = (patch: Partial<typeof size>): void => setOpeningOptions(kind, patch);
@@ -176,7 +164,6 @@ export function OpeningOptionsBar({ kind }: { kind: "door" | "window" }) {
   );
 }
 
-/** What the Floor tool lays. */
 export function FloorOptionsBar({ doc, level }: { doc: SceneDocument; level: Level }) {
   const options = useStore((s) => s.slabOptions);
   const fallback = defaultSlabMaterial(doc, level);
@@ -207,7 +194,6 @@ export function FloorOptionsBar({ doc, level }: { doc: SceneDocument; level: Lev
   );
 }
 
-/** The Room tool has nothing to set before the click; the popover asks after it. */
 export function RoomOptionsBar() {
   return (
     <fieldset aria-label="Room options" className={barClass}>

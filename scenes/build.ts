@@ -1,12 +1,3 @@
-/**
- * Compile authored scenes to canonical JSON.
- *
- * `src/*.ts` are authoring modules — they may use loops, constants and helpers.
- * This step evaluates them once, validates the result, and writes inert JSON
- * that the app and the API consume. Nothing downstream ever sees TypeScript.
- *
- * Run with plain `node build.ts`; Node 22.12+ strips the types itself.
- */
 import { readdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -20,8 +11,6 @@ import {
   serializeScene,
 } from "@solstice/schema";
 
-// The asset lists `asset-resolves` and `material-slug-resolves` check against,
-// shared with the CLI so both report the same findings for the same scene.
 const lint = await sceneLintOptions();
 console.log(
   `  manifest: ${lint.downloaded} downloaded, ${lint.verified} verified — ${lint.options.knownAssets.size} known`,
@@ -58,8 +47,6 @@ for (const entry of entries) {
     console.log(
       `✓ ${document.id}  ${counts.walls} walls, ${counts.openings} openings, ${counts.shots} shots  →  ${document.id}.scene.json`,
     );
-    // The schedule is printed by the thing that computes it. The house's areas
-    // lived in a comment, worked out by hand and checked by nobody.
     const schedule = scheduleOfAreas(document);
     if (schedule.length > 0) {
       const total = schedule.reduce((n, r) => n + r.area, 0);

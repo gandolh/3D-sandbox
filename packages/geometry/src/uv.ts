@@ -1,23 +1,5 @@
 import * as THREE from "three";
 
-/**
- * Replace a geometry's UVs with a world-space box projection, in metres.
- *
- * Every primitive here is built from `BoxGeometry`, extrusions and planes, all
- * of which carry 0–1 UVs across each face whatever its size. With a real texture
- * that means one brick stretched across a 6.4 m wall and the same brick squeezed
- * onto a 0.9 m pier — the surfaces would not match, and nothing in the document
- * would explain why.
- *
- * Projecting from world position instead ties texture scale to *metres*, so a
- * material tiles identically everywhere it appears. `tile` is how many metres
- * one repeat covers.
- *
- * The projection axis is chosen per triangle from its dominant normal, which is
- * the standard box mapping: correct on anything roughly axis-aligned, which
- * walls, slabs, roofs and hedges all are, and gracefully wrong on a sloped roof
- * rather than catastrophically wrong.
- */
 export function boxProjectUv(geometry: THREE.BufferGeometry, tile: number): THREE.BufferGeometry {
   const position = geometry.getAttribute("position");
   const normal = geometry.getAttribute("normal");
@@ -29,9 +11,6 @@ export function boxProjectUv(geometry: THREE.BufferGeometry, tile: number): THRE
   const uvs = new Float32Array(p.count * 2);
 
   for (let i = 0; i < p.count; i += 3) {
-    // One axis for the whole triangle, from the face's average normal. Choosing
-    // per *vertex* would split a triangle across two projections and tear the
-    // texture down its middle.
     let nx = 0;
     let ny = 0;
     let nz = 0;

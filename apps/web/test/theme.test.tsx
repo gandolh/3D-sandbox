@@ -13,7 +13,6 @@ import {
   type ThemeChoice,
 } from "../src/state/store.js";
 
-/** A stand-in for the operating system's colour setting that a test can flip. */
 function mockSystem(dark: boolean): { flip: (dark: boolean) => void } {
   let matches = dark;
   const listeners = new Set<() => void>();

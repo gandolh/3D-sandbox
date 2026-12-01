@@ -12,15 +12,10 @@ const shot = (over: Partial<Shot["camera"]> = {}, render = {}): Shot => ({
 
 describe("shotFov", () => {
   it("matches the textbook 3:2 figure for a 50 mm lens", () => {
-    // 36 × 24 mm at 50 mm is the canonical "normal" lens: 39.6° across the
-    // diagonal's short side. This is the one value worth pinning to an
-    // external fact rather than to our own arithmetic.
     expect(shotFov(50, 36 / 24)).toBeCloseTo(26.99, 1);
   });
 
   it("derives film height from the aspect, not a fixed 24 mm", () => {
-    // A 16:9 frame is shorter than a 3:2 frame at the same film width, so it
-    // must see *less* vertically at the same focal length.
     const wide = shotFov(35, 16 / 9);
     const still = shotFov(35, 3 / 2);
     expect(wide).toBeLessThan(still);
@@ -49,8 +44,6 @@ describe("shotCamera", () => {
     const camera = shotCamera(shot({ position: [-14.5, 6.2, -12.8], target: [0, 2.4, 0] }));
     expect(camera.position.toArray()).toEqual([-14.5, 6.2, -12.8]);
 
-    // Where a camera looks is only observable through its orientation: its
-    // local -Z must point from the eye toward the target.
     const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
     const toTarget = new THREE.Vector3(0, 2.4, 0).sub(camera.position).normalize();
     expect(forward.dot(toTarget)).toBeCloseTo(1, 5);

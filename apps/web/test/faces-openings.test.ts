@@ -14,7 +14,6 @@ const wall = (id: string, start: Pt, end: Pt, thickness = 0.24): Wall => ({
   openings: [],
 });
 
-/** The Wall tool's acceptance box: 8 × 6 m, drawn anticlockwise on screen from (0, 0). */
 const box = (): Wall[] => [
   wall("A", [0, 0], [8, 0]),
   wall("B", [8, 0], [8, -6]),
@@ -22,7 +21,6 @@ const box = (): Wall[] => [
   wall("D", [0, -6], [0, 0]),
 ];
 
-/** The same polygon, whichever corner it starts from and whichever way round. */
 const sameRing = (a: Pt[], b: Pt[]): boolean => {
   if (a.length !== b.length) return false;
   const key = (p: Pt) => `${p[0].toFixed(6)},${p[1].toFixed(6)}`;
@@ -54,7 +52,6 @@ describe("the face finder", () => {
   });
 
   it("follows an L shape round its inside corner", () => {
-    // 6 × 6 with the north-east 3 × 3 cut out.
     const L = [
       wall("a", [0, 0], [6, 0]),
       wall("b", [6, 0], [6, -3]),
@@ -79,8 +76,6 @@ describe("the face finder", () => {
   });
 
   it("splits a room by a partition that meets the walls mid-length", () => {
-    // A 120 mm partition at x = 3, its ends on A and C but not at their ends:
-    // a T at each end, which only splitting the walls can see.
     const walls = [...box(), wall("P", [3, 0], [3, -6], 0.12)];
     expect(planarFaces(walls).filter((f) => f.area > 0)).toHaveLength(2);
     const west = roomOutline(walls, [1, -3])!;
@@ -128,7 +123,6 @@ describe("placing an opening", () => {
 
   it("finds the wall under the pointer within the snap tolerance", () => {
     expect(wallUnder([A], [3, 0.1], 40)?.wall.id).toBe("A");
-    // 0.12 m half thickness + 10 px at 40 px/m = 0.37 m.
     expect(wallUnder([A], [3, 0.36], 40)).not.toBeNull();
     expect(wallUnder([A], [3, 0.4], 40)).toBeNull();
   });
@@ -142,12 +136,10 @@ describe("placing an opening", () => {
 
   it("measures a typed distance from the nearer end", () => {
     expect(offsetFromTyped(wallUnder([A], [1, 0], 40)!, 0.9, 1)).toBe(1);
-    // Nearer the far end: 1.5 m of wall left after the window.
     expect(offsetFromTyped(wallUnder([A], [7, 0], 40)!, 1.2, 1.5)).toBe(5.3);
   });
 
   it("numbers openings after the document's own", () => {
-    // Villa has d-01 and w-11 to w-22.
     expect(nextOpeningId(villa, "door")).toBe("d-2");
     expect(nextOpeningId(villa, "window")).toBe("w-23");
   });
@@ -172,8 +164,6 @@ describe("placing an opening", () => {
   });
 
   it("says nothing about an opening that fits, nor about other openings' problems", () => {
-    // A level with one 8 m wall holding a window that is already broken (too
-    // tall): a door elsewhere on the wall fits, and the old problem is not its.
     const doc = structuredClone(villa);
     const broken = { id: "w-bad", kind: "window" as const, offset: 6, width: 1, height: 9, sill: 0.9 };
     doc.subject.levels.push({

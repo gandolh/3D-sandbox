@@ -35,7 +35,6 @@ describe("timezone resolution", () => {
   });
 
   it("resolves correctly on both sides of a DST boundary", () => {
-    // Europe/Bucharest springs forward on 2026-03-29.
     const before = localToUtc("2026-03-28", "12:00", "Europe/Bucharest");
     const after = localToUtc("2026-03-30", "12:00", "Europe/Bucharest");
     expect(before.toISOString()).toBe("2026-03-28T10:00:00.000Z");
@@ -55,9 +54,6 @@ describe("timezone resolution", () => {
 });
 
 describe("the reference sun position", () => {
-  // The canonical moment, shared by the design artifact, the reference scene and
-  // this test. suncalc is the authority: these figures include atmospheric
-  // refraction, which a hand calculation omits (it lands ~0.6° out).
   const position = sunPosition(bucharest, at("2026-06-21", "17:42"));
 
   it("is at altitude 32.9°", () => {
@@ -75,7 +71,7 @@ describe("the reference sun position", () => {
   it("points west, so shadows fall east", () => {
     expect(position.direction.x).toBeLessThan(-0.8);
     expect(position.direction.y).toBeGreaterThan(0);
-    expect(position.direction.z).toBeLessThan(0); // a touch north of west, and north is −Z
+    expect(position.direction.z).toBeLessThan(0);
   });
 });
 
@@ -86,9 +82,6 @@ describe("direction vectors", () => {
     expect(Math.hypot(d.x, d.z)).toBeCloseTo(0);
   });
 
-  // The compass, pinned. North is −Z and east is +X, which with +Y up is the
-  // right-handed pair. +Z north with +X east was a mirror image, and every
-  // scene built on it was its own reflection.
   it.each([
     [0, 0, -1],
     [90, 1, 0],
@@ -103,7 +96,6 @@ describe("direction vectors", () => {
 
   it("throws a southern noon sun's shadows north, toward −Z", () => {
     const noon = directionFrom(60, 180);
-    // A shadow falls away from the sun.
     const shadow = { x: -noon.x, z: -noon.z };
     expect(shadow.z).toBeLessThan(0);
     expect(shadow.x).toBeCloseTo(0, 12);
@@ -121,14 +113,6 @@ describe("direction vectors", () => {
   });
 });
 
-/**
- * The compass as a person sees it: from above, east to the right, north up.
- *
- * The screen's up is derived, not assumed. A camera looking straight down has
- * +X to its right and +Y coming back toward it; in a right-handed frame its up
- * is `back × right`. If the scene's compass were a mirror image, north would
- * come out *down* this screen and the sun would turn the wrong way.
- */
 describe("seen from above", () => {
   type V = readonly [number, number, number];
   const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -160,25 +144,18 @@ describe("seen from above", () => {
     for (let i = 1; i < points.length; i++) {
       const [ax, ay] = points[i - 1]!;
       const [bx, by] = points[i]!;
-      // Negative z-component of the 2-D cross product: a clockwise turn.
       expect(ax * by - ay * bx).toBeLessThan(0);
     }
   });
 });
 
-/**
- * One compass, two functions. `wallBearing` (in `@solstice/schema`) names the
- * way a wall runs; `directionFrom` turns a bearing back into a vector. They
- * used to share `atan2(x, z)` by agreement alone. Here, a wall's bearing fed
- * back through `directionFrom` has to point along the wall.
- */
 describe("wallBearing and directionFrom", () => {
   const walls: [number, number, number, number, number | null][] = [
-    [0, 0, 0, -4, 0], // runs north
-    [0, 0, 3, 0, 90], // east
-    [0, 0, 0, 2, 180], // south
-    [0, 0, -5, 0, 270], // west
-    [1, -2, 5, 3, null], // neither axis-aligned nor 45°
+    [0, 0, 0, -4, 0],
+    [0, 0, 3, 0, 90],
+    [0, 0, 0, 2, 180],
+    [0, 0, -5, 0, 270],
+    [1, -2, 5, 3, null],
     [2, 7, -1.5, 4.2, null],
   ];
 
@@ -275,7 +252,7 @@ describe("resolveSolar against the reference scene", () => {
     const morning = doc.shots.find((s) => s.id === "garden-elevation")!.solar!;
     const { position } = resolveSolar(doc, morning);
     expect(position.altitude).toBeLessThan(30);
-    expect(position.azimuth).toBeLessThan(120); // morning sun, east of south
+    expect(position.azimuth).toBeLessThan(120);
   });
 });
 
@@ -325,7 +302,6 @@ describe("sky radiance map", () => {
         }
       }
     }
-    // Invert three's equirect mapping and compare with the sun vector.
     const elevation = ((by + 0.5) / map.height - 0.5) * Math.PI;
     const phi = ((bx + 0.5) / map.width - 0.5) * 2 * Math.PI;
     const dir = {

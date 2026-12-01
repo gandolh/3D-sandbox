@@ -2,7 +2,6 @@ import { estimateScatterInstances } from "../../derive/scatter.js";
 import { area } from "../../geometry.js";
 import type { RawFinding, Rule } from "../types.js";
 
-/** Zero-area polygons generate nothing and usually mean transposed coordinates. */
 export const polygonsHaveArea: Rule = {
   name: "polygons-have-area",
   run(doc) {
@@ -28,29 +27,12 @@ export const polygonsHaveArea: Rule = {
   },
 };
 
-/**
- * Guards the decision that made the two-tier split necessary: path-tracer BVH
- * build cost scales with triangles, and a scatter field is the one place in the
- * document where a single number can produce unbounded geometry. A photoreal
- * tree is 50–200k triangles, so a few thousand instances is already tens of
- * millions and the render button stops working.
- *
- * **Two thresholds, and the second one refuses the document.** A warning is the
- * right answer for a field that is merely expensive — an author who wants
- * 6 000 trees and is prepared to wait is making a legitimate choice, and a
- * linter that forbids it is wrong. But a warning is the wrong answer for
- * `density: 1e9`, which used to parse, lint, and be persisted by
- * `PUT /api/scenes/:id` as a legitimate authored scene, because `loadScene`
- * only refuses on errors. Past a hard multiple of the budget the number has
- * stopped describing an intention, and the linter's stated job — that an
- * invalid document is never written — has to include it.
- */
 export const scatterDensityIsSane: Rule = {
   name: "scatter-density-is-sane",
   run(doc, opts) {
     return doc.context.scatter.flatMap((field, i): RawFinding[] => {
       const { net, instances } = estimateScatterInstances(field);
-      if (net < 1e-3) return []; // polygons-have-area owns this
+      if (net < 1e-3) return [];
 
       if (instances <= opts.maxScatterInstances) return [];
 
@@ -72,7 +54,6 @@ export const scatterDensityIsSane: Rule = {
   },
 };
 
-/** A camera whose target equals its position has no view direction. */
 export const shotCameraIsValid: Rule = {
   name: "shot-camera-is-valid",
   run(doc) {

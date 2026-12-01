@@ -16,20 +16,9 @@ import {
 } from "../state/store.js";
 import { apiBase, createScene, idFromTitle, listScenes, newHouseDocument, readScene, saveScene } from "./api.js";
 
-/**
- * Where scenes come from, and where they go.
- *
- * Two sources: the three scenes bundled at build time, which the static
- * deploy can always open, and `apps/api`, which can also open what it wrote —
- * a drawn house has no builder and so is in no bundle. When the API answers,
- * its copy of an id wins, because the file on disk is the truth and the
- * bundle is a snapshot of it from build time.
- */
-
 const bundledEntries = (): SceneEntry[] =>
   SCENES.map((scene) => ({ id: scene.id, title: scene.title, hasBuilder: true, source: "bundled" }));
 
-/** Ask the API what it has, and merge it over the bundled list. */
 export async function refreshScenes(): Promise<void> {
   if (apiBase() === "") {
     setScenes(bundledEntries(), "none");
@@ -45,14 +34,6 @@ export async function refreshScenes(): Promise<void> {
   setScenes([...fromApi, ...bundledEntries().filter((s) => !ids.has(s.id))], "up");
 }
 
-/**
- * Open a scene by id: from the API if it lists it, else from the bundle.
- *
- * The one path every way in takes — first load, the picker, New house, a
- * reload after a stale save — so a scene reached one way is never validated
- * less than one reached another. Either way the JSON goes through
- * `SceneDocument.safeParse`; a file is inert data until that says otherwise.
- */
 export async function openScene(id: string): Promise<boolean> {
   const entry = getState().scenes.find((s) => s.id === id);
   if (entry?.source === "api") {
@@ -68,8 +49,6 @@ export async function openScene(id: string): Promise<boolean> {
       setSceneMtime(read.mtime);
       return true;
     }
-    // The API listed it a moment ago and is not answering now. The bundled
-    // copy, if there is one, is better than nothing; say which it is.
     if (sceneById(id) === undefined) {
       setLoadError(`The API did not return ${id}.scene.json`);
       return false;
@@ -92,7 +71,6 @@ export async function openScene(id: string): Promise<boolean> {
   return true;
 }
 
-/** Download the canonical file: Save's answer when there is no API to write it. */
 function download(doc: SceneDocument): void {
   const blob = new Blob([serializeScene(doc)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
@@ -103,17 +81,6 @@ function download(doc: SceneDocument): void {
   URL.revokeObjectURL(url);
 }
 
-/**
- * Save the open document through the API, conditional on the version it was
- * opened at, so a file edited by hand meanwhile is reported and kept, not
- * overwritten. With no API in the build, or none answering, the file is
- * downloaded instead, so the round-trip format stays inspectable either way.
- *
- * An empty `apiBase()` is checked first: it means "no API at all", which is a
- * different thing from one that is merely down. Posting into a static host's
- * 404 page returns a valid HTTP response, so the unreachable path would never
- * be taken and the user would be told the API refused a save it never saw.
- */
 export async function saveOpenScene(): Promise<void> {
   const doc = getState().document;
   if (doc === null) return;
@@ -150,15 +117,6 @@ export async function saveOpenScene(): Promise<void> {
   }
 }
 
-/**
- * New house, or Save as a new house: `POST` a document under an id made from
- * the title, then open it in the plan view.
- *
- * New is an empty plot on the open scene's site; a copy is the whole open
- * document under the new id and title. Returns why it did not, for the
- * dialog to show and ask again: an id already on disk is refused by the API,
- * never replaced.
- */
 export async function createHouse(title: string, options: { copy: boolean; tool?: PlanTool }): Promise<string | null> {
   const from = getState().document;
   if (from === null) return "There is no open scene to start from";

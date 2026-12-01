@@ -16,7 +16,6 @@ import {
 } from "../src/index.js";
 import { baseScene } from "./fixtures.js";
 
-/** Parse then lint, so rules see a document with defaults applied. */
 const lint = (input: SceneDocumentInput, options = {}): LintFinding[] => lintScene(SceneDocument.parse(input), options);
 
 const rules = (findings: readonly LintFinding[]): string[] => findings.map((f) => f.rule);
@@ -38,10 +37,6 @@ describe("unique-ids", () => {
 });
 
 describe("unique-ids covers the tiers its comment claims", () => {
-  // The acceptance was "a duplicate run id is an error", and what the
-  // first pass actually tested was a run colliding with a *wall*. That is a
-  // different assertion: it passes on the old rule too, because the wall's id
-  // was already claimed. Two runs sharing an id is the case that was broken.
   const twoRuns = (secondId: string): SceneDocumentInput => {
     const doc = baseScene();
     const run = (id: string) => ({
@@ -65,9 +60,6 @@ describe("unique-ids covers the tiers its comment claims", () => {
     expect(found).toHaveLength(1);
     expect(found[0]!.severity).toBe("error");
     expect(found[0]!.path).toBe("subject.runs[1]");
-    // `runs.ts` seeds each pergola's canopy from `run.id`, so two same-id
-    // pergolas grew byte-identical foliage — the exact thing that seeding
-    // exists to prevent.
     expect(found[0]!.message).toMatch(/already used at subject\.runs\[0\]/);
   });
 
@@ -76,7 +68,6 @@ describe("unique-ids covers the tiers its comment claims", () => {
   });
 
   it("makes two animation tracks sharing an id an error", () => {
-    // The other tier the doc comment claimed and the rule did not walk.
     const doc = baseScene();
     doc.animation = {
       duration: 12,
@@ -106,9 +97,6 @@ describe("unique-ids covers the tiers its comment claims", () => {
 });
 
 describe("unique-ids claims rooms and paving", () => {
-  // The two kinds that arrived after the rule's hand-written list did, and so
-  // were never claimed: two rooms both id'd `W-03` — also a wall's id — and
-  // two paving areas both id'd `court` produced zero findings.
   const room = (id: string) => ({
     id,
     name: "Bed",
@@ -160,16 +148,10 @@ describe("unique-ids claims rooms and paving", () => {
 });
 
 describe("unique-ids claims every entity kind there is", () => {
-  // The rule walks the document rather than listing kinds, so a new kind is
-  // claimed the day it exists. This holds it to that: every id-bearing object
-  // in the reference scene — which carries all fourteen kinds — is given the
-  // id of a *different* entity, and each collision must be reported at its
-  // own path. Revert the rule to a list that misses one and this names it.
   const reference = JSON.parse(
     readFileSync(fileURLToPath(new URL("../../../scenes/greenhollow.scene.json", import.meta.url)), "utf8"),
   ) as SceneDocumentInput;
 
-  /** Every object below the root carrying an id — found independently of the rule. */
   const entities = (doc: unknown): { path: string; target: { id: string } }[] => {
     const out: { path: string; target: { id: string } }[] = [];
     const visit = (value: unknown, path: string): void => {
@@ -197,8 +179,6 @@ describe("unique-ids claims every entity kind there is", () => {
     const doc = structuredClone(reference);
     const list = entities(doc);
     const victim = list.find((e) => e.path.replace(/\[\d+\]/g, "[]") === kind)!;
-    // Borrow the id of the last entity of a different kind, so the collision
-    // is with something already claimed whichever comes first in the walk.
     const donor = list.findLast((e) => e.path !== victim.path && !e.path.startsWith(`${victim.path}.`))!;
     victim.target.id = donor.target.id;
     const found = lintScene(SceneDocument.parse(doc)).filter((f) => f.rule === "unique-ids");
@@ -333,8 +313,6 @@ describe("roof-covers-walls", () => {
   });
 
   it("ignores a second building on the same level", () => {
-    // The case that broke the old rule: one level, two structures. The house
-    // roof must not be judged against the garage's walls twenty metres away.
     const doc = baseScene();
     const level = doc.subject!.levels![0]!;
     level.walls = [
@@ -547,8 +525,6 @@ describe("entity resolution", () => {
 });
 
 describe("loadScene presents one error type", () => {
-  // A route handler should not have to know Zod exists. Shape failures and
-  // semantic failures both arrive as SceneValidationError with findings.
   it("wraps a shape failure as findings, not a ZodError", () => {
     expect(() => loadScene({ hello: 1 })).toThrow(SceneValidationError);
     try {
@@ -617,8 +593,6 @@ describe("estimateScatterInstances", () => {
   });
 
   it("matches the reference scene's 284 trees", () => {
-    // The lint budget and the API's scene summary both read this number. If they
-    // ever disagree, one of them is describing a different scene.
     const forest = ScatterField.parse({
       id: "forest",
       assets: ["a"],
@@ -643,14 +617,8 @@ describe("estimateScatterInstances", () => {
 });
 
 describe("roof-covers-walls, the overhang direction", () => {
-  // Handed over from the fixture work of 2026-09-12, which settled what `overhang` means: *the least
-  // the declared footprint oversails the walls beneath it, on any one side*.
-  // The rule passed `+overhang` to `boundsContain` as a tolerance, which
-  // loosens containment — it permitted a roof **smaller** than its walls by
-  // exactly the amount it is declared to oversail them by.
   const roofOver = (inset: number): LintFinding[] => {
     const doc = baseScene();
-    // Walls span x 0…6, z 0…8. `inset` grows the footprint past them.
     doc.subject!.roofs![0]!.footprint = [
       [-inset, -inset],
       [6 + inset, -inset],
@@ -667,8 +635,6 @@ describe("roof-covers-walls, the overhang direction", () => {
   });
 
   it("rejects a roof that only just covers the walls", () => {
-    // Flush is the case the old tolerance permitted: the roof reaches the
-    // walls exactly while declaring a 0.4 m eave. Elmsgate shipped like this.
     const found = roofOver(0);
     expect(found).toHaveLength(1);
     expect(found[0]!.severity).toBe("error");
@@ -680,10 +646,6 @@ describe("roof-covers-walls, the overhang direction", () => {
   });
 
   it("does not fail a footprint that misses by float noise", () => {
-    // `rect(7 - 0.4, …)` produces 14.399999999999999, so a roof declaring
-    // exactly the eave it draws misses an exact `>=` by 2e-15 m. Both of
-    // Greenhollow's outbuildings did, the moment this comparison started
-    // pointing the right way.
     const doc = baseScene();
     doc.subject!.roofs![0]!.footprint = [
       [0 - 0.4, 0 - 0.4],
@@ -697,14 +659,6 @@ describe("roof-covers-walls, the overhang direction", () => {
 });
 
 describe("rooms-are-habitable", () => {
-  /**
-   * The fixture's envelope is x 0…6, z 0…8, walls 0.24 thick on those lines.
-   *
-   * It ships with **no openings at all**, so a window has to be added for the
-   * daylight check to have anything to find. Putting it on W-01 — the z = 0
-   * wall — means a room in the southern half of the plan is lit and one in the
-   * northern half is not, which is what the two tests below turn on.
-   */
   const withRooms = (...rooms: unknown[]): SceneDocumentInput => {
     const doc = baseScene();
     doc.subject!.levels![0]!.walls![0]!.openings = [
@@ -733,8 +687,6 @@ describe("rooms-are-habitable", () => {
   });
 
   it("rejects a room that extends outside the walls", () => {
-    // A room is a claim about space the walls enclose. One that runs past them
-    // is claiming floor that is outdoors.
     const f = found(withRooms(box("r-1", "living", 0.2, 0.2, 9, 7.8)));
     expect(f.map((x) => x.message)).toEqual([expect.stringMatching(/extends outside the walls/) as unknown as string]);
     expect(f[0]!.severity).toBe("error");
@@ -748,10 +700,6 @@ describe("rooms-are-habitable", () => {
   });
 
   it("does not call two interlocking L-shapes an overlap", () => {
-    // Bounding boxes would. These two share a corner of bounds and no floor,
-    // which is why the check is on net area rather than on `boundsContain`.
-    // Both `store`, so the daylight check stays out of the way of the one
-    // thing this test is about.
     const L = (id: string, use: string, flip: boolean) => ({
       id,
       name: id,
@@ -778,8 +726,6 @@ describe("rooms-are-habitable", () => {
   });
 
   it("warns about a habitable room with no window", () => {
-    // The only window is on W-01 at z = 0, so a room in the northern half of
-    // the plan has no wall with one in it.
     const f = found(withRooms(box("r-1", "bed", 0.2, 5, 5.8, 7.8)));
     expect(f).toHaveLength(1);
     expect(f[0]!.severity).toBe("warning");
@@ -792,17 +738,12 @@ describe("rooms-are-habitable", () => {
   });
 
   it("warns about a room too small to be what it is called", () => {
-    // 1.4 × 1.4 = 1.96 m², under the 6.5 a bedroom needs to be one. Placed
-    // under the window at x 2.7 on purpose, so the size warning is the only
-    // thing this can be reporting.
     const f = found(withRooms(box("r-1", "bed", 2.0, 0.2, 3.4, 1.6)));
     expect(f.map((x) => x.message)).toEqual([
       expect.stringMatching(/below the 6.5 m² a bed needs to be one/) as unknown as string,
     ]);
   });
 });
-
-/* ── the rules that were registered but never proved to fire ──────── */
 
 const withRun = (over: Record<string, unknown>): SceneDocumentInput => {
   const doc = baseScene();
@@ -831,10 +772,6 @@ const runFindings = (over: Record<string, unknown>) =>
   lint(withRun(over)).filter((f) => f.rule === "run-is-well-formed");
 
 describe("run-is-well-formed", () => {
-  // Five checks, one test each. One of them — the `kind !== "fence"` guard —
-  // was edited two days before this test was written with nothing asserting
-  // that any of the five still worked.
-
   it("rejects a repeated point", () => {
     const found = runFindings({
       path: [
@@ -848,8 +785,6 @@ describe("run-is-well-formed", () => {
   });
 
   it("warns when a run is narrower than its own two rows of posts", () => {
-    // 50 mm: under one 80 mm post, so the rows overlap. This was 0.1 m, which
-    // leaves a 20 mm gap — the test asserted the false positive fixed on 2026-10-01.
     const found = runFindings({ width: 0.05 });
     expect(found).toHaveLength(1);
     expect(found[0]!.severity).toBe("warning");
@@ -857,10 +792,6 @@ describe("run-is-well-formed", () => {
   });
 
   it("does not fire that check on a fence, which stands on one row", () => {
-    // The guard added with Elmsgate (2026-09-11). A fence's `width` is the thickness of the
-    // thing, so a small number is correct, and this rule used to call every
-    // railing a mistake.
-    // Narrow enough that a colonnade *would* warn, or this proves nothing.
     expect(runFindings({ kind: "fence", width: 0.05 })).toHaveLength(0);
     expect(runFindings({ kind: "hedge", width: 0.05 })).toHaveLength(0);
   });
@@ -920,20 +851,6 @@ describe("shot-camera-is-valid", () => {
   });
 });
 
-/* ── the guard that stops a fourteenth unarmed rule ───────────────── */
-
-/**
- * One document per rule that trips it.
- *
- * This map is the mechanism, not the tests above. `asset-resolves` was
- * registered in `RULES` and never actually armed, and **eight invented Poly
- * Haven slugs shipped** in Greenhollow as a result. The fixture tests prove a
- * good document stays quiet, which is not the same thing — a rule that can
- * never fire also stays quiet.
- *
- * Adding a rule to `RULES` without adding a key here fails the suite, which is
- * the actual failure mode being closed.
- */
 const FIRES: Record<string, () => LintFinding[]> = {
   "unique-ids": () => lint(withRun({ id: "W-01" })),
   "wall-not-degenerate": () => {
@@ -1074,14 +991,11 @@ const FIRES: Record<string, () => LintFinding[]> = {
 describe("every registered rule is armed", () => {
   it.each(RULES.map((r) => r.name))("%s has a document that trips it", (name) => {
     const build = FIRES[name];
-    // The message a future author needs, at the moment they need it.
     expect(build, `no firing document for "${name}" — add one to FIRES`).toBeDefined();
     expect(rules(build!())).toContain(name);
   });
 
   it("has no firing document for a rule that no longer exists", () => {
-    // The other direction: a deleted rule leaving dead scaffolding behind is
-    // how a list stops describing the thing it lists.
     const registered = new Set(RULES.map((r) => r.name));
     expect(Object.keys(FIRES).filter((name) => !registered.has(name))).toEqual([]);
   });

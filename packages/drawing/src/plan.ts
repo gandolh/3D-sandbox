@@ -13,13 +13,9 @@ import { openingMark, sweepFlag, wallSolids } from "./linework.js";
 import { CUT_HEIGHT, INK, MITER_LIMIT, WEIGHT } from "./style.js";
 
 export interface PlanOptions {
-  /** Drawing scale denominator: 100 means 1:100. */
   scale?: number;
-  /** Section height above the floor, m. */
   cut?: number;
-  /** Sheet margin, mm. */
   margin?: number;
-  /** Which level to draw. Defaults to the first. */
   levelId?: string;
 }
 
@@ -27,20 +23,6 @@ const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;"
 
 const n = (v: number): string => (Math.round(v * 100) / 100).toString();
 
-/**
- * A floor plan of one level, as SVG.
- *
- * **A horizontal section, not a top view.** Pointing a camera down at the model
- * gives a roof; hiding the roof gives a picture of wall tops. Neither is a
- * plan. A plan cuts the building at about 1.2 m — above a sill and below a
- * head, which is why that height is the convention — and draws what the plane
- * passes through heavily, what lies below it lightly, and nothing above it.
- *
- * Pure string building, no DOM and no GPU, for the same reason `skyRadianceMap`
- * is pure arithmetic: it has to be generatable in a test on a machine with no
- * browser. That is also what lets the whole drawing be asserted rather than
- * eyeballed.
- */
 export function planSvg(doc: SceneDocument, options: PlanOptions = {}): string {
   const scale = options.scale ?? 100;
   const cut = options.cut ?? CUT_HEIGHT;
@@ -51,16 +33,9 @@ export function planSvg(doc: SceneDocument, options: PlanOptions = {}): string {
       : doc.subject.levels.find((l) => l.id === options.levelId)) ?? doc.subject.levels[0];
   if (level === undefined) throw new Error("planSvg: the document has no levels");
 
-  // Only the structure this level's plan is about. A plot's boundary wall is a
-  // wall on the same level and belongs on a site plan, not on a floor plan —
-  // including it would scale the sheet to the whole plot and draw the house
-  // 30 mm across.
   const walls = subjectWalls(level);
   if (walls.length === 0) throw new Error("planSvg: the level has no walls");
 
-  // Where each wall meets the others, among every wall on the level, as the
-  // mesh and the collider find them: a house wall that meets the plot's
-  // boundary wall is cut the same on paper as in the model.
   const ends = new Map<Wall, WallEnds>(walls.map((w) => [w, wallEnds(w, level.walls)]));
   const extent = bounds(walls.flatMap((w) => wallCorners(w, ends.get(w))));
   const mmPerM = 1000 / scale;
@@ -81,20 +56,12 @@ export function planSvg(doc: SceneDocument, options: PlanOptions = {}): string {
     `<rect width="${n(width)}" height="${n(height)}" fill="#ffffff"/>`,
   );
 
-  // ── rooms, under everything, so poché and symbols sit on top ──
   for (const room of level.rooms) {
     const d = room.polygon.map(([x, z], i) => `${i === 0 ? "M" : "L"}${pts(p(x, z))}`).join(" ");
     out.push(`<path d="${d} Z" fill="#f4f2ee" stroke="none"/>`);
   }
 
-  // ── the cut: walls, poché, with the openings taken out ──
   for (const wall of walls) {
-    // The cut weight, but never more than a third of the wall's own drawn
-    // width. At 1:100 a 120 mm partition is 1.2 mm on paper, and a 0.7 mm
-    // stroke down each side leaves 0 mm of fill between them — the partition
-    // renders as a solid black bar while the 300 mm external wall renders as
-    // grey with thin edges, which inverts the hierarchy the weights exist to
-    // create. Capping the stroke keeps poché visible at every wall thickness.
     const drawn = wall.thickness * mmPerM;
     const stroke = Math.min(WEIGHT.cut, drawn / 3);
     for (const piece of wallSolids(wall, cut, ends.get(wall))) {
@@ -105,14 +72,12 @@ export function planSvg(doc: SceneDocument, options: PlanOptions = {}): string {
     }
   }
 
-  // ── the openings, as symbols ──
   for (const wall of walls) {
     for (const opening of wall.openings) {
       out.push(...openingSymbol(wall, opening, cut, p));
     }
   }
 
-  // ── room labels ──
   for (const room of level.rooms) {
     const b = bounds(room.polygon);
     const [cx, cz] = [(b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2];
@@ -135,26 +100,6 @@ export function planSvg(doc: SceneDocument, options: PlanOptions = {}): string {
 
 const pts = ([x, y]: readonly [number, number]): string => `${n(x)},${n(y)}`;
 
-/**
- * The walls this plan is of: one building, envelope and partitions.
- *
- * A level holds every wall on the site — the house, the garage, the
- * greenhouse, and the plot's boundary. Drawing all of them would set the sheet
- * extent to the whole plot and render the house 30 mm across.
- *
- * Two steps, because one is not enough and the first version proved it.
- * Connectivity alone finds the **envelopes**: each building's walls share
- * corners and form a loop. But a partition shares corners with nothing —
- * `P-hall-w` runs from (−0.6, −20.3) to (−0.6, −27.4) and neither end touches an
- * external wall's corner — so grouping by connectivity put every partition in
- * its own group and drew the house as four blank walls with three doors in
- * them. Six of its ten doors were simply missing.
- *
- * So: pick the envelope by **enclosed area** (which also discards a boundary
- * wall, a single straight run enclosing nothing), then adopt every other wall
- * that lies inside it. A partition is a wall inside a building's footprint,
- * which is a definition rather than a heuristic.
- */
 function subjectWalls(level: Level): Wall[] {
   const same = (a: readonly [number, number], b: readonly [number, number]): boolean =>
     Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6;
@@ -181,8 +126,6 @@ function subjectWalls(level: Level): Wall[] {
 
   let envelope: Wall[] = [];
   for (const group of groups) {
-    // At least three walls, or it cannot enclose anything — which is what
-    // discards a boundary wall however long it is.
     if (group.length < 3) continue;
     if (enclosed(group) > enclosed(envelope)) envelope = group;
   }
@@ -197,36 +140,11 @@ function subjectWalls(level: Level): Wall[] {
 
 type Project = (x: number, z: number) => readonly [number, number];
 
-/**
- * A door or a window, drawn the way a plan draws one.
- *
- * **A door is a gap, a leaf and an arc.** The arc is not decoration: struck
- * from the hinge through 90°, it tells a reader the clear width, which way the
- * door opens, and what the door will hit — three facts a rectangle in a wall
- * cannot carry. It is the single most information-dense mark on a floor plan.
- *
- * **A window is the reveal with glazing across it.** The reveal lines are the
- * faces of the hole the plane cuts; the glazing line down the middle says it is
- * glass rather than a hole. Drawn lighter than the wall, because the wall is
- * what the section cuts and the glass is what it sees.
- *
- * **Either kind, when the plane does not pass through it, is one dashed line
- * along the wall** and nothing more. There is no hole to draw: `wallSolids`
- * leaves the poché unbroken, and reveals and glazing across it would tell a
- * builder there is an opening at cutting height where there is solid wall. A
- * door below the plane (a hatch) is a threshold seen beneath it; a window above
- * it (a clerestory) is the overhead element plans conventionally dash; a window
- * below it is hidden within the wall, which is dashed too. One line covers all
- * three because each says the same thing — "an opening here, not at this
- * height".
- */
 function openingSymbol(wall: Wall, opening: Opening, cut: number, p: Project): string[] {
   const mark = openingMark(wall, opening, cut);
   const seg = ([a, b]: readonly [readonly [number, number], readonly [number, number]]): string =>
     `M${pts(p(a[0], a[1]))} L${pts(p(b[0], b[1]))}`;
 
-  // Before either kind is drawn as cut, because neither is unless the plane
-  // passes through it — see the doc comment.
   if (mark.kind === "hidden") {
     return [
       `<path d="${seg([mark.from, mark.to])}" fill="none" stroke="${INK.line}" stroke-width="${WEIGHT.seen}" stroke-dasharray="1.4 1"/>`,
@@ -234,21 +152,16 @@ function openingSymbol(wall: Wall, opening: Opening, cut: number, p: Project): s
   }
 
   if (mark.kind === "window") {
-    // Both reveals, plus the glazing between them.
     return [
       `<path d="${seg(mark.reveals[0])} ${seg(mark.reveals[1])}" fill="none" stroke="${INK.line}" stroke-width="${WEIGHT.seen}"/>`,
       `<path d="${seg(mark.glazing)}" fill="none" stroke="${INK.glass}" stroke-width="${WEIGHT.symbol}"/>`,
     ];
   }
 
-  // Jambs: the reveal returns at each end of the hole.
   const out: string[] = [
     `<path d="${seg(mark.jambs[0])} ${seg(mark.jambs[1])}" fill="none" stroke="${INK.line}" stroke-width="${WEIGHT.seen}"/>`,
   ];
 
-  // Hinged at the near jamb, opening to the +normal side. The leaf stands at
-  // 90°, which is how a plan draws a door: not ajar, not shut, but showing the
-  // whole quarter-circle it sweeps.
   const hinge = p(mark.hinge[0], mark.hinge[1]);
   const leaf = p(mark.leaf[0], mark.leaf[1]);
   const shut = p(mark.shut[0], mark.shut[1]);
@@ -256,21 +169,11 @@ function openingSymbol(wall: Wall, opening: Opening, cut: number, p: Project): s
 
   out.push(
     `<path d="M${pts(hinge)} L${pts(leaf)}" fill="none" stroke="${INK.line}" stroke-width="${WEIGHT.symbol}"/>`,
-    // `sweep-flag` is chosen by the sign of the cross product, so the arc
-    // always runs from the open leaf round to the shut position rather than
-    // the long way about.
     `<path d="M${pts(leaf)} A${n(r)} ${n(r)} 0 0 ${sweepFlag(hinge, leaf, shut)} ${pts(shut)}" fill="none" stroke="${INK.line}" stroke-width="${WEIGHT.fine}" stroke-dasharray="none"/>`,
   );
   return out;
 }
 
-/**
- * Overall dimension strings, one per side.
- *
- * The numbers are what a plan is *for*. Quoted in millimetres, which is what a
- * builder works in and what the document's own units note says a length is
- * presented as.
- */
 function dimensionStrings(extent: ReturnType<typeof bounds>, p: Project, sheet: Sheet): string[] {
   const out: string[] = [];
   const off = 9;
@@ -287,16 +190,13 @@ function dimensionStrings(extent: ReturnType<typeof bounds>, p: Project, sheet: 
     const [bx, by] = [b[0] + dx, b[1] + dy];
     out.push(
       `<path d="M${n(ax)},${n(ay)} L${n(bx)},${n(by)}" stroke="${INK.line}" stroke-width="${WEIGHT.fine}"/>`,
-      // Witness lines back to the thing being measured.
       `<path d="M${n(a[0])},${n(a[1])} L${n(ax)},${n(ay)} M${n(b[0])},${n(b[1])} L${n(bx)},${n(by)}" stroke="${INK.faint}" stroke-width="${WEIGHT.fine}"/>`,
-      // Ticks at 45°, the surveyor's convention, rather than arrowheads.
       `<path d="M${n(ax - tick)},${n(ay - tick)} L${n(ax + tick)},${n(ay + tick)} M${n(bx - tick)},${n(by - tick)} L${n(bx + tick)},${n(by + tick)}" stroke="${INK.line}" stroke-width="${WEIGHT.fine}"/>`,
       `<text x="${n((ax + bx) / 2)}" y="${n((ay + by) / 2 - 1.4)}" text-anchor="middle" font-size="2.6" fill="${INK.label}">${label}</text>`,
     );
   };
 
   const mm = (m: number): string => `${Math.round(m * 1000)}`;
-  // −Z is north, so the south edge is the one at `maxZ`.
   const sw = p(extent.minX, extent.maxZ);
   const se = p(extent.maxX, extent.maxZ);
   const nw = p(extent.minX, extent.minZ);
@@ -307,17 +207,10 @@ function dimensionStrings(extent: ReturnType<typeof bounds>, p: Project, sheet: 
   return out;
 }
 
-/** North, from the document's own `northOffset`. */
 function northPoint(doc: SceneDocument, width: number, margin: number): string[] {
-  // `site.northOffset` turns the plot against the compass, so the arrow turns
-  // with it. A plan with a north point that ignores the site's own rotation is
-  // worse than a plan with none.
   const angle = -doc.site.northOffset;
   const cx = width - margin - 6;
   const cy = margin - 4;
-  // A shaft with a solid head, rather than a kite: a kite's wide tail carries
-  // more ink than its tip, so the eye reads the arrow as pointing the wrong
-  // way. The head is the only filled part, and it is at north.
   return [
     `<g transform="translate(${n(cx)} ${n(cy)}) rotate(${n(angle)})">`,
     `<path d="M0,6 L0,-2" stroke="${INK.line}" stroke-width="${WEIGHT.symbol}" fill="none"/>`,
@@ -327,7 +220,6 @@ function northPoint(doc: SceneDocument, width: number, margin: number): string[]
   ];
 }
 
-/** A scale bar, so the drawing survives being printed at the wrong size. */
 function scaleBar(sheet: Sheet, margin: number, height: number): string[] {
   const metres = 5;
   const len = metres * sheet.mmPerM;

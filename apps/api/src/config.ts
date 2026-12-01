@@ -4,25 +4,14 @@ import { z } from "zod";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-/** The API's settings, parsed once at start. No other file reads the environment. */
 export interface Config {
-  /** `SOLSTICE_SCENES_DIR`: the directory holding `*.scene.json`. The source of truth. */
   scenesDir: string;
-  /** `SOLSTICE_INDEX_DB`: the derived index. Disposable: deleting it costs a rescan, nothing more. */
   databasePath: string;
-  /** `PORT`, 5174 by default. */
   port: number;
-  /** `HOST`, 127.0.0.1 by default: the API is unauthenticated, so it answers this machine only. */
   host: string;
-  /**
-   * `SOLSTICE_ALLOWED_ORIGINS`, comma-separated: the origins a browser may call this API from.
-   *
-   * The dev client, and nothing else by default. See `plugins/cors.ts` for why this is not `true`.
-   */
   allowedOrigins: string[];
 }
 
-/** The environment can't run the API. The message names every variable at fault. */
 export class ConfigError extends Error {
   constructor(message: string) {
     super(message);
@@ -30,8 +19,6 @@ export class ConfigError extends Error {
   }
 }
 
-// Vite picks the next free port when 5173 is taken, which it routinely is, so both are listed rather than
-// making a fresh clone fail with a CORS error that looks like a bug in the API.
 const DEV_ORIGINS = [
   "http://localhost:5173",
   "http://127.0.0.1:5173",
@@ -39,15 +26,10 @@ const DEV_ORIGINS = [
   "http://127.0.0.1:5174",
 ];
 
-/** `KEY=` counts as unset, so the default applies rather than an empty string. */
 function unset(value: unknown): unknown {
   return value === "" ? undefined : value;
 }
 
-/**
- * A comma-separated list, trimmed, with empty items dropped. Set, it must name at least one: a list that
- * parsed to nothing used to turn every browser call into a CORS failure with no message.
- */
 const list = z
   .string()
   .transform((value) =>
@@ -66,10 +48,6 @@ const envSchema = z.object({
   SOLSTICE_ALLOWED_ORIGINS: z.preprocess(unset, list.optional()),
 });
 
-/**
- * Parses the settings, or throws `ConfigError` naming every bad variable: `PORT=abc` fails here rather than
- * listening on `NaN`. An override wins over its variable. Tests pass their own `env`.
- */
 export function loadConfig(overrides: Partial<Config> = {}, env: NodeJS.ProcessEnv = process.env): Config {
   const parsed = envSchema.safeParse(env);
   if (!parsed.success) throw new ConfigError(z.prettifyError(parsed.error));

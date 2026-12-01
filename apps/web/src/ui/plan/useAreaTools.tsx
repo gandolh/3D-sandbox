@@ -14,7 +14,6 @@ export const NOT_ENCLOSED = "Not inside a closed set of walls";
 
 const n = (v: number): string => v.toFixed(2);
 
-/** The room uses the schema allows, as a person would name them. */
 export const ROOM_USES: { use: Room["use"]; label: string }[] = [
   { use: "living", label: "Living" },
   { use: "bed", label: "Bedroom" },
@@ -25,7 +24,6 @@ export const ROOM_USES: { use: Room["use"]; label: string }[] = [
   { use: "utility", label: "Utility" },
 ];
 
-/** A polygon traced over the plan, for showing what a click would make. */
 function Outline({ polygon, view, dashed }: { polygon: [number, number][]; view: ViewTransform; dashed?: boolean }) {
   const d = `${polygon.map((p, i) => `${i === 0 ? "M" : "L"}${toScreen(view, p).map(n).join(",")}`).join(" ")} Z`;
   return (
@@ -42,7 +40,6 @@ function Outline({ polygon, view, dashed }: { polygon: [number, number][]; view:
   );
 }
 
-/** Esc leaves the tool, as every tool's does. */
 function useEscapeToSelect(active: boolean, busy: () => boolean): void {
   useEffect(() => {
     if (!active) return;
@@ -56,14 +53,6 @@ function useEscapeToSelect(active: boolean, busy: () => boolean): void {
   }, [active, busy]);
 }
 
-/**
- * The Room tool: click inside walls and name what they enclose.
- *
- * The polygon is the **clear internal outline** the schema asks for — the
- * closed area around the click found from the walls' centrelines, each edge
- * moved in by its own wall's half thickness — so the area on the plan's label
- * is floor a person stands on. A small popover asks for the name and the use.
- */
 export function useRoomTool({ doc, level, view, active }: ToolContext): Tool {
   const [hover, setHover] = useState<[number, number][] | null>(null);
   const [asking, setAsking] = useState<{ polygon: [number, number][]; at: [number, number] } | null>(null);
@@ -72,7 +61,6 @@ export function useRoomTool({ doc, level, view, active }: ToolContext): Tool {
   const busy = useRef(() => askingRef.current !== null).current;
   useEscapeToSelect(active, busy);
 
-  // Reset on identity change only.
   useEffect(() => {
     setHover(null);
     setAsking(null);
@@ -205,11 +193,6 @@ function RoomPopover({
   );
 }
 
-/**
- * The slab material a new floor gets: the one most used by the level's slabs,
- * then by the document's, and only then the walls' default. A floor is not
- * plaster, and the first slab on a new level is usually like the ones below.
- */
 export function defaultSlabMaterial(doc: SceneDocument, level: Level): string | null {
   const mostUsed = (slabs: readonly { material: string }[]): string | undefined => {
     const counts = new Map<string, number>();
@@ -223,13 +206,6 @@ export function defaultSlabMaterial(doc: SceneDocument, level: Level): string | 
   );
 }
 
-/**
- * The Floor tool: click inside a building and lay a slab under it.
- *
- * Under its **outer** outline: the outside of the walls that close around the
- * click, out to their outer faces, so the slab carries the walls standing on
- * it. Thickness and material come from the options bar.
- */
 export function useFloorTool({ doc, level, view, active }: ToolContext): Tool {
   const options = useStore((s) => s.slabOptions);
   const [hover, setHover] = useState<[number, number][] | null>(null);
@@ -237,7 +213,6 @@ export function useFloorTool({ doc, level, view, active }: ToolContext): Tool {
   useEscapeToSelect(active, busy);
   const material = options.material ?? defaultSlabMaterial(doc, level);
 
-  // Reset on identity change only.
   useEffect(() => setHover(null), [doc.id, level.id, active]);
 
   return {

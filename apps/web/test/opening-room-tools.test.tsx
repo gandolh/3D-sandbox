@@ -37,7 +37,6 @@ const click = (pt: Pt) => {
 const level = () => getState().document!.subject.levels.find((l) => l.id === "attic")!;
 const wallById = (id: string) => level().walls.find((w) => w.id === id)!;
 
-/** Villa with an attic holding the Wall tool's acceptance box: W-05 to W-08, (0,0) → (8,0) → (8,−6) → (0,−6). */
 function boxScene(): void {
   const doc = SceneDocument.parse(sceneById("villa-carpathia")!.json);
   doc.subject.levels.push({
@@ -83,22 +82,20 @@ async function open(tool: "Door" | "Window" | "Room" | "Floor" | "Select"): Prom
 beforeEach(() => {
   setPlanSheet(false);
   setPlanTool("select");
-  // Villa has a builder; the draw-anyway warning is answered once, as a person would.
   allowDrawing("villa-carpathia");
   boxScene();
   render(<Harness />);
   act(() => setPlanView(VIEW));
 });
 
-/** The door and two windows of the opening tools' acceptance, placed by typed distances. */
 async function doorAndWindows(): Promise<void> {
   await open("Door");
-  move([1.3, 0.05]); // W-05, nearer its start
+  move([1.3, 0.05]);
   await userEvent.keyboard("1{Enter}");
   await open("Window");
-  move([6.4, -0.05]); // W-05, nearer its end
+  move([6.4, -0.05]);
   await userEvent.keyboard("1,5{Enter}");
-  move([8.05, -2]); // W-06, nearer its start
+  move([8.05, -2]);
   await userEvent.keyboard("2{Enter}");
 }
 
@@ -117,7 +114,6 @@ describe("doors and windows", () => {
       (f) => f.severity === "error" && f.entities.some((e) => ids.has(e)),
     );
     expect(errors).toEqual([]);
-    // The plan draws them: a mark per opening.
     for (const id of ids) expect(surface().querySelector(`[data-entity="${id}"]`)).not.toBeNull();
     expect(getState().undoStack.at(-1)?.label).toBe("Add window w-24");
   });
@@ -178,7 +174,6 @@ describe("floors", () => {
     click([4, -3]);
     const slab = level().slabs[0]!;
     expect(slab).toMatchObject({ id: "slab-1", thickness: 0.25 });
-    // The attic has no slabs, so the floor is like the ones below it, not plaster.
     const below = getState().document!.subject.levels[0]!.slabs[0]!.material;
     expect(slab.material).toBe(below);
     expect(new Set(slab.polygon.map(([x, z]) => `${x},${z}`))).toEqual(
@@ -225,13 +220,12 @@ describe("editing openings, rooms and slabs", () => {
     fireEvent.pointerDown(door, { ...at([1.45, 0]), button: 0, pointerId: 1 });
     move([2.62, 0.1]);
     fireEvent.pointerUp(surface(), { ...at([2.62, 0.1]), button: 0, pointerId: 1 });
-    // Centred on the pointer, in 0.05 m steps: 2.62 − 0.45 → 2.15.
     expect(wallById("W-05").openings[0]!.offset).toBe(2.15);
     expect(getState().undoStack.at(-1)?.label).toBe("Move d-2");
 
     const moved = surface().querySelector('[data-entity="d-2"] path')!;
     fireEvent.pointerDown(moved, { ...at([2.6, 0]), button: 0, pointerId: 1 });
-    move([5.9, 0]); // onto w-23
+    move([5.9, 0]);
     fireEvent.pointerUp(surface(), { ...at([5.9, 0]), button: 0, pointerId: 1 });
     expect(wallById("W-05").openings[0]!.offset).toBe(2.15);
     expect(getState().status).toMatch(/Not moved/);

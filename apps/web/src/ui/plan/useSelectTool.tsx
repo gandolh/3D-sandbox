@@ -11,29 +11,23 @@ import { SnapMarker } from "./SnapMarker.jsx";
 import type { Tool, ToolContext } from "./tool.js";
 import { OpeningGhost } from "./useOpeningTool.jsx";
 
-/** A corner grip in flight. */
 interface GripDrag {
   kind: "grip";
-  /** The corner as it is in the document, verbatim. */
   from: [number, number];
-  /** Every wall with an end there: they move together. */
   ids: string[];
   snap: Snap | null;
 }
 
-/** An opening being slid along its wall. */
 interface OpeningDrag {
   kind: "opening";
   wall: Wall;
   opening: Opening;
-  /** The new offset, once the pointer has moved. */
   offset: number | null;
   problems: string[];
 }
 
 const GRIP = 4.5;
 
-/** What part of a level an id names, for Delete. */
 function partOf(level: Level, id: string): "wall" | "opening" | "room" | "slab" | null {
   if (level.walls.some((w) => w.id === id)) return "wall";
   if (level.walls.some((w) => w.openings.some((o) => o.id === id))) return "opening";
@@ -42,21 +36,6 @@ function partOf(level: Level, id: string): "wall" | "opening" | "room" | "slab" 
   return null;
 }
 
-/**
- * Select: click a part to select it; drag a selected wall's end, or an
- * opening along its wall.
- *
- * A grip moves **every** wall end at that point, so a corner stays a corner —
- * two walls that share an end are one structure, and dragging one of them away
- * would quietly split the building in two. The grip snaps like the Wall tool,
- * ignoring the walls it is moving, which would otherwise catch on themselves.
- *
- * An opening slides with the Door tool's snapping (the wall's centre, then
- * 0.05 m steps) and its red: a drag the linter would refuse is put back.
- *
- * Delete removes the selected wall (its openings with it), opening, room or
- * slab.
- */
 export function useSelectTool({ doc, level, view, active }: ToolContext): Tool {
   const selection = useStore((s) => s.selection);
   const [drag, setDrag] = useState<GripDrag | OpeningDrag | null>(null);
@@ -159,7 +138,6 @@ export function useSelectTool({ doc, level, view, active }: ToolContext): Tool {
         setDrag({ kind: "grip", from, ids: wallsAt(level.walls, from).map((w) => w.id), snap: null });
         return true;
       }
-      // An opening under the pointer: select it, and hold it in case this is a drag.
       const id = p.target?.closest?.("[data-entity]")?.getAttribute("data-entity");
       const host = level.walls.find((w) => w.openings.some((o) => o.id === id));
       const opening = host?.openings.find((o) => o.id === id);
@@ -181,7 +159,6 @@ export function useSelectTool({ doc, level, view, active }: ToolContext): Tool {
         setDrag({ ...d, snap });
         return;
       }
-      // Along its own wall only: the pointer's foot on that wall, however far off it.
       const hit = wallUnder([d.wall], p.world, 1e-9);
       if (hit === null) return;
       const { offset } = offsetAt(hit, d.opening.width, view.scale);
@@ -224,8 +201,6 @@ export function useSelectTool({ doc, level, view, active }: ToolContext): Tool {
       );
     },
     click(p) {
-      // The part under the pointer, by the `data-entity` its marks carry. The
-      // drawing's own stacking decides ties, so an opening wins over its wall.
       const hit = p.target?.closest?.("[data-entity]");
       select(hit?.getAttribute("data-entity") ?? null);
     },

@@ -1,22 +1,13 @@
 import { itemAt } from "./item-at.js";
 import type { M } from "./units.js";
 
-/** A point on the ground plane. Y-up means plan space is XZ. */
 export type Plan = readonly [M, M];
-/** A point in world space. */
 export type World = readonly [M, M, M];
-/** A closed polygon in plan space. The closing edge is implicit. */
 export type Polygon = readonly Plan[];
 
 export const sub = (a: Plan, b: Plan): Plan => [a[0] - b[0], a[1] - b[1]];
 export const length = (a: Plan, b: Plan): M => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
-/**
- * Signed area via the shoelace formula, in raw `(x, z)` terms.
- *
- * Positive when the points turn from +X toward +Z. With −Z north, that is
- * **clockwise** seen from above. Only its magnitude is used.
- */
 export function signedArea(poly: Polygon): number {
   let sum = 0;
   for (let i = 0; i < poly.length; i++) {
@@ -29,13 +20,6 @@ export function signedArea(poly: Polygon): number {
 
 export const area = (poly: Polygon): number => Math.abs(signedArea(poly));
 
-/**
- * Ray-casting point-in-polygon. Boundary cases are not meaningful for scatter.
- *
- * Here rather than in `geometry` because the linter needs it too: a rule that
- * wants to know whether an exclusion actually sits inside its field cannot
- * import the package that draws the field.
- */
 export function pointInPolygon(point: Plan, polygon: Polygon): boolean {
   const [x, z] = point;
   let inside = false;
@@ -48,7 +32,6 @@ export function pointInPolygon(point: Plan, polygon: Polygon): boolean {
   return inside;
 }
 
-/** Axis-aligned bounds in plan space. */
 export interface Bounds {
   minX: M;
   minZ: M;
@@ -70,7 +53,6 @@ export function bounds(points: readonly Plan[]): Bounds {
   return { minX, minZ, maxX, maxZ };
 }
 
-/** Does `outer` contain `inner`, allowing `tolerance` metres of slack? */
 export function boundsContain(outer: Bounds, inner: Bounds, tolerance: M = 0): boolean {
   return (
     inner.minX >= outer.minX - tolerance &&
@@ -80,32 +62,10 @@ export function boundsContain(outer: Bounds, inner: Bounds, tolerance: M = 0): b
   );
 }
 
-/** True when two closed 1-D intervals overlap by more than `epsilon`. */
 export function intervalsOverlap(aStart: number, aEnd: number, bStart: number, bEnd: number, epsilon = 1e-6): boolean {
   return Math.min(aEnd, bEnd) - Math.max(aStart, bStart) > epsilon;
 }
 
-/**
- * Area of `outer` with `holes` removed — holes clipped to `outer`, and to each
- * other, so nothing is subtracted twice or subtracted where it never was.
- *
- * `area(outer) - Σ area(hole)` is the obvious version and it is wrong twice
- * over: a hole half outside its field subtracts the half that was never there,
- * and two overlapping holes subtract their overlap twice. A 100 × 100 m field
- * with one 50 × 50 m exclusion straddling its edge loses 2 500 m² where it
- * should lose 1 250, which is 14 % of the planting.
- *
- * **Exact, not sampled.** Cut the plane into horizontal slabs at every vertex
- * and every edge-edge crossing. Inside one slab no edge begins, ends, or swaps
- * sides with another, so each crossing's x moves linearly in z and so does the
- * total covered length — and the integral of a linear function over an interval
- * is its value at the midpoint times the width. One evaluation per slab is
- * therefore the whole answer, not an approximation of it.
- *
- * Handles any simple polygon and any number of overlapping holes. The cost is
- * quadratic in edge count, which for a field and a handful of exclusions is a
- * few thousand operations.
- */
 export function polygonNetArea(outer: Polygon, holes: readonly Polygon[]): number {
   if (outer.length < 3) return 0;
   const all = [outer, ...holes.filter((h) => h.length >= 3)];
@@ -113,8 +73,6 @@ export function polygonNetArea(outer: Polygon, holes: readonly Polygon[]): numbe
   const zs = new Set<number>();
   for (const poly of all) for (const [, z] of poly) zs.add(z);
 
-  // Where two edges cross, the crossings they contribute swap order, and the
-  // covered length stops being linear. Slab there too.
   const edges = all.flatMap(edgesOf);
   for (let i = 0; i < edges.length; i++) {
     for (let j = i + 1; j < edges.length; j++) {
@@ -140,7 +98,6 @@ type Edge = readonly [Plan, Plan];
 
 const edgesOf = (poly: Polygon): Edge[] => poly.map((p, i) => [p, itemAt(poly, (i + 1) % poly.length)] as Edge);
 
-/** The z where two segments properly cross, or null. */
 function crossingZ(a: Edge, b: Edge): number | null {
   const [[ax1, az1], [ax2, az2]] = a;
   const [[bx1, bz1], [bx2, bz2]] = b;
@@ -156,7 +113,6 @@ function crossingZ(a: Edge, b: Edge): number | null {
   return az1 + t * daz;
 }
 
-/** Length of `outer` minus `holes` along the horizontal line at `z`. */
 function coveredAt(outer: Polygon, holes: readonly Polygon[], z: number): number {
   let spans = spansAt(outer, z);
   for (const hole of holes) {
@@ -169,11 +125,9 @@ function coveredAt(outer: Polygon, holes: readonly Polygon[], z: number): number
 
 type Span = readonly [number, number];
 
-/** Even-odd crossings of a simple polygon with the line at `z`, as x spans. */
 function spansAt(poly: Polygon, z: number): Span[] {
   const xs: number[] = [];
   for (const [[x1, z1], [x2, z2]] of edgesOf(poly)) {
-    // Half-open in z, so a vertex exactly on the line counts once, not twice.
     if (z1 > z === z2 > z) continue;
     xs.push(x1 + ((z - z1) / (z2 - z1)) * (x2 - x1));
   }

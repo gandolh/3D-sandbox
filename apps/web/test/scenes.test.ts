@@ -14,9 +14,6 @@ describe("the bundled scene catalogue", () => {
   });
 
   it.each(SCENES.map((s) => [s.id, s] as const))("%s parses and lints clean", (_id, scene) => {
-    // The catalogue types `json` as `unknown` on purpose — this is where that
-    // is cashed in. A scene that only parses when the app happens to load it
-    // first is a scene nobody checked.
     const parsed = SceneDocument.safeParse(scene.json);
     expect(parsed.success).toBe(true);
     if (!parsed.success) return;
@@ -33,9 +30,6 @@ describe("the bundled scene catalogue", () => {
 });
 
 describe("Greenhollow's programme", () => {
-  // The house's programme asked for a big living room with a fireplace, a bathroom, a
-  // kitchen and three bedrooms, and until rooms existed the only record that
-  // the house still had them was a comment. This is that claim, checked.
   const doc = SceneDocument.parse(sceneById("greenhollow")!.json);
   const rooms = doc.subject.levels.flatMap((l) => l.rooms);
   const areaOf = (id: string) => {
@@ -67,17 +61,11 @@ describe("Greenhollow's programme", () => {
   it("has a living room big enough to be called big", () => {
     const living = rooms.filter((r) => r.use === "living");
     expect(living).toHaveLength(1);
-    // Bigger than any bedroom, and bigger than the two of them together — which
-    // is what "big" has to mean if it is to mean anything checkable.
     const beds = rooms.filter((r) => r.use === "bed").map((r) => areaOf(r.id));
     expect(areaOf(living[0]!.id)).toBeGreaterThan(Math.max(...beds) * 1.5);
   });
 
   it("closes to the floor the envelope encloses", () => {
-    // External walls are 0.3 on an 11 × 12 footprint, so 10.7 × 11.7 = 125.2 m²
-    // gross internal. The rooms account for that less the partitions standing
-    // in it — about 5 m² of 0.12 walls. A schedule that does not close means a
-    // room outline has drifted from the wall that makes it.
     const total = rooms.reduce((n, r) => n + areaOf(r.id), 0);
     expect(total).toBeGreaterThan(115);
     expect(total).toBeLessThan(125.2);

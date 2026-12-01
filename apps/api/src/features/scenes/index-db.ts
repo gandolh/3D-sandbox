@@ -4,19 +4,6 @@ import { DatabaseSync } from "node:sqlite";
 import { estimateScatterInstances, lintScene, sceneCounts } from "@solstice/schema";
 import { idFromFilename, listSceneFiles, readSceneFile, sceneBytes, sceneMtime } from "./files.js";
 
-/**
- * The derived index.
- *
- * Nothing here is authoritative — every column is recomputed from the scene
- * files, and deleting the database costs a rescan and nothing else. That is
- * deliberate: scenes are hand-edited outside this service as a matter of
- * routine, so an index that claimed to be a source of truth would be wrong by
- * lunchtime.
- *
- * Uses Node's built-in `node:sqlite` rather than a native module: no compile
- * step on a VPS, no dependency to keep pinned. It is still flagged experimental,
- * which is an acceptable risk precisely because the data is disposable.
- */
 export interface SceneSummary {
   id: string;
   title: string;
@@ -96,11 +83,6 @@ export class SceneIndex {
     this.db.close();
   }
 
-  /**
-   * Rebuild from disk. Scenes that fail to load are dropped from the index
-   * rather than crashing the rescan — a broken file should make one scene
-   * unavailable, not the whole service.
-   */
   async reindex(scenesDir: string): Promise<{ indexed: string[]; failed: string[] }> {
     const files = await listSceneFiles(scenesDir);
     const indexed: string[] = [];

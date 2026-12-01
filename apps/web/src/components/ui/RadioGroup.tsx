@@ -9,20 +9,13 @@ export interface RadioOption<Value extends string> {
 }
 
 export interface RadioGroupProps<Value extends string> {
-  /** Names the group; it is not drawn. */
   label: string;
   options: readonly RadioOption<Value>[];
   value: Value;
   onValueChange: (value: Value) => void;
-  /** The group's size and typography. */
   className?: string;
 }
 
-/**
- * One choice from a few, drawn as a row of buttons. Tab enters the group and the arrow keys move and choose,
- * which is right for a setting kept on the device: trying each option is free, because nothing goes to the
- * server.
- */
 export function RadioGroup<Value extends string>({
   label,
   options,
