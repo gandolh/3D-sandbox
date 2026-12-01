@@ -22,8 +22,8 @@ The estate has applied it to docs and corpus pages so far. The text the apps sho
 Only the words are in scope. The look is not part of this brief.
 
 Solstice is a browser editor and path-traced renderer for one house and its plot, under the sun of a real date and
-place. Its UI text lives in `apps/web/src/` and in API errors from `apps/api/src/` that reach the page. The PWA's names
-are in `apps/web/vite.config.ts`. Scene files in `scenes/` and the schema's field names are data.
+place. Its UI text lives in `apps/web/src/` and in API errors from `apps/api/src/` that reach the page. Scene files in
+`scenes/` and the schema's field names are data.
 
 ## Decisions
 
@@ -34,8 +34,7 @@ All settled. None of them is open.
   the screen too), `aria-label`, `alt` and `title` text, the page title and meta description, and the web manifest's
   names. Not UI text: code comments, log lines, test titles, docs, the corpus, seed and demo data, and anything a person
   types in.
-- **Where to look.** `apps/web/src/`, `apps/web/index.html`, `apps/web/vite.config.ts`, and `apps/api/src/` for errors
-  that reach the page.
+- **Where to look.** `apps/web/src/`, `apps/web/index.html`, and `apps/api/src/` for errors that reach the page.
 - **Which patterns apply where.** Every pattern applies to sentences: intros, help text, empty states, errors,
   confirmations, about pages. Labels and buttons are too short for most of them, so for those check only title case
   (17), decorative emoji (18), curly quotes (19), AI vocabulary and fancy verbs (7, 8, 31), chatbot phrases (20) and
