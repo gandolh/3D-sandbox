@@ -1,6 +1,6 @@
 ---
 summary: Dated snapshot (2026-11-02) of Solstice — what runs (three scenes, five packages, the API, the plan drawing), the audits of 2026-09-12 to 2026-10-01 and what they changed, the right-handed compass (2026-10-07), drawing the house in the browser (2026-10-27), the scene CLI (2026-11-06), what cannot be exercised on this machine, and what is open.
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 # Status — 2026-11-02
@@ -15,6 +15,7 @@ The API is in the estate's code structure (brief 07, 2026-11-11): `features/`, `
 The web app's controls are on Base UI with a Light, Dark and System switch (brief 06, 2026-11-11); see [decisions-web.md](decisions-web.md).
 The colour mode is kept under `solstice.theme`, carrying a bare `theme` over once (brief 08, 2026-11-26); ships with the next `node cli.ts solstice deploy`.
 The viewport has a View menu, Current, No roofs or Blueprint, kept under `solstice.viewMode` and ignored by renders (brief 10, 2026-11-30); ships with the next `node cli.ts solstice deploy`.
+What an unslop pass would change in the UI text and look is researched (brief 11, 2026-12-01, nothing changed): [ai-tells.md](ai-tells.md), with the Change rows in `todos/unslop-the-ui.md` waiting for the owner's go.
 
 ## Where things stand
 
