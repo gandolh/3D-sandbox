@@ -5,6 +5,7 @@ import { loadAssets } from "../engine/AssetLoader.js";
 import type { RenderProgress } from "../engine/PathTracer.js";
 import { Player } from "../engine/Player.js";
 import type { RenderRequestEvent } from "../engine/queue.js";
+import { FLY_CODES, startsFly } from "../engine/cameraKeys.js";
 import { type RenderRequest, SandboxEngine } from "../engine/SandboxEngine.js";
 import { findEntity, translateEntity } from "../lib/entities.js";
 import { collidersFor, disposePhysics, sizesFromMap } from "../lib/physics.js";
@@ -21,6 +22,7 @@ import {
   useStore,
 } from "../state/store.js";
 import { RenderOverlay } from "./RenderOverlay.jsx";
+import { editsText } from "./useUndoKeys.js";
 
 export function Viewport() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -33,6 +35,8 @@ export function Viewport() {
   const selection = useStore((s) => s.selection);
   const showContext = useStore((s) => s.showContext);
   const showColliders = useStore((s) => s.showColliders);
+  const showPlan = useStore((s) => s.showPlan);
+  const viewMode = useStore((s) => s.viewMode);
   const assetSizes = useStore((s) => s.assetSizes);
   // The only thing that changes the viewport camera's focal length is framing a
   // shot, so the picker's selection is an accurate read of it.
@@ -194,6 +198,21 @@ export function Viewport() {
     const onFrame = (event: Event): void => {
       engine.frameShot((event as CustomEvent<Shot>).detail);
     };
+    // WASD, Q and E fly the camera. Bound on `window` like the undo keys, because focus is usually on the canvas
+    // or on nothing. A press is ignored in a text field, with Ctrl, Alt or Meta held, and while the plan is open;
+    // a release is never ignored, so a key let go in a field cannot stay held.
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (!startsFly(event) || editsText(event.target) || getState().showPlan) return;
+      engine.setFlyKey(event.code, true);
+    };
+    const onKeyUp = (event: KeyboardEvent): void => {
+      if (FLY_CODES.has(event.code)) engine.setFlyKey(event.code, false);
+    };
+    const onStopFlying = (): void => engine.clearFlyKeys();
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onStopFlying);
+    document.addEventListener("visibilitychange", onStopFlying);
     window.addEventListener("solstice:render", onRenderRequest);
     window.addEventListener("solstice:frame", onFrame);
 
@@ -288,6 +307,10 @@ export function Viewport() {
       player.dispose();
       playerRef.current = null;
       window.removeEventListener("solstice:transport", onTransport);
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onStopFlying);
+      document.removeEventListener("visibilitychange", onStopFlying);
       window.removeEventListener("solstice:render", onRenderRequest);
       window.removeEventListener("solstice:frame", onFrame);
       engine.dispose();
@@ -303,9 +326,19 @@ export function Viewport() {
     playerRef.current?.setAnimation(doc?.animation ?? null);
   }, [doc?.animation]);
 
+  // Opening the plan stops a move already under way.
+  useEffect(() => {
+    if (showPlan) engineRef.current?.clearFlyKeys();
+  }, [showPlan]);
+
   useEffect(() => {
     engineRef.current?.select(selection);
   }, [selection]);
+
+  // After the engine effect above, so the first pass draws the stored mode.
+  useEffect(() => {
+    engineRef.current?.setViewMode(viewMode);
+  }, [viewMode]);
 
   useEffect(() => {
     if (doc === null) return;

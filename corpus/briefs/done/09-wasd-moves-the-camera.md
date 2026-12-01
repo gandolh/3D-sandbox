@@ -60,3 +60,23 @@ All settled. None of them is open.
 
 - Asked 2026-11-29 (owner): "add wasd control in solstice for the camera". Q/E, Shift, the moving target and the
   distance scaling are the controller's calls, after how 3D editors do it.
+
+## Outcome
+
+Built 2026-11-30. `engine/cameraKeys.ts` holds the pure move (`flyDelta`, `startsFly`), `SandboxEngine` applies it in
+its frame loop and moves the orbit target with the camera, and `Viewport` binds the window key events. Tests are in
+`apps/web/test/camera-keys.test.ts`. The app has no help text, so none was edited.
+
+- **Commits:** 75bda71 "Fly the viewport camera with WASD, Q/E and Shift", then the closeout commit.
+- **Checks run:** `npm run check` exits 0 (all twelve steps ok). `npx vitest run apps/web/test/camera-keys.test.ts`:
+  15 passed.
+- **Checks skipped:** brief-board (not reachable from the build machine; the guide's board-down case). No pixel or
+  camera-state read of the orbit target: the engine is not exposed on `window`, so the orbit-after-walk check compared
+  canvas screenshots.
+- **Owner steps:** `node cli.ts solstice deploy` from the vps-deploy checkout. Try W, A, S, D, Q, E and Shift in the
+  viewport on a real GPU once, then orbit and confirm it turns about the new spot.
+
+Browser check (headless Chromium, SwiftShader WebGL2, dev server and API): W, Shift+D and E each changed the view;
+a drag-orbit and a second walk each changed it; W, D with Ctrl, Ctrl+Z, and W while the plan was open left it as it
+was; W held in the New house name field left it as it was; a window blur stopped a held W. A key held through a
+blur is dropped, so the user presses it again.

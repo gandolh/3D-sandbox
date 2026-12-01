@@ -1544,3 +1544,24 @@ or without this change. brief-board was not updated: it was not available in thi
 ## [2026-11-29] brief | 09 WASD moves the camera; 10 a View menu
 
 Filed from the owner's ask of 2026-11-29: WASD (with Q/E and Shift) flies the camera and its orbit target; a View dropdown switches the viewport between Current, No roofs and Blueprint, a view setting kept under Solstice's own key.
+
+## [2026-11-30] build | 09 WASD moves the camera
+
+W, A, S, D fly the viewport camera, E and Q rise and sink, Shift is three times faster. The camera and the orbit target
+move together, at 0.6 of the distance to the target per second times the frame's delta time (capped at 0.1 s). Keys are
+ignored in text fields, with Ctrl, Alt or Meta held and while the plan is open; blur, a hidden tab or opening the plan
+drops held keys. The move is `engine/cameraKeys.ts`, applied in `SandboxEngine`'s frame loop and fed by `Viewport`.
+Nothing is saved. Checked in Chromium with SwiftShader (screenshot comparison, since the camera is not exposed);
+`npm run check` exits 0. brief-board was not updated: it was not reachable from this session. Folded into
+[decisions-web.md](wiki/decisions-web.md). Ships with `node cli.ts solstice deploy`.
+
+## [2026-11-30] build | 10 A View menu: Current, No roofs, Blueprint
+
+A View `Select` in the toolbar draws the viewport as it is, without its roofs, or as a blueprint: a `#153b6b` ground,
+flat fills a step lighter, white edges at 30° creases with the plan's line weights, no lights or sky. The mode is kept
+under `solstice.viewMode`, never in the scene document, and renders build their scene in the saved look.
+`engine/viewMode.ts` records what it changes and disposes what it makes: after 50 switches in the dev app,
+`renderer.info.memory` (62 geometries, 4 textures) was back where it started. A click now skips hidden objects, so No
+roofs lets you pick the rooms. `npm run check` exits 0; `scenes/` unchanged. The toolbar is now wider than 1280 px
+(status.md, Open). brief-board was not updated: it was not reachable from this session. Folded into
+[decisions-web.md](wiki/decisions-web.md). Ships with `node cli.ts solstice deploy`.

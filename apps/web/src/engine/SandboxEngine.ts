@@ -24,7 +24,9 @@ import type { PathTraceSession, RenderProgress, RenderSettings } from "./PathTra
 
 type Tracer = typeof import("./PathTracer.js");
 
+import { flyDelta } from "./cameraKeys.js";
 import { frameShot, shotCamera } from "./shot.js";
+import { BLUEPRINT, DEFAULT_VIEW_MODE, type ViewMode, ViewModeLayer } from "./viewMode.js";
 
 /**
  * The loaded asset library, and how to read it for one document.
@@ -96,6 +98,16 @@ export class SandboxEngine {
   private readonly colliderOverlay = new THREE.Group();
   /** Wall geometry kept across regenerations. Freed with the engine. */
   private readonly geometryCache = new GeometryCache();
+
+  /** Fly keys (`KeyboardEvent.code`) held right now. */
+  private readonly flyKeys = new Set<string>();
+  private lastFrameAt = 0;
+  private readonly flyForward = new THREE.Vector3();
+
+  /** How the viewport draws the scene. Never the document's, and never a render's: see `inSavedLook`. */
+  private viewMode: ViewMode = DEFAULT_VIEW_MODE;
+  private readonly viewLayer = new ViewModeLayer();
+  private readonly blueprintGround = new THREE.Color(BLUEPRINT.ground);
 
   private readonly canvas: HTMLCanvasElement;
   private readonly events: EngineEvents;
@@ -170,6 +182,8 @@ export class SandboxEngine {
   /* ── scene graph ────────────────────────────────────────────── */
 
   setDocument(doc: SceneDocument, options: { includeContext: boolean }): void {
+    // Before the dispose: the outgoing meshes get their own materials back, and the mode's lines and fills go.
+    this.viewLayer.clear();
     this.generated?.dispose();
     this.generated?.root.removeFromParent();
 
@@ -189,6 +203,7 @@ export class SandboxEngine {
       ...(library === null ? {} : { assets: library.assets, materials: library.materialsFor(doc) }),
     });
     this.scene.add(this.generated.root);
+    this.viewLayer.apply(this.generated.root, this.viewMode);
     this.setSolar(doc);
     this.reattachSelection();
 
@@ -290,6 +305,58 @@ export class SandboxEngine {
     } else {
       this.scene.background = null;
     }
+    this.applyViewEnvironment();
+  }
+
+  /* ── view mode ──────────────────────────────────────────────── */
+
+  /**
+   * Draw the viewport as it is (Current), without its roofs, or as a blueprint.
+   *
+   * Only the live viewport: the document never hears of it, and `startRender` takes its scene in the saved look.
+   * Switching back puts every material, roof, light and the sky back as they were.
+   */
+  setViewMode(mode: ViewMode): void {
+    if (mode === this.viewMode) return;
+    const wasBlueprint = this.viewMode === "blueprint";
+    this.viewMode = mode;
+    if (this.generated !== null) this.viewLayer.apply(this.generated.root, mode);
+    if (wasBlueprint && mode !== "blueprint") {
+      // The lights and the sky are the sun's to decide, so they are put back by solving it again.
+      this.ambient.visible = true;
+      if (this.lastSolar === null) {
+        this.sky.visible = true;
+        this.sun.visible = true;
+        this.scene.background = null;
+      } else {
+        this.applySolar(this.lastSolar);
+      }
+    }
+    this.applyViewEnvironment();
+  }
+
+  /**
+   * A blueprint is unlit: no sun, no sky light, no sky dome, and the ground's own blue behind everything. Run after
+   * every solar change too, so scrubbing the clock in a blueprint does not bring the sky back.
+   */
+  private applyViewEnvironment(): void {
+    if (this.viewMode !== "blueprint") return;
+    this.sky.visible = false;
+    this.sun.visible = false;
+    this.ambient.visible = false;
+    this.scene.background = this.blueprintGround;
+  }
+
+  /** Run `build` with the scene in its saved look, then put the view mode back. */
+  private inSavedLook<T>(build: () => T): T {
+    const mode = this.viewMode;
+    if (mode === "current") return build();
+    this.setViewMode("current");
+    try {
+      return build();
+    } finally {
+      this.setViewMode(mode);
+    }
   }
 
   /**
@@ -372,7 +439,8 @@ export class SandboxEngine {
     this.raycaster.setFromCamera(this.pointer, this.camera);
 
     const hits = this.raycaster.intersectObject(this.generated.subject, true);
-    const first = hits[0]?.object;
+    // The raycaster does not skip hidden objects, and with No roofs a click must reach the rooms under them.
+    const first = hits.find((hit) => isShown(hit.object))?.object;
     const id = first?.name.includes(":") === true ? (first.name.split(":")[1] ?? null) : null;
     this.events.onSelect(id);
   };
@@ -432,7 +500,8 @@ export class SandboxEngine {
         ? resolveSolar(this.lastDocument, shot.solar)
         : this.lastSolar;
 
-    const renderScene = this.buildRenderScene(solar, tracer);
+    // Renders ignore the view mode: the scene goes to the tracer as saved, with its roofs, materials and sun.
+    const renderScene = this.inSavedLook(() => this.buildRenderScene(solar, tracer));
     // Captured before the session resizes the renderer, and restored by this
     // method rather than by the session: the renderer is the engine's, and only
     // the engine knows whether anyone else has taken it over since.
@@ -575,6 +644,38 @@ export class SandboxEngine {
     return this.render !== null;
   }
 
+  /* ── fly keys ───────────────────────────────────────────────── */
+
+  /** A fly key went down or up. The move itself happens in the frame loop. */
+  setFlyKey(code: string, down: boolean): void {
+    if (down) this.flyKeys.add(code);
+    else this.flyKeys.delete(code);
+  }
+
+  /** Stop flying: a window blur, a lost focus, or the plan opening. */
+  clearFlyKeys(): void {
+    this.flyKeys.clear();
+  }
+
+  /** Move the camera and its orbit target together, so the next orbit turns about the new spot. */
+  private fly(deltaSeconds: number): void {
+    if (this.flyKeys.size === 0 || this.gizmo.dragging) return;
+    this.camera.getWorldDirection(this.flyForward);
+    const up = this.camera.up.clone().applyQuaternion(this.camera.quaternion);
+    const move = flyDelta(
+      this.flyKeys,
+      { forward: this.flyForward, up },
+      this.camera.position.distanceTo(this.orbit.target),
+      deltaSeconds,
+    );
+    this.camera.position.x += move.x;
+    this.camera.position.y += move.y;
+    this.camera.position.z += move.z;
+    this.orbit.target.x += move.x;
+    this.orbit.target.y += move.y;
+    this.orbit.target.z += move.z;
+  }
+
   /* ── loop ───────────────────────────────────────────────────── */
 
   private observeResize(): void {
@@ -594,6 +695,10 @@ export class SandboxEngine {
     if (this.disposed) return;
     this.frame = requestAnimationFrame(this.loop);
 
+    const now = performance.now();
+    const deltaSeconds = this.lastFrameAt === 0 ? 0 : (now - this.lastFrameAt) / 1000;
+    this.lastFrameAt = now;
+
     // A render owns the frame while it lasts. The real-time path is not
     // "paused" behind a flag — it simply does not run, which is what makes
     // cancelling it a matter of dropping the session.
@@ -603,6 +708,7 @@ export class SandboxEngine {
       return;
     }
 
+    this.fly(deltaSeconds);
     this.orbit.update();
     this.renderer.render(this.scene, this.camera);
   };
@@ -613,6 +719,7 @@ export class SandboxEngine {
     this.canvas.removeEventListener("pointerdown", this.onPointerDown);
     this.resizeObserver?.disconnect();
     this.cancelRender();
+    this.viewLayer.clear();
     this.generated?.dispose();
     // The cache outlives every generated scene by design, so it is the engine's
     // to free — nothing else will.
@@ -660,6 +767,14 @@ export class SandboxEngine {
       if (!canvas.isConnected) renderer.forceContextLoss();
     }, 0);
   }
+}
+
+/** Is this object drawn: it and every parent visible? */
+function isShown(object: THREE.Object3D): boolean {
+  for (let at: THREE.Object3D | null = object; at !== null; at = at.parent) {
+    if (!at.visible) return false;
+  }
+  return true;
 }
 
 /**

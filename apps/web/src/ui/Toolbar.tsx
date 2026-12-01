@@ -1,5 +1,6 @@
 import { estimateQueue, formatDuration, pickRenderDirectory, renderQueue } from "../engine/queue.js";
 import type { RenderRequest } from "../engine/SandboxEngine.js";
+import type { ViewMode } from "../engine/viewMode.js";
 import { Checkbox } from "../components/ui/Checkbox.jsx";
 import { Select } from "../components/ui/Select.jsx";
 import { ThemeSwitch } from "../components/ui/ThemeSwitch.jsx";
@@ -12,10 +13,18 @@ import {
   setShowContext,
   setShowPlan,
   setStatus,
+  setViewMode,
   undo,
   useStore,
 } from "../state/store.js";
 import { useUndoKeys } from "./useUndoKeys.js";
+
+/** The View menu's choices, in the order it lists them. */
+const VIEW_MODE_ITEMS: readonly { value: ViewMode; label: string }[] = [
+  { value: "current", label: "Current" },
+  { value: "no-roofs", label: "No roofs" },
+  { value: "blueprint", label: "Blueprint" },
+];
 
 /** Why New house is or is not available, for its tooltip. */
 export function newHouseTitle(apiState: "checking" | "none" | "down" | "up"): string {
@@ -36,6 +45,7 @@ export function Toolbar({ onSave }: { onSave: () => void }) {
   const showContext = useStore((s) => s.showContext);
   const showColliders = useStore((s) => s.showColliders);
   const showPlan = useStore((s) => s.showPlan);
+  const viewMode = useStore((s) => s.viewMode);
   const shotId = useStore((s) => s.shotId);
   const sceneId = useStore((s) => s.sceneId);
   const scenes = useStore((s) => s.scenes);
@@ -119,6 +129,24 @@ export function Toolbar({ onSave }: { onSave: () => void }) {
         onCheckedChange={setShowColliders}
         className="font-mono text-[10px] tracking-wider text-muted uppercase"
       />
+
+      {/*
+        How the viewport draws the scene. A view setting kept on this device: the scene file never records it and a
+        render ignores it, so it stays live during a render too.
+      */}
+      <div className="flex items-center gap-1.5">
+        <span aria-hidden className="font-mono text-[10px] tracking-wider text-muted uppercase">
+          View
+        </span>
+        <Select
+          label="View"
+          items={VIEW_MODE_ITEMS}
+          value={viewMode}
+          onValueChange={setViewMode}
+          title="How the viewport draws the scene. Renders and the scene file ignore it."
+          className="bg-panel px-2 py-1.5 text-[12px] text-ink"
+        />
+      </div>
 
       <ThemeSwitch />
 
