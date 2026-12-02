@@ -26,7 +26,6 @@ export const WALKER = {
   eye: 1.62,
   crouchEye: 1.0,
   step: 0.3,
-  stepWidth: 0.2,
   snap: 0.3,
   gap: 0.01,
   gravity: 9.81,
@@ -74,6 +73,7 @@ export class PhysicsWorld {
   private readonly world: RAPIER.World;
   private readonly byHandle = new Map<number, CuboidCollider>();
   private readonly walkers = new Set<Walker>();
+  private freed = false;
 
   readonly colliders: readonly CuboidCollider[];
 
@@ -243,6 +243,8 @@ export class PhysicsWorld {
   }
 
   dispose(): void {
+    if (this.freed) return;
+    this.freed = true;
     for (const walker of [...this.walkers]) walker.dispose();
     this.world.free();
     this.byHandle.clear();
@@ -274,8 +276,8 @@ export class Walker {
     this.controller = world.createCharacterController(WALKER.gap);
     this.controller.setUp({ x: 0, y: 1, z: 0 });
     this.controller.setSlideEnabled(true);
-    this.controller.enableAutostep(WALKER.step, WALKER.stepWidth, false);
-    this.controller.enableSnapToGround(WALKER.snap);
+    this.controller.disableAutostep();
+    this.controller.disableSnapToGround();
     this.controller.setApplyImpulsesToDynamicBodies(false);
   }
 
@@ -303,19 +305,35 @@ export class Walker {
     if (this.gone) return { translation: [0, 0, 0], grounded: false, crouched: this.low };
     const dt = Math.max(0, deltaSeconds);
     this.crouch(intent.crouch === true);
-    if (intent.jump === true && this.onGround) this.rising = WALKER.jump;
-    this.rising = Math.max(this.rising - WALKER.gravity * dt, -WALKER.maxFall);
+    if (intent.jump === true && this.onGround) {
+      this.onGround = false;
+      this.rising = WALKER.jump;
+    }
+    if (!this.onGround) this.rising = Math.max(this.rising - WALKER.gravity * dt, -WALKER.maxFall);
 
-    const wanted = { x: desired.x, y: this.rising * dt, z: desired.z };
+    const wanted = { x: desired.x, y: this.onGround ? 0 : this.rising * dt, z: desired.z };
     this.controller.computeColliderMovement(this.collider, wanted, undefined, SCENE_QUERY);
     const moved = this.controller.computedMovement();
-    this.onGround = this.controller.computedGrounded();
-    if (this.onGround && this.rising < 0) this.rising = 0;
     if (this.rising > 0 && moved.y < wanted.y - 1e-4) this.rising = 0;
 
-    this.at = [this.at[0] + moved.x, this.at[1] + moved.y, this.at[2] + moved.z];
-    this.collider.setTranslation(centreOf(this.at, this.low));
-    return { translation: [moved.x, moved.y, moved.z], grounded: this.onGround, crouched: this.low };
+    const before = this.at;
+    const after: Point = [before[0] + moved.x, before[1] + moved.y, before[2] + moved.z];
+    const lowest = after[1] - (this.onGround ? WALKER.snap : 0);
+    const ground =
+      this.rising > 0 ? null : groundAt(this.world, after, Math.max(before[1], after[1]) + WALKER.step, lowest);
+    this.onGround = ground !== null;
+    if (ground !== null) {
+      after[1] = ground;
+      this.rising = 0;
+    }
+
+    this.at = after;
+    this.collider.setTranslation(centreOf(after, this.low));
+    return {
+      translation: [after[0] - before[0], after[1] - before[1], after[2] - before[2]],
+      grounded: this.onGround,
+      crouched: this.low,
+    };
   }
 
   dispose(): void {
@@ -347,12 +365,20 @@ function roomAt(world: RAPIER.World, feet: Point, crouched: boolean, except?: RA
   return hit === null;
 }
 
+function groundAt(world: RAPIER.World, at: Point, from: number, lowest: number): number | null {
+  const ray = new RAPIER.Ray({ x: at[0], y: from, z: at[2] }, { x: 0, y: -1, z: 0 });
+  const hit = world.castRay(ray, from - lowest, true, undefined, SCENE_QUERY);
+  return hit === null ? null : from - hit.timeOfImpact;
+}
+
+const FLOAT = WALKER.step + WALKER.gap;
+
 function halfHeightOf(crouched: boolean): number {
-  return ((crouched ? WALKER.crouchHeight : WALKER.height) - 2 * WALKER.radius) / 2;
+  return ((crouched ? WALKER.crouchHeight : WALKER.height) - FLOAT - 2 * WALKER.radius) / 2;
 }
 
 function centreOf(feet: Point, crouched: boolean): { x: number; y: number; z: number } {
-  return { x: feet[0], y: feet[1] + WALKER.gap + WALKER.radius + halfHeightOf(crouched), z: feet[2] };
+  return { x: feet[0], y: feet[1] + FLOAT + WALKER.radius + halfHeightOf(crouched), z: feet[2] };
 }
 
 const SPACING = 0.25;

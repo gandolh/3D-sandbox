@@ -428,6 +428,40 @@ describe("walking on Greenhollow", () => {
     walker.dispose();
   });
 
+  it("stands still on the terrain and on the floor, anywhere, without sinking", () => {
+    const spots: [number, number][] = [
+      [10, 10],
+      [-10, -10],
+      [-30, 30],
+      [3, -22],
+      [-3, -30],
+    ];
+    for (let x = -40; x <= 40; x += 13) for (let z = -40; z <= 40; z += 13) spots.push([x, z]);
+    for (const [x, z] of spots) {
+      const spot = house.standingSpotBelow([x, 20, z]);
+      if (!spot.found) continue;
+      const walker = house.createWalker(spot.feet);
+      let low = spot.feet[1];
+      for (let i = 0; i < 180; i++) {
+        walker.move({ x: 0, z: 0 }, STEP);
+        low = Math.min(low, walker.feet[1]);
+      }
+      expect(spot.feet[1] - low, `${x}, ${z}`).toBeLessThan(0.01);
+      expect(walker.grounded, `${x}, ${z}`).toBe(true);
+      walker.dispose();
+    }
+  });
+
+  it("never crosses the solid stretches of the garden wall, pushed straight at them", () => {
+    for (const x of [-15, -11.2, -7.4, -3.6, 0, 9, 12, 15]) {
+      const walker = house.createWalker([x, 0, 3]);
+      walk(walker, 1, 4);
+      expect(walker.feet[2], String(x)).toBeGreaterThan(0.15 + WALKER.radius - 0.02);
+      expect(walker.feet[1], String(x)).toBeCloseTo(0, 2);
+      walker.dispose();
+    }
+  });
+
   it("falls to the floor from where it is placed", () => {
     const walker = house.createWalker([3, 2, -22]);
     walk(walker, 0, 1.5);
@@ -477,6 +511,75 @@ describe("crouching under a low ceiling", () => {
     const STEP = 1 / 60;
     for (let t = 0; t < 1.5; t += STEP) walker.move({ x: 2 * STEP, z: 0 }, STEP);
     expect(walker.feet[0]).toBeLessThan(2 - WALKER.radius + 0.05);
+    world.dispose();
+  });
+});
+
+describe("steps and drops", () => {
+  const box = (id: string, top: number, minX: number, maxX: number): CuboidCollider => ({
+    id,
+    source: "slab",
+    entity: id,
+    halfExtents: [(maxX - minX) / 2, 0.5, 5],
+    position: [(minX + maxX) / 2, top - 0.5, 0],
+    rotationY: 0,
+  });
+  const STEP = 1 / 60;
+  const east = async (top: number, seconds = 2) => {
+    const world = await PhysicsWorld.fromColliders([box("floor", 0, -5, 1), box("next", top, 1, 6)]);
+    const walker = world.createWalker([0, 0, 0]);
+    for (let t = 0; t < seconds; t += STEP) walker.move({ x: 2 * STEP, z: 0 }, STEP);
+    const result = { feet: walker.feet, grounded: walker.grounded };
+    world.dispose();
+    return result;
+  };
+
+  it("climbs a 0.2 m step", async () => {
+    const { feet, grounded } = await east(0.2);
+    expect(feet[0]).toBeGreaterThan(3);
+    expect(feet[1]).toBeCloseTo(0.2, 3);
+    expect(grounded).toBe(true);
+  });
+
+  it("is stopped by a 0.5 m one", async () => {
+    const { feet } = await east(0.5);
+    expect(feet[0]).toBeLessThan(1 - WALKER.radius + 0.02);
+    expect(feet[1]).toBeCloseTo(0, 3);
+  });
+
+  it("keeps to the ground down a 0.2 m drop", async () => {
+    const world = await PhysicsWorld.fromColliders([box("floor", 0.2, -5, 1), box("next", 0, 1, 6)]);
+    const walker = world.createWalker([0, 0.2, 0]);
+    let airborne = false;
+    for (let t = 0; t < 2; t += STEP) {
+      walker.move({ x: 2 * STEP, z: 0 }, STEP);
+      if (!walker.grounded) airborne = true;
+    }
+    expect(airborne).toBe(false);
+    expect(walker.feet[1]).toBeCloseTo(0, 3);
+    world.dispose();
+  });
+
+  it("falls down a 1 m drop and lands", async () => {
+    const world = await PhysicsWorld.fromColliders([box("floor", 1, -5, 1), box("next", 0, 1, 6)]);
+    const walker = world.createWalker([0, 1, 0]);
+    let airborne = false;
+    for (let t = 0; t < 2; t += STEP) {
+      walker.move({ x: 2 * STEP, z: 0 }, STEP);
+      if (!walker.grounded) airborne = true;
+    }
+    expect(airborne).toBe(true);
+    expect(walker.grounded).toBe(true);
+    expect(walker.feet[1]).toBeCloseTo(0, 3);
+    world.dispose();
+  });
+
+  it("lands from a fall at full speed in one long frame, not through the floor", async () => {
+    const world = await PhysicsWorld.fromColliders([box("floor", 0, -5, 5)]);
+    const walker = world.createWalker([0, 30, 0]);
+    for (let i = 0; i < 40; i++) walker.move({ x: 0, z: 0 }, 0.1);
+    expect(walker.feet[1]).toBeCloseTo(0, 3);
+    expect(walker.grounded).toBe(true);
     world.dispose();
   });
 });
@@ -536,5 +639,12 @@ describe("a walker in the world", () => {
     expect(walker.move({ x: 1, z: 0 }, 0.1).translation).toEqual([0, 0, 0]);
     expect(walker.feet).toEqual([3, 0, 2.5]);
     walker.dispose();
+  });
+
+  it("can be disposed twice, as a cache and its owner both may", async () => {
+    const world = await PhysicsWorld.create(baseScene());
+    world.createWalker([3, 0, 2.5]);
+    world.dispose();
+    expect(() => world.dispose()).not.toThrow();
   });
 });
