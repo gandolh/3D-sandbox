@@ -210,6 +210,35 @@ describe("writing the shipment", () => {
   });
 });
 
+describe("a clone with nothing downloaded", () => {
+  it("still writes an index, empty, and names what it left out", async () => {
+    const plan = await planShipment(root, await readManifest(root), [
+      scene({
+        placements: ["polyhaven/ArmChair_01"],
+        scatter: ["polyhaven/tree_small_02"],
+        materials: [["polyhaven", "clay_plaster"]],
+      }),
+    ]);
+    const to = join(out, "dist", "assets-src");
+    const shipped = await writeShipment(
+      plan,
+      { from: root, to, cache: join(out, ".cache") },
+      {
+        settings: "test",
+        run: () => Promise.reject(new Error("never called")),
+      },
+    );
+
+    expect(plan.missing).toEqual(["polyhaven/ArmChair_01", "polyhaven/clay_plaster"]);
+    expect(JSON.parse(await readFile(join(to, "index.json"), "utf8"))).toEqual({
+      models: [],
+      materials: [],
+      impostors: [],
+    });
+    expect(shipped.bytes.total).toBe(shipped.bytes.index);
+  });
+});
+
 describe("the bundled scenes against what is downloaded here", () => {
   it("ship or name every asset the loader will ask for", async () => {
     const scenesDir = join(import.meta.dirname, "..", "..", "scenes");

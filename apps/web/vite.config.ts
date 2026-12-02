@@ -52,18 +52,20 @@ function assetsSrc(): Plugin {
   };
 }
 
-const oneKMaps: Resizer = {
-  settings: "inside 1024, jpeg q90 4:4:4 mozjpeg, png level 9",
-  async run(input, output) {
-    const { default: sharp } = await import("sharp");
-    const image = sharp(input).resize({ width: 1024, height: 1024, fit: "inside", withoutEnlargement: true });
-    const encoded =
-      extname(input).toLowerCase() === ".png"
-        ? image.png({ compressionLevel: 9 })
-        : image.jpeg({ quality: 90, chromaSubsampling: "4:4:4", mozjpeg: true });
-    await encoded.toFile(output);
-  },
-};
+async function oneKMaps(): Promise<Resizer> {
+  const { default: sharp } = await import("sharp");
+  return {
+    settings: "inside 1024, jpeg q90 4:4:4 mozjpeg, png level 9",
+    async run(input, output) {
+      const image = sharp(input).resize({ width: 1024, height: 1024, fit: "inside", withoutEnlargement: true });
+      const encoded =
+        extname(input).toLowerCase() === ".png"
+          ? image.png({ compressionLevel: 9 })
+          : image.jpeg({ quality: 90, chromaSubsampling: "4:4:4", mozjpeg: true });
+      await encoded.toFile(output);
+    },
+  };
+}
 
 const mb = (bytes: number): string => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
@@ -87,7 +89,7 @@ function shipAssetsSrc(): Plugin {
       const shipped = await writeShipment(
         plan,
         { from: root, to: join(outDir, "assets-src"), cache: join(repo, "node_modules", ".cache", "solstice-1k") },
-        oneKMaps,
+        await oneKMaps(),
       );
       const { bytes } = shipped;
       logger?.info(

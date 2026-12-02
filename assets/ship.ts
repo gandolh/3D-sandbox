@@ -154,6 +154,7 @@ export async function writeShipment(
   resizer: Resizer,
 ): Promise<Shipped> {
   const bytes = { models: 0, impostors: 0, maps: 0, mapsAt2k: 0, index: 0, total: 0 };
+  await mkdir(dirs.to, { recursive: true });
   for (const file of plan.files) {
     const size = await place(join(dirs.from, file.path), join(dirs.to, file.path));
     if (file.kind === "model") bytes.models += size;
