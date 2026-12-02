@@ -1,5 +1,5 @@
 ---
-summary: Locked calls about the web app's controls (2026-11-11) — Base UI under components/ui, which wrapper does what, what stays native or on a title, the plan popovers, the Light, Dark and System switch with Solstice's dark first visit, the first-person camera (2026-12-02), and the View menu (Current, No roofs, Blueprint; 2026-11-30). Read before adding a control, touching the theme or changing how the viewport draws.
+summary: Locked calls about the web app's controls (2026-11-11) — Base UI under components/ui, which wrapper does what, what stays native or on a title, the plan popovers, the Light, Dark and System switch with Solstice's dark first visit, the first-person camera and its Walk mode on G (2026-12-02), and the View menu (Current, No roofs, Blueprint; 2026-11-30). Read before adding a control, touching the theme or changing how the viewport draws.
 updated: 2026-12-02
 ---
 
@@ -102,15 +102,58 @@ keydown without `ctrlKey` (a Ctrl whose keyup went to another window), so it doe
 shot's target with `lookFrom`, the yaw and pitch that `shotCamera`'s `lookAt` gives (a test compares the two for five
 shots). A viewport render clones the camera as it is.
 
-**Where it lives.** `engine/cameraKeys.ts` (keys and yaw to a movement vector, `startsFly`, `aboveGround`),
-`engine/look.ts` (the look, pan, wheel, pinch and click maths), `engine/firstPersonControls.ts` (the pointer, wheel and
-touch handlers, holding the yaw and pitch, as `OrbitControls` was a class of its own), `ui/cameraKeyRules.ts`
-(`bindCameraKeys`, `takesSpace`, `blurFocusedControl`) and `SandboxEngine` (the gizmo and render hooks and the frame
-loop). The camera's place is not part of the scene document, and nothing is saved.
+**Walk (2026-12-02).** After the owner asked that G switch gravity on and off. G toggles between Fly (the default on
+load, everything above) and Walk. The mode is a view setting: not in the document, not undoable, kept for the session.
+The corner's lens label ends in "Fly" or "Walk".
 
-**Seen while checking it (2026-12-02).** After a shot is picked, focus stays in the shot menu until a click in the view,
-so keys go to the menu. Base UI hands focus back to the menu's trigger when the popup finishes closing, so a click in
-the view during that close is undone: the close is a 100 ms transition, which took several seconds under SwiftShader.
+- *Switching on.* The first G loads the physics engine, with "Loading the physics engine…" in the status line as drop to
+  floor does. A ray goes down from the camera; the walker stands where it lands, with the eye at 1.62 m, and the status
+  line says "Walking". If the camera is inside a collider ("The camera is inside something solid"), above nothing
+  ("Nothing to stand on below the camera", past the terrain's edge) or under something too low for the body ("No room to
+  stand below the camera"), the view stays in Fly. G again flies on from where the eye is ("Flying").
+- *The body.* Rapier's kinematic character controller moves a capsule 1.75 m tall with a radius of 0.25 m, sliding along
+  walls. Gravity is 9.81 m/s², a fall is capped at 20 m/s, a step up to 0.3 m is climbed and a drop of up to 0.3 m is
+  followed without leaving the ground. The capsule's bottom floats 0.3 m above the feet and a ray down its axis finds
+  the ground, so the controller only meets walls, furniture and ceilings. Resting on Greenhollow's 280 m terrain box,
+  the controller's own ground handling let the capsule sink: 0.26 m in one frame at (10, 10), at 2 of 289 grid points
+  standing still and 13 walking, with no collision reported once a frame started within its 1 cm gap of the ground. A
+  smaller box did not do it, and the normal nudge factor only shrank it.
+- *The keys.* W, A, S and D walk at 2 m/s, 4 with Shift, along the ground whatever the pitch. Space jumps at 4.5 m/s,
+  only from the ground (about a metre). Either Ctrl crouches while held: the eye drops to 1.0 m, the capsule to 1.15 m,
+  and it stands up again only where the full capsule fits. E and Q do nothing. The mouse and touch look as in Fly; the
+  wheel, right-drag and two-finger moves go to the walker, along the ground only, so they slide along walls instead of
+  passing them. The `beforeunload` guard holds while Ctrl crouches, as it does while Ctrl flies down.
+- *G's rules.* G is ignored where the fly keys are (a text field, the plan open, Ctrl, Alt or Meta held), on a repeat,
+  during a render and while an earlier G is still loading the engine. It is also left to a focused select
+  (`takesLetters`: a combobox, listbox, option or menu item, or a native select), whose closed trigger picks the first
+  item starting with the letter: G there would otherwise pick "Garden three-quarter" or Greenhollow as well as switch
+  the view.
+- *What ends it.* Framing a shot and loading another scene go back to Fly. An edit, an undo, a model load or the Context
+  box rebuilds the walker in the new physics world (`physicsFor` replaces the cached one) where it stood, crouched if it
+  was; only the latest rebuild lands, and a walker whose world was freed holds still until it does.
+- *Known gaps, accepted.* Runs have no colliders, so the walker goes through hedges and the pergola's and the porch's
+  posts. Walking off the terrain's edge falls until G; a fly key then lifts the eye back to 0.2 m above the ground.
+  Walls, slabs, masses and furniture whose model size is known stop it.
+
+**Picking a shot hands the keys to the view (2026-12-02).** Base UI gave focus back to the shot menu's trigger when the
+popup finished closing, so W, A, S, D and Space went to the menu and G would pick a shot, and a click in the view during
+that close (100 ms, seconds under SwiftShader) was undone. Ruled on the board: `Select` takes `focusAfterPick`, which
+the popup's `finalFocus` uses only when it closed on an item (`onOpenChange` with the reason `item-press`), and the shot
+menu points it at the canvas. Esc or a click outside still return focus to the trigger, and the other selects keep Base
+UI's default. The canvas is focusable from script (`tabIndex` -1, `data-camera-view`, labelled "3D view") and carries no
+focus outline: once focusable, a click in the view focuses it, and Chrome then drew the accent outline round the whole
+view at the first key.
+
+**Where it lives.** `engine/cameraKeys.ts` (keys and yaw to a movement vector, `startsFly`, `aboveGround`, `walkDelta`,
+`walkIntent`, `togglesWalk`), `engine/look.ts` (the look, pan, wheel, pinch and click maths),
+`engine/firstPersonControls.ts` (the pointer, wheel and touch handlers, holding the yaw and pitch, as `OrbitControls`
+was a class of its own; `routeMoves` hands its moves to the walker), `engine/walking.ts` (the walker for the engine:
+start, step, rebuild, stop), `ui/cameraKeyRules.ts` (`bindCameraKeys` with G, `takesSpace`, `takesLetters`,
+`blurFocusedControl`, `viewForKeys`) and `SandboxEngine` (the gizmo and render hooks, `walkOn`, `walkOff`,
+`rebuildWalk` and the frame loop). The walker itself is `packages/physics`' `Walker` (`PhysicsWorld.createWalker`,
+`standingSpotBelow`, `WALKER`); the engine imports only its types, so Rapier stays in the lazy chunk. A walker is in no
+contact and no scene query, so drop to floor and `overlaps()` never meet it. The camera's place is not part of the
+scene document, and nothing is saved.
 
 ## The View menu
 

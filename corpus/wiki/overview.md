@@ -33,7 +33,7 @@ a language model and the thing reading it is a geometry generator.
 | `scenes/` | Authored scenes — TypeScript sources plus generated `.scene.json` |
 | `packages/geometry/` | Document → three.js meshes. Pure CPU; no WebGL context |
 | `packages/solar/` | Site + clock → sun position, sky and lighting |
-| `packages/physics/` | Colliders derived from the document; drop-to-rest |
+| `packages/physics/` | Colliders derived from the document; drop-to-rest; the walker G stands on the ground |
 | `apps/web/` | Browser editor and path-traced renderer |
 | `apps/api/` | Fastify persistence API |
 | `packages/scene-tools/`, `apps/cli/` | A scene file linted and its plan drawn outside the app: `npm run solstice -- lint\|plan` ([scene-tools.md](scene-tools.md)) |
@@ -42,7 +42,7 @@ a language model and the thing reading it is a geometry generator.
 
 ## What it can do today
 
-Open any of three bundled scenes, fly through it in first person, select and edit walls and
+Open any of three bundled scenes, fly through it in first person or press G and walk it, select and edit walls and
 placements, watch the sun move across a real day, drop furniture onto the floor
 it is standing over, and path-trace a named shot — or the whole shot list
 unattended — at its own camera, clock and resolution. Trees and

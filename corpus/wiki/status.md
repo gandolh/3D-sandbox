@@ -18,6 +18,7 @@ The viewport has a View menu, Current, No roofs or Blueprint, kept under `solsti
 What an unslop pass would change in the UI text and look is researched (brief 11, 2026-12-01, nothing changed): [ai-tells.md](ai-tells.md), with the Change rows in `todos/unslop-the-ui.md` waiting for the owner's go.
 The floor no longer fights the grass: the terrain is cut under every slab that reaches the ground (brief 12, 2026-12-02); see [decisions-geometry.md](decisions-geometry.md). Ships with the next `node cli.ts solstice deploy`.
 The viewport camera is a first-person free flyer: drag to look, WASD, Space up, Ctrl down, the wheel along the view, touch, a click selects on release, and Ctrl+W asks before leaving while Ctrl flies down (brief 13, 2026-12-02); see [decisions-web.md](decisions-web.md). Ships with the next `node cli.ts solstice deploy`.
+G switches between flying and walking: the walker stands on what is below the camera, goes through doors, stops at walls, jumps on Space and crouches on Ctrl, and the corner says Fly or Walk; picking a shot hands the keys back to the view (brief 14, 2026-12-02); see [decisions-web.md](decisions-web.md). Ships with the next `node cli.ts solstice deploy`.
 
 ## Where things stand
 

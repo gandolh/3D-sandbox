@@ -1623,3 +1623,17 @@ it. Framing a shot turns the camera to the shot's target. Code: `engine/cameraKe
 [decisions-web.md](wiki/decisions-web.md), "The first-person camera". Shots in
 [verify/2026-12-02-camera](verify/2026-12-02-camera/). Ships with `node cli.ts solstice deploy`. Brief:
 [13](briefs/done/13-the-camera-is-a-first-person-free-flyer.md).
+
+## [2026-12-02] build | 14 G switches gravity on, and you walk
+
+G toggles Fly and Walk. In Walk a capsule 1.75 m tall stands on what is below the camera, with the eye at 1.62 m:
+W, A, S and D walk at 2 m/s (4 with Shift), Space jumps, Ctrl crouches to a 1.0 m eye and stands again only where
+there is room, steps up to 0.3 m are climbed, gravity is 9.81 m/s² capped at 20 m/s. Doors pass, walls stop it. Inside
+something, above nothing or without room, G stays in Fly and the status line says why. The lens label ends in Fly or
+Walk; edits rebuild the walker where it stood; framing a shot or loading another scene goes back to Fly. Rapier's
+character controller sank into Greenhollow's 280 m terrain box when resting on it, so the capsule floats 0.3 m above
+the feet and a ray finds the ground. Also, from the controller's ruling on 13: picking a shot hands the keys back to
+the view. Code: `packages/physics` (`Walker`, `standingSpotBelow`), `engine/walking.ts`, `engine/cameraKeys.ts`,
+`ui/cameraKeyRules.ts`, `SandboxEngine`, the `Select` wrapper. Folded into [decisions-web.md](wiki/decisions-web.md),
+"Walk". Shots in [verify/2026-12-02-walk](verify/2026-12-02-walk/). Ships with `node cli.ts solstice deploy`. Brief:
+[14](briefs/done/14-g-switches-gravity-on-and-you-walk.md).
