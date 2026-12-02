@@ -19,6 +19,7 @@ What an unslop pass would change in the UI text and look is researched (brief 11
 The floor no longer fights the grass: the terrain is cut under every slab that reaches the ground (brief 12, 2026-12-02); see [decisions-geometry.md](decisions-geometry.md). Ships with the next `node cli.ts solstice deploy`.
 The viewport camera is a first-person free flyer: drag to look, WASD, Space up, Ctrl down, the wheel along the view, touch, a click selects on release, and Ctrl+W asks before leaving while Ctrl flies down (brief 13, 2026-12-02); see [decisions-web.md](decisions-web.md). Ships with the next `node cli.ts solstice deploy`.
 G switches between flying and walking: the walker stands on what is below the camera, goes through doors, stops at walls, jumps on Space and crouches on Ctrl, and the corner says Fly or Walk; picking a shot hands the keys back to the view (brief 14, 2026-12-02); see [decisions-web.md](decisions-web.md). Ships with the next `node cli.ts solstice deploy`.
+The live site loads the models and textures: the web build ships what the bundled scenes use (41.8 MB, maps at 1k by sharp), and each scene loads only its own (brief 17, 2026-12-02); see [assets.md](assets.md), "Assets on the live site". Ships with the next `node cli.ts solstice deploy` from a checkout with `npm install` run and `assets-src/` downloaded.
 
 ## Where things stand
 

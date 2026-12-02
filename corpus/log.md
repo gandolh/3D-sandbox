@@ -1659,3 +1659,20 @@ hall); the other two sheets are byte-identical. The web editor's plan view label
 "HALL" over the bathroom: a follow-up in `apps/web`. Shots and the before and after plan sheets in
 [verify/2026-12-02-plan](verify/2026-12-02-plan/). Ships with `node cli.ts solstice deploy`. Brief:
 [16](briefs/done/16-greenhollow-gets-a-clear-entrance-and-five-good-rooms.md).
+
+## 2026-12-02: The live site loads the models and textures, and each scene loads only its own
+
+The web build writes `dist/assets-src/` from the manifest and the bundled scenes. It holds each placement's glTF as it
+is, the tree impostor, and the materials' colour, normal, ARM, roughness and AO maps at 1k, with an `index.json` from the
+same `assetIndex` the dev server uses (`assets/index-json.ts`, `assets/ship.ts`, `shipAssetsSrc` in
+`apps/web/vite.config.ts`). The 1k copies are made by `sharp` 0.35.6, a pinned dev dependency of `@solstice/web`, under
+the controller's ruling, and cached in `node_modules/.cache/solstice-1k`. The build printed 41.8 MB (models 30.9,
+impostors 3.8, maps 7.1 at 1k from 65.5 at 2k; the 2k files would have made 100.2 MB), with
+`ambientcg/PavingStones137` not downloaded and named in its warning. `AssetLoader` reads under the app's base and loads
+only the assets the open scene names. On Greenhollow: 98 asset requests and 272.6 MB before (dev), 46 and 27.6 MB on
+the `/solstice/` preview, none at the root; `renderer.info.memory.textures` 17 before and after. Todo filed: placements
+draw in the terrain material, and their glTF textures (about 29 MB) ship unused. Folded into
+[assets.md](wiki/assets.md), "Assets on the live site", with a short section of the same name in
+[decisions-web.md](wiki/decisions-web.md), which had no room for more under the corpus lint's 200 lines. Shots in
+[verify/2026-12-02-assets](verify/2026-12-02-assets/). Ships with `node cli.ts solstice deploy` after `npm install` and
+`bash assets-src/download.sh`. Brief: [17](briefs/done/17-the-live-site-loads-the-models-and-textures.md).

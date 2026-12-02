@@ -1,6 +1,6 @@
 ---
-summary: Where scene assets come from, what the CC0 libraries actually cover, how invented slugs are now caught, and the vegetation weight that makes photoreal trees unusable without decimation.
-updated: 2026-10-01
+summary: Where scene assets come from, what the CC0 libraries actually cover, how invented slugs are now caught, the vegetation weight that makes photoreal trees unusable without decimation, and what the live site ships and loads per scene, with its maps at 1k (2026-12-02).
+updated: 2026-12-02
 ---
 
 # Assets
@@ -136,3 +136,53 @@ roses, no fountain and no vegetable bed**.
 | vegetable beds | `planter_box_01`–`03` | Closer to a kitchen garden than anything else in the catalogue. |
 | garden bench | `painted_wooden_bench` | Exists, and is the right thing. |
 | fountain | *dropped* | None exists. The pond reads better alone than with a proxy box in the middle of it. |
+
+## Assets on the live site
+
+Since 2026-12-02. Before then only the dev server answered `/assets-src/`, so the live site drew every placement as the
+proxy chair and every material in its flat `baseColor`.
+
+**The build ships what the bundled scenes use.** `shipAssetsSrc` in `apps/web/vite.config.ts` (`apply: "build"`, in
+`writeBundle`) reads the scenes in the bundle (module ids ending in `.scene.json`, so whatever `src/scenes.ts` imports)
+and the manifest. `assets/ship.ts` (`planShipment`, `writeShipment`) then writes `dist/assets-src/`:
+
+- each placement's glTF, with its buffers and the images it names, as it is;
+- each scatter asset's impostor, never its model, and nothing for a scatter asset with no baked impostor;
+- the map files the loader reads (colour, normal, ARM or roughness, metalness, AO, never displacement) of every textured
+  material a scene defines.
+
+`assetIndex` in `assets/index-json.ts` is the one index builder: the dev middleware serves it, and the build writes it to
+`dist/assets-src/index.json`. An asset a scene names but this checkout lacks (not downloaded, or a glTF naming a file
+that is not there) and a model over 25 MB are left out and named in one warning, and the site draws a proxy or the flat
+colour for them. A clone with nothing downloaded still builds.
+
+**1k maps live, 2k in dev and in renders.** The controller ruled on 2026-12-02; the owner may overrule. The brief
+allowed a resize at build time only with an image tool the repo already had, and it forbade touching the download
+scripts. `sharp` 0.35.6, an exact-pinned dev dependency of `@solstice/web`, makes each map 1024 px on its long side at
+build time: JPEG quality 90 with 4:4:4 chroma (normal and ARM maps are data) and mozjpeg, PNG at level 9. Each copy is
+renamed the way the libraries name their own 1k files (`_2k` becomes `_1k`). The copies are cached in
+`node_modules/.cache/solstice-1k`, keyed on the settings, the path, the size and the mtime, so a second build resizes
+nothing. A map sharp cannot read ships as it is and is named in a warning. If sharp itself fails to load, the build
+fails. Models, and the textures inside a glTF, ship as they are. The dev server still serves the 2k files, which the
+viewport and the path tracer read in dev.
+
+**The size.** On 2026-12-02 the build shipped **41.8 MB**: models 30.9 MB, impostors 3.8 MB, and maps 7.1 MB at 1k from
+65.5 MB at 2k. Shipping the 2k maps as they are would have made 100.2 MB. `ambientcg/PavingStones137` was not
+downloaded on that machine, so it is not in these figures. The 1k maps are a ninth of the 2k files, because the
+libraries' 2k JPEGs are close to quality 100. About 29 MB of the models' share is their own glTF textures, which nothing
+draws: `prepareAsset` keeps geometry only, and a placement draws in the terrain material
+([todo](../todos/placements-draw-in-the-terrain-material.md)).
+
+**Each scene loads its own.** `AssetLoader` (`apps/web/src/engine/AssetLoader.ts`) builds its URLs from
+`import.meta.env.BASE_URL`, so the live site reads `/solstice/assets-src/…`. It loads only what `assetsNamedBy(doc)`
+lists: the placements' models, the scatter assets' impostors and the textured materials. It keeps what it has loaded and
+fetches each asset once. The Viewport asks again when the wanted set changes (a scene switch, or an edit that names a
+new asset). It drops an answer a newer request has overtaken, and it gives the engine a new library and new sizes only
+when something was added. Measured on Greenhollow: in the dev app, 98 asset requests and 272.6 MB before, 46 requests
+and 88.8 MB after; on the `/solstice/` preview, 46 requests and 27.6 MB. `renderer.info.memory.textures` read 17 before
+and after: the GPU only ever got the textures something draws.
+
+**Adding an asset.** Name it in a bundled scene and download it (`npm run assets`, then `bash assets-src/download.sh`);
+the manifest scans the disk, so nothing else registers it. A new document field that names an asset id directly, as a
+placement's `asset` does, must also go into `assetsNamedBy`, or it neither ships nor loads. A field that names a
+material id is already covered, because every textured material in `doc.materials` is loaded and shipped.

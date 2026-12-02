@@ -1,13 +1,11 @@
 ---
-summary: Locked calls about the web app's controls (2026-11-11) — Base UI under components/ui, which wrapper does what, what stays native or on a title, the plan popovers, the Light, Dark and System switch with Solstice's dark first visit, the first-person camera and its Walk mode on G (2026-12-02), and the View menu (Current, No roofs, Blueprint; 2026-11-30). Read before adding a control, touching the theme or changing how the viewport draws.
+summary: Locked calls about the web app's controls (2026-11-11) — Base UI under components/ui, which wrapper does what, what stays native or on a title, the plan popovers, the Light, Dark and System switch with Solstice's dark first visit, the first-person camera and its Walk mode on G (2026-12-02), the View menu (Current, No roofs, Blueprint; 2026-11-30), and where the assets the live site ships and loads per scene are written up (2026-12-02). Read before adding a control, touching the theme or changing how the viewport draws.
 updated: 2026-12-02
 ---
 
 # Web decisions
 
-The counterpart to [decisions.md](decisions.md) for `apps/web`'s chrome. The look (Darkroom) is in decisions.md;
-the engine is in [architecture.md](architecture.md). The rules are the estate's `base-ui` skill, which
-`check-base-ui` enforces in `check:conventions` (strict since brief 06).
+The counterpart to [decisions.md](decisions.md) for `apps/web`'s chrome. The look (Darkroom) is in decisions.md; the engine is in [architecture.md](architecture.md). The rules are the estate's `base-ui` skill, which `check-base-ui` enforces in `check:conventions` (strict since brief 06).
 
 ## Base UI under the app's controls
 
@@ -200,3 +198,7 @@ with proxy models), paid on every regeneration while it is on.
   shader patch that reads only the atlas's alpha.
 - **Switching back** restores the lights and the sky by solving the sun again (`applySolar(lastSolar)`); a solar change
   while in a blueprint, such as playback, reapplies the blueprint's environment after it.
+
+## Assets on the live site
+
+Since 2026-12-02 the web build ships what the bundled scenes use (placed models as they are, impostors, material maps at 1k made by `sharp` at build time, the controller's ruling), 41.8 MB that day against 100.2 MB at 2k, and `AssetLoader` loads, under the app's base, only what the open scene names. The calls, the size and how to add an asset are in [assets.md](assets.md), "Assets on the live site".

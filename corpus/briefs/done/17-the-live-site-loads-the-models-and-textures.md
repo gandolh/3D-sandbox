@@ -102,3 +102,60 @@ All settled. None of them is open.
 
 - Not asked by the owner; found 2026-12-02 while checking the porch and interior asks, which cannot be seen on the live
   site without it. Shipping 1k textures to the live site is the controller's call.
+
+## Outcome (2026-12-02)
+
+Built as planned, with one ruling from the controller. The brief allowed a build-time resize only if the repo already
+had an image tool, and it forbade touching the download scripts. The ruling: `sharp` 0.35.6 is an exact-pinned dev
+dependency of `@solstice/web`, and the web build makes the 1k copies from the 2k downloads. The copies are cached in
+`node_modules/.cache/solstice-1k`, keyed on the settings, the path, the size and the mtime, so a second build resizes
+nothing (first build: 20 maps resized; every later one: 0 resized, 20 from the cache). A map that sharp cannot read ships
+as it is and is named in a warning. If sharp itself cannot load, the build fails, so a checkout without `npm install`
+never quietly ships every map at 2k. `assets/download-list.ts` and the download scripts are untouched.
+
+- **Code.** `assets/index-json.ts`: `assetIndex` (the one index builder, used by the dev middleware and the build) and
+  `assetsNamedBy(doc)`, the placements' models, the scatter assets and the textured materials, which both the build and
+  the loader use. `assets/ship.ts`: `planShipment` (the selection) and `writeShipment` (copy, resize, cache,
+  `index.json`). `apps/web/vite.config.ts`: `shipAssetsSrc`, `apply: "build"`, runs in `writeBundle` over the scenes in
+  the bundle (module ids ending in `.scene.json`). `apps/web/src/engine/AssetLoader.ts`: the `AssetLoader` class.
+  `apps/web/src/ui/Viewport.tsx` asks it again when the wanted set changes.
+- **The 1k maps** are 1024 px on the long side: JPEG quality 90, 4:4:4 chroma (normal and ARM maps are data), mozjpeg;
+  PNG at level 9. They are renamed the way the libraries name their own 1k files (`_2k` becomes `_1k`, `_2K-JPG` becomes
+  `_1K-JPG`).
+- **Shipped size**, printed by the build: **41.8 MB** (43,914,524 bytes, 56 files). Models 30.9 MB, impostors 3.8 MB,
+  maps 7.1 MB at 1k from 65.5 MB at 2k, and a 2.6 kB index. Shipping the 2k maps as they are would have been 100.2 MB, as
+  the brief estimated. The 1k maps are a ninth of the 2k files, not a quarter, because the libraries' 2k JPEGs are close
+  to quality 100. `ambientcg/PavingStones137` (Greenhollow's brick paving) is not downloaded on this machine. The build
+  names it in its warning and leaves it out, so the shots show that paving in its flat colour, and the size rises after
+  `bash assets-src/download.sh`.
+- **The models are three quarters of the shipment, and their textures are never drawn.** About 29 MB of the 30.9 MB is
+  the glTF files' own 2k textures. `prepareAsset` keeps only geometry, and a placement draws in the terrain material, so
+  the armchair in the shot wears the lawn's grass. The brief said models ship as they are, so they do. Filed as
+  [a todo](../../todos/placements-draw-in-the-terrain-material.md), since it decides how tasks 21 and 22 look.
+- **Per scene.** In the dev app on Greenhollow, before (`a01956c`): 98 asset requests and 272.6 MB, every model and map in
+  the index, the 93 MB tree mesh included. After: 46 requests, 88.8 MB. On the `/solstice/` preview: 46 requests,
+  27.6 MB, every one under `/solstice/assets-src/` and none to `/assets-src/` at the root. Each response's type and size
+  were checked against `dist/`, because `vite preview` answers a missing file with `index.html`. Switching to Elmsgate
+  then fetched only `planter_box_01` and `planter_box_03` (10 files). A unit test opens Elmsgate against an index of all
+  three scenes and finds no fetch that only Greenhollow names; it fails when the loader loads the whole index.
+- **`renderer.info.memory.textures` on Greenhollow:** 17 before (dev, `a01956c`) and 17 after (dev, and the `/solstice/`
+  preview); 20 after switching to Elmsgate. The brief's figure of about 65 MB of GPU memory per model does not hold: the
+  GPU only ever received textures that something draws, and the glTF textures were never among them. What changed is
+  the download and the decoded images. The renderer was read through three's `__THREE_DEVTOOLS__` hook from the browser,
+  with no change to the app.
+- **The dev index is unchanged.** The test holds the old builder and compares byte for byte, and the served
+  `index.json` was `cmp`-identical before and after (3,993 bytes).
+- **Shots** in [verify/2026-12-02-assets](../../verify/2026-12-02-assets/), from the `/solstice/` preview with the sun
+  at 12:30. "Approach" shows textured plaster, lawn and roof tiles, the bench, and the tree impostors. "Hearth, no roofs"
+  is the garden three-quarter shot, two Shift+wheel steps nearer, looking down 11°: the real garden table set, an
+  armchair and the coffee table through the garden door. At 390x844 dark the viewport is 0 px wide (status.md, Open), so
+  that shot shows only the chrome; its status line reads "4 model(s) loaded".
+- **Not exercised in the browser:** an edit that names a new asset (unit tests only). The shots and the preview capture
+  were taken on `965ab1b`; `647a711` changes only the build's error paths.
+- **Tests:** `assets/test/index-json.test.ts`, `assets/test/ship.test.ts` (selection, 1k names, the cache, the
+  unreadable-map fallback, a bare clone, and a cross-check that every asset the bundled scenes name either ships or is
+  named), and `apps/web/test/asset-loader.test.ts` (rewritten for the new loader). `npm run check` exits 0 (979 tests).
+- **Where the decision is recorded.** In [assets.md](../../wiki/assets.md), "Assets on the live site", in full, and in a
+  short section of the same name in [decisions-web.md](../../wiki/decisions-web.md). That page was at 198 of the corpus
+  lint's 200 body lines, so the full write-up did not fit; its three-line intro was joined into one line to make room
+  for the short section.
