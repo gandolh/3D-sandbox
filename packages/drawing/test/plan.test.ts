@@ -16,7 +16,7 @@ import {
 import { describe, expect, it } from "vitest";
 import { wallCorners } from "../src/geometry.js";
 import { wallSolids } from "../src/linework.js";
-import { planSvg } from "../src/plan.js";
+import { labelPoint, planSvg } from "../src/plan.js";
 import { WEIGHT } from "../src/style.js";
 
 const scene = (id: string): SceneDocument =>
@@ -55,6 +55,30 @@ describe("the plan is a drawing", () => {
       expect(svg, room.name).toContain(room.name.toUpperCase());
     }
     expect(svg.match(/m²/g) ?? []).toHaveLength(greenhollow.subject.levels[0]!.rooms.length);
+  });
+
+  it("keeps a label at the bounding-box centre when that is inside the room", () => {
+    expect(
+      labelPoint([
+        [0, 0],
+        [4, 0],
+        [4, 2],
+        [0, 2],
+      ]),
+    ).toEqual([2, 1]);
+  });
+
+  it("moves the label of an L-shaped room into the room", () => {
+    const [x, z] = labelPoint([
+      [0, 0],
+      [4, 0],
+      [4, 1],
+      [1, 1],
+      [1, 4],
+      [0, 4],
+    ]);
+    const inLeg = (x >= 0 && x <= 4 && z >= 0 && z <= 1) || (x >= 0 && x <= 1 && z >= 0 && z <= 4);
+    expect(inLeg).toBe(true);
   });
 
   it("fills the cut walls with poché", () => {

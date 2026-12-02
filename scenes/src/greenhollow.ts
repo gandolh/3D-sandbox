@@ -18,13 +18,13 @@ const PORCH_EAVE = 2.7;
 
 const HOUSE = rect(-5.5, -32, 11, 12);
 
-const SPINE_W = -0.6;
-const SPINE_E = 1.2;
-const BED_1_2 = -23.9;
-const WET = -24.3;
-const DAY = -27.4;
-const BED_3_W = 2.0;
-const LARDER = -26.2;
+const NIGHT = -24.4;
+const EAST_PART = 2.06;
+const BATH_W = -2.0;
+const BATH_E = 0.2;
+const BATH_N = -23.0;
+const WALL_FACE = 0.15;
+const PART_FACE = 0.06;
 const PORCH = rect(-9.5, -31, 4, 8);
 const GARAGE = rect(7, -27, 7, 7);
 const GREENHOUSE = rect(-10, -42, 5, 6);
@@ -33,14 +33,14 @@ let houseWalls = wallsFromFootprint(HOUSE, { material: "plaster-lime", thickness
 
 houseWalls = withOpenings(houseWalls, "W-01", [
   windowOpening("w-f1", 0.65, 1.5, 1.45, 0.85),
-  windowOpening("w-f2", 3.15, 1.5, 1.45, 0.85),
+  windowOpening("w-f2", 3.95, 0.9, 0.9, 1.3),
   doorOpening("d-front", 6.1, 1.2, 2.3),
   windowOpening("w-f3", 8.65, 1.2, 1.45, 0.85),
 ]);
 
 houseWalls = withOpenings(houseWalls, "W-02", [
   windowOpening("w-e1", 1.9, 1.6, 1.3, 0.95),
-  windowOpening("w-e2", 5.0, 0.7, 0.6, 1.75),
+  windowOpening("w-e2", 5.0, 1.4, 1.0, 1.1),
   windowOpening("w-e3", 8.6, 1.3, 1.45, 0.85),
 ]);
 
@@ -65,34 +65,26 @@ const partition = (
   openings: WallSpec["openings"] = [],
 ): WallSpec => ({ id, start, end, ...INTERNAL, openings });
 
+const IN_S_FACE = -20 - WALL_FACE;
+const IN_N_FACE = -32 + WALL_FACE;
+const IN_W_FACE = -5.5 + WALL_FACE;
+const IN_E_FACE = 5.5 - WALL_FACE;
+
 const houseInternals: WallSpec[] = [
+  partition("P-band", [IN_W_FACE, NIGHT], [IN_E_FACE, NIGHT], [doorOpening("d-living", 5.95, 1.2, 2.3)]),
   partition(
-    "P-hall-w",
-    [SPINE_W, -20.3],
-    [SPINE_W, DAY],
-    [doorOpening("d-bed1", 1.6, 0.9, 2.1), doorOpening("d-bed2", 5.2, 0.9, 2.1)],
+    "P-east",
+    [EAST_PART, IN_S_FACE],
+    [EAST_PART, IN_N_FACE],
+    [doorOpening("d-bed2", 2.75, 0.9, 2.1), doorOpening("d-kitchen", 6.35, 1.4, 2.3)],
   ),
-  partition(
-    "P-hall-e",
-    [SPINE_E, -20.3],
-    [SPINE_E, DAY],
-    [
-      doorOpening("d-kitchen", 1.3, 0.9, 2.1),
-      doorOpening("d-bath", 4.3, 0.8, 2.1),
-      doorOpening("d-larder", 6.1, 0.7, 2.1),
-    ],
-  ),
-  partition("P-bed-1-2", [-5.2, BED_1_2], [SPINE_W, BED_1_2]),
-  partition("P-wet", [SPINE_E, WET], [5.2, WET]),
-  partition("P-larder", [SPINE_E, LARDER], [5.2, LARDER]),
-  partition("P-day-w", [-5.2, DAY], [SPINE_W, DAY]),
-  partition("P-day-hall", [SPINE_W, DAY], [SPINE_E, DAY], [doorOpening("d-living", 0.3, 1.2, 2.3)]),
-  partition("P-day-e", [SPINE_E, DAY], [5.2, DAY]),
-  partition("P-bed3", [BED_3_W, DAY], [BED_3_W, -31.85], [doorOpening("d-bed3", 0.6, 0.9, 2.1)]),
+  partition("P-bath-w", [BATH_W, IN_S_FACE], [BATH_W, NIGHT], [doorOpening("d-bed1", 3.05, 0.9, 2.1)]),
+  partition("P-bath-e", [BATH_E, IN_S_FACE], [BATH_E, BATH_N], [doorOpening("d-bath", 1.15, 0.8, 2.1)]),
+  partition("P-bath-n", [BATH_W, BATH_N], [BATH_E, BATH_N]),
   {
     id: "P-chimney",
-    start: [-3.6, DAY],
-    end: [-2.2, DAY],
+    start: [-4.4, NIGHT],
+    end: [-3.0, NIGHT],
     material: "plaster-lime",
     thickness: 0.7,
     height: 8.4,
@@ -149,51 +141,72 @@ const boundaryWall: WallSpec = {
   ],
 };
 
-const EXT = 0.15;
-const PART = 0.06;
-
-const IN_W = -5.5 + EXT;
-const IN_E = 5.5 - EXT;
-const IN_S = -20 - EXT;
-const IN_N = -32 + EXT;
-
 const room = (
   id: string,
   name: string,
   use: "living" | "bed" | "kitchen" | "bath" | "hall" | "store" | "utility",
-  west: number,
-  south: number,
-  east: number,
-  north: number,
-) => ({ id, name, use, polygon: rect(west, north, east - west, south - north) as [number, number][] });
+  polygon: [number, number][],
+) => ({ id, name, use, polygon });
+
+const HALL_E = EAST_PART - PART_FACE;
+const HALL_W = BATH_E + PART_FACE;
+const BATH_FACE_W = BATH_W + PART_FACE;
+const BATH_FACE_E = BATH_E - PART_FACE;
+const BATH_FACE_N = BATH_N + PART_FACE;
+const HALL_LEG_N = BATH_N - PART_FACE;
+const NIGHT_S = NIGHT + PART_FACE;
+const NIGHT_N = NIGHT - PART_FACE;
+const BED_1_E = BATH_W - PART_FACE;
+const CHIMNEY_W = -4.4 - 0.05;
+const CHIMNEY_E = -3.0 + 0.05;
 
 const houseRooms = [
-  room("r-hall", "Hall", "hall", SPINE_W + PART, IN_S, SPINE_E - PART, DAY + PART),
-
-  room("r-bed-1", "Bedroom 1", "bed", IN_W, IN_S, SPINE_W - PART, BED_1_2 + PART),
-  room("r-bed-2", "Bedroom 2", "bed", IN_W, BED_1_2 - PART, SPINE_W - PART, DAY + PART),
-
-  room("r-kitchen", "Kitchen", "kitchen", SPINE_E + PART, IN_S, IN_E, WET + PART),
-  room("r-bath", "Bathroom", "bath", SPINE_E + PART, WET - PART, IN_E, LARDER + PART),
-  room("r-larder", "Larder", "store", SPINE_E + PART, LARDER - PART, IN_E, DAY + PART),
-
-  {
-    id: "r-living",
-    name: "Living Room",
-    use: "living" as const,
-    polygon: [
-      [IN_W, DAY - PART],
-      [-3.6 - 0.05, DAY - PART],
-      [-3.6 - 0.05, DAY - 0.35],
-      [-2.2 + 0.05, DAY - 0.35],
-      [-2.2 + 0.05, DAY - PART],
-      [BED_3_W - PART, DAY - PART],
-      [BED_3_W - PART, IN_N],
-      [IN_W, IN_N],
-    ] as [number, number][],
-  },
-
-  room("r-bed-3", "Bedroom 3", "bed", BED_3_W + PART, DAY - PART, IN_E, IN_N),
+  room("r-hall", "Hall", "hall", [
+    [HALL_W, IN_S_FACE],
+    [HALL_E, IN_S_FACE],
+    [HALL_E, NIGHT_S],
+    [BATH_FACE_W, NIGHT_S],
+    [BATH_FACE_W, HALL_LEG_N],
+    [HALL_W, HALL_LEG_N],
+  ]),
+  room("r-bath", "Bathroom", "bath", [
+    [BATH_FACE_W, IN_S_FACE],
+    [BATH_FACE_E, IN_S_FACE],
+    [BATH_FACE_E, BATH_FACE_N],
+    [BATH_FACE_W, BATH_FACE_N],
+  ]),
+  room("r-bed-1", "Bedroom 1", "bed", [
+    [IN_W_FACE, IN_S_FACE],
+    [BED_1_E, IN_S_FACE],
+    [BED_1_E, NIGHT_S],
+    [CHIMNEY_E, NIGHT_S],
+    [CHIMNEY_E, NIGHT + 0.35],
+    [CHIMNEY_W, NIGHT + 0.35],
+    [CHIMNEY_W, NIGHT_S],
+    [IN_W_FACE, NIGHT_S],
+  ]),
+  room("r-bed-2", "Bedroom 2", "bed", [
+    [EAST_PART + PART_FACE, IN_S_FACE],
+    [IN_E_FACE, IN_S_FACE],
+    [IN_E_FACE, NIGHT_S],
+    [EAST_PART + PART_FACE, NIGHT_S],
+  ]),
+  room("r-living", "Living Room", "living", [
+    [IN_W_FACE, NIGHT_N],
+    [CHIMNEY_W, NIGHT_N],
+    [CHIMNEY_W, NIGHT - 0.35],
+    [CHIMNEY_E, NIGHT - 0.35],
+    [CHIMNEY_E, NIGHT_N],
+    [HALL_E, NIGHT_N],
+    [HALL_E, IN_N_FACE],
+    [IN_W_FACE, IN_N_FACE],
+  ]),
+  room("r-kitchen", "Kitchen", "kitchen", [
+    [EAST_PART + PART_FACE, NIGHT_N],
+    [IN_E_FACE, NIGHT_N],
+    [IN_E_FACE, IN_N_FACE],
+    [EAST_PART + PART_FACE, IN_N_FACE],
+  ]),
 ];
 
 const COURT_W = -0.8;

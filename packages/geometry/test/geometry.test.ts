@@ -789,11 +789,11 @@ describe("the house at Greenhollow", () => {
     expect(chimney.height! - ridge).toBeLessThan(1.5);
   });
 
-  it("gives every room its own door off the hall", () => {
+  it("gives every room its own door", () => {
     const doors = ground.walls
       .filter((w) => w.id.startsWith("P-"))
       .flatMap((w) => w.openings.filter((o) => o.kind === "door").map((o) => o.id));
-    expect(doors.sort()).toEqual(["d-bath", "d-bed1", "d-bed2", "d-bed3", "d-kitchen", "d-larder", "d-living"]);
+    expect(doors.sort()).toEqual(["d-bath", "d-bed1", "d-bed2", "d-kitchen", "d-living"]);
   });
 
   it("keeps partitions thinner than the envelope", () => {

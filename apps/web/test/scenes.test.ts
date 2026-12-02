@@ -45,8 +45,8 @@ describe("Greenhollow's programme", () => {
     );
   };
 
-  it("has three bedrooms", () => {
-    expect(rooms.filter((r) => r.use === "bed")).toHaveLength(3);
+  it("has two bedrooms", () => {
+    expect(rooms.filter((r) => r.use === "bed")).toHaveLength(2);
   });
 
   it("has a kitchen, a bathroom and a hall", () => {

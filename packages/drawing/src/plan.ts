@@ -23,6 +23,57 @@ const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;"
 
 const n = (v: number): string => (Math.round(v * 100) / 100).toString();
 
+type Point = readonly [number, number];
+
+const insidePolygon = (x: number, z: number, polygon: readonly Point[]): boolean => {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const [xi, zi] = polygon[i] ?? [0, 0];
+    const [xj, zj] = polygon[j] ?? [0, 0];
+    if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+  }
+  return inside;
+};
+
+const edgeDistance = (x: number, z: number, polygon: readonly Point[]): number => {
+  let best = Infinity;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const [ax, az] = polygon[j] ?? [0, 0];
+    const [bx, bz] = polygon[i] ?? [0, 0];
+    const [dx, dz] = [bx - ax, bz - az];
+    const len2 = dx * dx + dz * dz;
+    const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / len2));
+    best = Math.min(best, Math.hypot(x - (ax + t * dx), z - (az + t * dz)));
+  }
+  return best;
+};
+
+const poleOfInaccessibility = (polygon: readonly Point[]): Point => {
+  const b = bounds(polygon);
+  let best: Point = [(b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2];
+  let bestDistance = -1;
+  const steps = 80;
+  for (let i = 0; i <= steps; i++) {
+    for (let k = 0; k <= steps; k++) {
+      const x = b.minX + ((b.maxX - b.minX) * i) / steps;
+      const z = b.minZ + ((b.maxZ - b.minZ) * k) / steps;
+      if (!insidePolygon(x, z, polygon)) continue;
+      const d = edgeDistance(x, z, polygon);
+      if (d > bestDistance) {
+        bestDistance = d;
+        best = [x, z];
+      }
+    }
+  }
+  return best;
+};
+
+export const labelPoint = (polygon: readonly Point[]): Point => {
+  const b = bounds(polygon);
+  const [cx, cz] = [(b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2];
+  return insidePolygon(cx, cz, polygon) ? [cx, cz] : poleOfInaccessibility(polygon);
+};
+
 export function planSvg(doc: SceneDocument, options: PlanOptions = {}): string {
   const scale = options.scale ?? 100;
   const cut = options.cut ?? CUT_HEIGHT;
@@ -79,8 +130,7 @@ export function planSvg(doc: SceneDocument, options: PlanOptions = {}): string {
   }
 
   for (const room of level.rooms) {
-    const b = bounds(room.polygon);
-    const [cx, cz] = [(b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2];
+    const [cx, cz] = labelPoint(room.polygon);
     const [sx, sy] = p(cx, cz);
     out.push(
       `<text x="${n(sx)}" y="${n(sy - 1)}" text-anchor="middle" font-size="3.2" fill="${INK.label}">${esc(room.name.toUpperCase())}</text>`,
