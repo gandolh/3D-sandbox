@@ -1,6 +1,6 @@
 ---
-summary: Locked calls about how wall geometry is built and cached — the per-wall geometry cache and its whole-value key, and mitred wall ends where walls meet (2026-11-03). Read before changing walls.ts, the cache or the collider.
-updated: 2026-11-03
+summary: Locked calls about how wall geometry is built and cached — the per-wall geometry cache and its whole-value key, mitred wall ends where walls meet (2026-11-03) — and the terrain cut under every slab that reaches the ground (2026-12-02). Read before changing walls.ts, the cache, the collider or the terrain.
+updated: 2026-12-02
 ---
 
 # Decisions: wall geometry
@@ -53,3 +53,37 @@ cheap fix would leave the notch, or an overshoot, on exactly the corners people
 draw by hand. The cost: building a wall needs to know which walls share each of
 its ends, so the per-wall geometry cache's key has to include those neighbours,
 and every scene's geometry, plan snapshots and renders change once.
+
+## The terrain is cut under every slab that reaches the ground
+_2026-12-02_ — the owner saw strips of grass on the floor that changed with the
+camera angle. Every ground-floor slab's top lies at `level.elevation`, and all
+three scenes put the ground level at 0, the terrain's plane, so the two faces
+fought in the depth test. `context/terrain.ts` now builds the terrain as a
+`ShapeGeometry` of the site rectangle with a hole for each slab whose vertical
+span contains y = 0 (1 mm tolerance). It splits the edges of the rectangle and
+the slabs at every crossing and at every vertex that lies on another edge, and
+keeps a piece only when one side of it is ground and the other is not. Then it
+chains the pieces into outlines: one with the ground inside it becomes a shape,
+one with the ground outside it a hole in the shape around it. One pass merges touching or overlapping
+slabs, clips them to the site and keeps the grass in a courtyard closed in by
+slabs. Points snap to a 1 µm grid first, because Elmsgate's `slab-house` and
+`slab-forecourt` meet at -1.4000000000000004 and -1.4. A slab wholly above the
+ground (Elmsgate's `slab-first`) keeps the grass under it; a slab whose outline
+crosses itself is left uncut with one `console.warn`; with nothing to cut the
+terrain is the old `PlaneGeometry`. The cut terrain carries the plane's UVs, and
+textured ground still gets `attach`'s box projection, so the grass scale does not
+change.
+Rejected: lifting the slabs or the level (`level.elevation` is the floor's top
+by definition, so that is a schema bump); `polygonOffset` on the terrain
+material (WebGL only, the path tracer ignores it, and placements and scatter
+share that material); a logarithmic depth buffer or a nearer near plane
+(precision is not what fails: coplanar faces fight at any precision).
+**Why**: in the generator one change fixes the viewport and the path tracer, for
+every scene and for slabs drawn later with the Floor tool, and the document does
+not change.
+- *Consequence*: physics keeps its own terrain box (`packages/physics/src/colliders.ts`);
+  the cut is visual only.
+- *Consequence*: `packages/geometry/test/terrain.test.ts` casts rays down
+  through every ground slab of the three scenes and fails if one meets the
+  terrain at the slab's top; it also checks the terrain's upward area against
+  `polygonNetArea` of the site less the cut slabs.

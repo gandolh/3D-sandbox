@@ -99,3 +99,50 @@ All settled. None of them is open.
 
 - Asked 2026-12-02 (owner): the floor shows strips of grass depending on the camera angle. The cause, the cut terrain
   and the rejected fixes are the controller's calls, made from the code.
+
+## Outcome
+
+Built 2026-12-02. `packages/geometry/src/context/terrain.ts` holds `groundSlabs` (the slabs whose span contains y = 0,
+1 mm tolerance) and `buildTerrain`, which `generateScene` now calls for the mesh named `terrain`. The terrain is a
+`ShapeGeometry` of the site with a hole for each of those slabs. Edges are split where they cross or touch, kept where
+ground lies on one side only, and chained into outlines; one pass merges touching and overlapping slabs (Greenhollow's
+house and porch along x = -5.5), clips them to the site and keeps the grass in a courtyard closed in by slabs. Points
+snap to 1 µm first, because Elmsgate's `slab-house` and `slab-forecourt` meet at -1.4000000000000004 and -1.4. A slab
+whose outline crosses itself stays uncut with one `console.warn`. The call is in
+[decisions-geometry.md](../../wiki/decisions-geometry.md), "The terrain is cut under every slab that reaches the ground".
+
+- **Commits:** 4bd8810 "Cut the terrain under every slab that reaches the ground", then the closeout commit.
+- **Checks run:** `packages/geometry/test/terrain.test.ts` on the code before the fix: 10 of 14 failed. The ray check
+  failed on every scene (Greenhollow 4260 of 4260 probes, Elmsgate 1475 of 1475, Villa Carpathia 925 of 925 hit the
+  terrain at a slab's top), and the area check was off by 273.34, 94.90 and 61.44 m². After the fix: 14 of 14 passed.
+  `npm run scenes` left `scenes/` unchanged; `plan-unchanged.test.ts` 4 passed untouched; `npm run check` exits 0 (all
+  twelve steps, 853 tests) at 4bd8810. The closeout commit changes only `corpus/`, and `npm run lint:corpus` passed after
+  it.
+- **Checks skipped:** no path-traced render. [running-on-a-gpu.md](../../wiki/running-on-a-gpu.md) records that a
+  software GL does not finish one, so the tracer side rests on the geometry: the ray test shows no terrain face under
+  any ground slab.
+- **Owner steps:** `node cli.ts solstice deploy` from the vps-deploy checkout. The API does not use the geometry
+  package, so the web client is all that changes.
+
+The shots are in [verify/2026-12-02-floor](../../verify/2026-12-02-floor/): headless Chromium on SwiftShader, the dev
+server, Greenhollow with the solar clock at 12:30 so the floors are lit. What they show:
+
+- **Pond, Current, camera 1.6 m up:** before, the pond is gone and grass covers it at that grazing angle (a higher camera
+  showed it); after, the water shows.
+- **House floor, No roofs:** before, the rooms' floors carry the grass texture; after, they show the concrete.
+- **Garage, No roofs:** after only, a clean concrete floor.
+- **Porch:** no change in either pair, because `pave-porch` covers `slab-porch` 4 cm up, so the porch floor seen is
+  paving, which never fought.
+- **Greenhouse:** its floor is not visible through the glass in the viewport.
+
+So "no grass strips at any angle" rests on the ray test, which covers all five Greenhollow slabs and every ground slab
+in the other two scenes. The shots are fixed framings on a software renderer. Two shots at 390x844 (dark), one before
+and one after, show the app with its viewport 0 px wide: the layout has no phone width, so no floor shows at that size.
+That is outside this brief (`apps/web` was not to be touched) and is recorded under Open in [status.md](../../wiki/status.md).
+
+The third assertion checks `slab-first` on a copy of Elmsgate with the ground level's slabs taken out. In the scene
+itself `slab-first` lies wholly over `slab-house`, so the grass under it is cut by `slab-house`, correctly, and could
+not show that a raised slab cuts nothing. The brief says the terrain becomes a `ShapeGeometry`; with nothing to cut it
+stays the old `PlaneGeometry`, and if an outline ever failed to close it falls back to the uncut plane with a warning.
+The cut terrain's UVs are set to the plane's (0 to 1 across the site), so an untextured ground reads the same as
+before. Textured ground still gets `attach`'s box projection.

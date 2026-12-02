@@ -1594,3 +1594,17 @@ small hall, linted before filing); the live site loads no models or textures, be
 library has kitchen or bathroom fixtures (20, fixtures drawn from the document; 23, their editor side). Order: 12, 13,
 14, 15 (controls), 16 (plan), 17 (assets live), 18 and 19 (porch), 20, 21, 22 and 23 (interiors). Nothing built. See
 [briefs/todo/](briefs/todo/).
+
+## [2026-12-02] incident | 12 The floor stops flickering against the grass
+
+Symptom: the owner saw strips of grass on the floor that changed with the camera angle. Root cause: every ground-floor
+slab's top lies at `level.elevation`, 0 in all three scenes, which is the terrain's plane, so the floor and the grass
+fought in the depth test (and a ray in the path tracer could pick either face). Fix: 4bd8810 cuts the terrain under
+every slab whose span contains y = 0. `context/terrain.ts` builds a `ShapeGeometry` of the site with the slabs merged,
+clipped to the site and taken out as holes; a slab above the ground keeps the grass under it. The loop:
+`packages/geometry/test/terrain.test.ts` casts rays down through every ground slab of the three scenes and fails if one
+meets the terrain at the slab's top. It failed on all three before the fix (4260, 1475 and 925 probes) and passes after.
+It also checks the terrain's area against `polygonNetArea` of the site less the cut slabs. Shots in
+[verify/2026-12-02-floor](verify/2026-12-02-floor/): the pond and the house floor before and after. The call is in
+[decisions-geometry.md](wiki/decisions-geometry.md). Ships with `node cli.ts solstice deploy`. Brief:
+[12](briefs/done/12-the-floor-stops-flickering-against-the-grass.md).
