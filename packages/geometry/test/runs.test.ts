@@ -206,3 +206,119 @@ describe("buildRun", () => {
     expect(Math.min(...zs)).toBeCloseTo(0, 1);
   });
 });
+
+describe("buildRun, a veranda", () => {
+  const POST = 0.18;
+  const HEIGHT = 2.3;
+  const UNDER = HEIGHT - 0.16;
+  const veranda = (path: Run["path"]) => run({ kind: "veranda", path, width: POST, height: HEIGHT, spacing: 2 });
+  const corner = veranda([
+    [0, 0],
+    [0, 6],
+    [4, 6],
+  ]);
+
+  type Part = ReturnType<typeof buildRun>["structure"][number];
+  const box = (g: Part) => boxOf([g]);
+  const parts = (r: Run) => {
+    const { structure } = buildRun(r);
+    return {
+      all: structure,
+      posts: structure.filter((g) => Math.abs(box(g).minY) < 1e-6),
+      beams: structure.filter((g) => Math.abs(box(g).minY - UNDER) < 1e-6),
+      braces: structure.filter((g) => box(g).minY > 1e-6 && box(g).minY < UNDER - 1e-6),
+    };
+  };
+  const centre = (g: Part) => {
+    g.computeBoundingBox();
+    const c = new THREE.Vector3();
+    g.boundingBox!.getCenter(c);
+    return [Number(c.x.toFixed(6)), Number(c.z.toFixed(6))];
+  };
+  const points = (g: Part) => {
+    const p = g.getAttribute("position");
+    return Array.from({ length: p.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(p, i));
+  };
+
+  it("stands one row of square posts at every bay, one post on the shared corner", () => {
+    const { posts } = parts(corner);
+    expect(posts.map(centre)).toEqual([
+      [0, 0],
+      [0, 2],
+      [0, 4],
+      [0, 6],
+      [2, 6],
+      [4, 6],
+    ]);
+    for (const post of posts) {
+      const b = box(post);
+      expect(b.maxX - b.minX).toBeCloseTo(POST, 6);
+      expect(b.maxY).toBeCloseTo(UNDER, 6);
+    }
+  });
+
+  it("runs a beam along each segment, the post's width wide and 0.16 m deep, up to the declared height", () => {
+    const { beams, all } = parts(corner);
+    expect(beams).toHaveLength(2);
+    const [along, across] = beams.map(box);
+    expect(along!.maxY - along!.minY).toBeCloseTo(0.16, 6);
+    expect(along!.maxX - along!.minX).toBeCloseTo(POST, 6);
+    expect(across!.maxY).toBeCloseTo(HEIGHT, 6);
+    expect(boxOf(all).maxY).toBeCloseTo(HEIGHT, 6);
+    expect(boxOf(all).minY).toBeCloseTo(0, 6);
+  });
+
+  it("braces each post along the run on both sides, and only inward at the path's ends", () => {
+    const { posts, braces } = parts(corner);
+    expect(braces).toHaveLength(10);
+    const touching = posts.map((post) => {
+      const p = box(post);
+      return braces.filter((brace) => {
+        const b = box(brace);
+        return b.maxX >= p.minX - 1e-6 && b.minX <= p.maxX + 1e-6 && Math.abs(centre(brace)[1]! - centre(post)[1]!) < 1;
+      }).length;
+    });
+    expect(touching).toEqual([1, 2, 2, 2, 2, 1]);
+  });
+
+  it("sets each brace at 45 degrees, from 0.55 m below the beam on the post's face to the beam", () => {
+    const { braces } = parts(
+      veranda([
+        [0, 0],
+        [0, 6],
+      ]),
+    );
+    const first = braces.find((b) => box(b).minY > 0 && box(b).maxY <= UNDER + 1e-6 && box(b).maxX < 1)!;
+    const face = POST / 2;
+    const cut = POST / 2 / Math.SQRT2;
+    const onPost = points(first).filter((v) => Math.abs(v.z - face) < 1e-6);
+    const onBeam = points(first).filter((v) => Math.abs(v.y - UNDER) < 1e-6);
+    expect(new Set(onPost.map((v) => v.y.toFixed(4)))).toEqual(
+      new Set([(UNDER - 0.55 - cut).toFixed(4), (UNDER - 0.55 + cut).toFixed(4)]),
+    );
+    expect(new Set(onBeam.map((v) => v.z.toFixed(4)))).toEqual(
+      new Set([(face + 0.55 - cut).toFixed(4), (face + 0.55 + cut).toFixed(4)]),
+    );
+    const b = box(first);
+    expect(b.maxX - b.minX).toBeCloseTo(POST / 2, 6);
+  });
+
+  it("puts nothing past the end posts' outer faces", () => {
+    const straight = parts(
+      veranda([
+        [0, 0],
+        [0, 6],
+      ]),
+    );
+    const zs = straight.all.flatMap((g) => points(g).map((v) => v.z));
+    expect(Math.min(...zs)).toBeCloseTo(-POST / 2, 6);
+    expect(Math.max(...zs)).toBeCloseTo(6 + POST / 2, 6);
+    const braceZs = straight.braces.flatMap((g) => points(g).map((v) => v.z));
+    expect(Math.min(...braceZs)).toBeCloseTo(POST / 2, 6);
+    expect(Math.max(...braceZs)).toBeCloseTo(6 - POST / 2, 6);
+  });
+
+  it("grows no climber, even when one is declared", () => {
+    expect(buildRun({ ...corner, climber: "vine" }).climber).toBeNull();
+  });
+});

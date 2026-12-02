@@ -111,6 +111,54 @@ function beams(run: Run, height: number, rafters: boolean): THREE.BufferGeometry
   return out;
 }
 
+const VERANDA_BEAM = 0.16;
+const BRACE_DROP = 0.55;
+
+function braceAt(segment: Segment, t: number, toward: 1 | -1, post: number, under: number): THREE.BufferGeometry {
+  const section = post / 2;
+  const cut = section / Math.SQRT2;
+  const face = post / 2;
+  const low = under - BRACE_DROP;
+  const at = (along: number, up: number) => new THREE.Vector2(toward * along, up);
+  const shape = new THREE.Shape([
+    at(face, low - cut),
+    at(face + BRACE_DROP + cut, under),
+    at(face + BRACE_DROP - cut, under),
+    at(face, low + cut),
+  ]);
+  const geometry = new THREE.ExtrudeGeometry(shape, { depth: section, bevelEnabled: false });
+  geometry.translate(0, 0, -section / 2);
+  geometry.rotateY(segment.angle);
+  const u = t / segment.length;
+  geometry.translate(
+    segment.from[0] + (segment.to[0] - segment.from[0]) * u,
+    0,
+    segment.from[1] + (segment.to[1] - segment.from[1]) * u,
+  );
+  return geometry;
+}
+
+function verandaParts(run: Run): THREE.BufferGeometry[] {
+  const post = run.width;
+  const under = run.height - VERANDA_BEAM;
+  const out: THREE.BufferGeometry[] = [];
+  segments(run.path).forEach((segment, k) => {
+    const bays = Math.max(1, Math.round(segment.length / run.spacing));
+    const step = segment.length / bays;
+    for (let i = 0; i <= bays; i++) {
+      if (i > 0 || k === 0) out.push(boxAt(segment, i * step, [post, under, post], 0));
+      if (i < bays) out.push(braceAt(segment, i * step, 1, post, under));
+      if (i > 0) out.push(braceAt(segment, i * step, -1, post, under));
+    }
+    const beam = new THREE.BoxGeometry(segment.length + post, VERANDA_BEAM, post);
+    beam.translate(0, under + VERANDA_BEAM / 2, 0);
+    beam.rotateY(segment.angle);
+    beam.translate((segment.from[0] + segment.to[0]) / 2, 0, (segment.from[1] + segment.to[1]) / 2);
+    out.push(beam);
+  });
+  return out;
+}
+
 const LEAF = 0.34;
 const LEAF_DENSITY = 34;
 
@@ -174,6 +222,9 @@ export interface RunGeometry {
 export function buildRun(run: Run): RunGeometry {
   if (run.kind === "hedge") {
     return { structure: hedgeParts(run).map(ensureStandardAttributes), climber: null };
+  }
+  if (run.kind === "veranda") {
+    return { structure: verandaParts(run).map(ensureStandardAttributes), climber: null };
   }
 
   const height = run.height;
