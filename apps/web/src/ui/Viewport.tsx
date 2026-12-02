@@ -5,7 +5,6 @@ import { loadAssets } from "../engine/AssetLoader.js";
 import type { RenderProgress } from "../engine/PathTracer.js";
 import { Player } from "../engine/Player.js";
 import type { RenderRequestEvent } from "../engine/queue.js";
-import { FLY_CODES, startsFly } from "../engine/cameraKeys.js";
 import { type RenderRequest, SandboxEngine } from "../engine/SandboxEngine.js";
 import { findEntity, translateEntity } from "../lib/entities.js";
 import { collidersFor, disposePhysics, sizesFromMap } from "../lib/physics.js";
@@ -21,13 +20,14 @@ import {
   setStatus,
   useStore,
 } from "../state/store.js";
+import { bindCameraKeys, blurFocusedControl, type CameraKeys } from "./cameraKeyRules.js";
 import { RenderOverlay } from "./RenderOverlay.jsx";
-import { editsText } from "./useUndoKeys.js";
 
 export function Viewport() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<SandboxEngine | null>(null);
   const playerRef = useRef<Player | null>(null);
+  const keysRef = useRef<CameraKeys | null>(null);
   const [stats, setStats] = useState({ triangles: 0, instances: 0 });
   const [render, setRender] = useState<RenderProgress | null>(null);
 
@@ -162,19 +162,9 @@ export function Viewport() {
     const onFrame = (event: Event): void => {
       engine.frameShot((event as CustomEvent<Shot>).detail);
     };
-    const onKeyDown = (event: KeyboardEvent): void => {
-      const context = { editsText: editsText(event.target), takesSpace: false, planOpen: getState().showPlan };
-      if (!startsFly(event, context)) return;
-      engine.setFlyKey(event.code, true);
-    };
-    const onKeyUp = (event: KeyboardEvent): void => {
-      if (FLY_CODES.has(event.code)) engine.setFlyKey(event.code, false);
-    };
-    const onStopFlying = (): void => engine.clearFlyKeys();
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("keyup", onKeyUp);
-    window.addEventListener("blur", onStopFlying);
-    document.addEventListener("visibilitychange", onStopFlying);
+    const keys = bindCameraKeys(engine, () => getState().showPlan);
+    keysRef.current = keys;
+    canvas.addEventListener("pointerdown", blurFocusedControl);
     window.addEventListener("solstice:render", onRenderRequest);
     window.addEventListener("solstice:frame", onFrame);
 
@@ -242,10 +232,9 @@ export function Viewport() {
       player.dispose();
       playerRef.current = null;
       window.removeEventListener("solstice:transport", onTransport);
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("keyup", onKeyUp);
-      window.removeEventListener("blur", onStopFlying);
-      document.removeEventListener("visibilitychange", onStopFlying);
+      keys.unbind();
+      keysRef.current = null;
+      canvas.removeEventListener("pointerdown", blurFocusedControl);
       window.removeEventListener("solstice:render", onRenderRequest);
       window.removeEventListener("solstice:frame", onFrame);
       engine.dispose();
@@ -262,7 +251,7 @@ export function Viewport() {
   }, [doc?.animation]);
 
   useEffect(() => {
-    if (showPlan) engineRef.current?.clearFlyKeys();
+    if (showPlan) keysRef.current?.release();
   }, [showPlan]);
 
   useEffect(() => {
@@ -280,7 +269,7 @@ export function Viewport() {
 
   return (
     <div className="relative min-w-0 flex-1 bg-viewport">
-      <canvas ref={canvasRef} className="block size-full" />
+      <canvas ref={canvasRef} className="block size-full touch-none" />
 
       <Hud className="top-2.5 left-2.5">
         <span className="size-1.5 rounded-full bg-accent" />
