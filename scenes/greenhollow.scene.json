@@ -38,12 +38,29 @@
       "roughness": 0.66,
       "textureScale": 1.6
     },
-    "roof-zinc": {
-      "label": "Standing-seam Zinc",
-      "source": "procedural",
-      "baseColor": "#6E7378",
-      "roughness": 0.42,
-      "metalness": 0.8
+    "wood-oak-dark": {
+      "label": "Dark Oak",
+      "source": "ambientcg",
+      "slug": "Wood049",
+      "baseColor": "#4E3524",
+      "roughness": 0.72,
+      "textureScale": 1
+    },
+    "porch-boards": {
+      "label": "Plank Boarding",
+      "source": "polyhaven",
+      "slug": "brown_planks_09",
+      "baseColor": "#8A6A4A",
+      "roughness": 0.86,
+      "textureScale": 1
+    },
+    "porch-deck": {
+      "label": "Plank Deck",
+      "source": "polyhaven",
+      "slug": "brown_planks_09",
+      "baseColor": "#8A6A4A",
+      "roughness": 0.82,
+      "textureScale": 1
     },
     "slab-concrete": {
       "label": "Board-formed Concrete",
@@ -636,6 +653,69 @@
                 "material": "steel-dark"
               }
             ]
+          },
+          {
+            "id": "porch-w",
+            "start": [
+              -9.5,
+              -23
+            ],
+            "end": [
+              -9.5,
+              -31
+            ],
+            "height": 0.9,
+            "thickness": 0.08,
+            "material": "porch-boards",
+            "openings": []
+          },
+          {
+            "id": "porch-n",
+            "start": [
+              -9.5,
+              -31
+            ],
+            "end": [
+              -5.65,
+              -31
+            ],
+            "height": 0.9,
+            "thickness": 0.08,
+            "material": "porch-boards",
+            "openings": [
+              {
+                "id": "gap-garden",
+                "kind": "door",
+                "offset": 1.2,
+                "width": 1.1,
+                "height": 0.9,
+                "sill": 0
+              }
+            ]
+          },
+          {
+            "id": "porch-s",
+            "start": [
+              -9.5,
+              -23
+            ],
+            "end": [
+              -5.65,
+              -23
+            ],
+            "height": 0.9,
+            "thickness": 0.08,
+            "material": "porch-boards",
+            "openings": [
+              {
+                "id": "gap-lawn",
+                "kind": "door",
+                "offset": 1.4,
+                "width": 1.1,
+                "height": 0.9,
+                "sill": 0
+              }
+            ]
           }
         ],
         "slabs": [
@@ -683,7 +763,7 @@
               ]
             ],
             "thickness": 0.2,
-            "material": "slab-concrete"
+            "material": "porch-deck"
           },
           {
             "id": "slab-garage",
@@ -979,18 +1059,18 @@
       },
       {
         "id": "roof-porch",
-        "kind": "flat",
+        "kind": "shed",
         "footprint": [
           [
             -9.9,
-            -22.599999999999998
+            -22.6
           ],
           [
-            -5.300000000000001,
-            -22.599999999999998
+            -5.65,
+            -22.6
           ],
           [
-            -5.300000000000001,
+            -5.65,
             -31.4
           ],
           [
@@ -998,10 +1078,11 @@
             -31.4
           ]
         ],
-        "baseElevation": 2.7,
-        "pitch": 0,
-        "overhang": 0.3,
-        "material": "roof-zinc"
+        "baseElevation": 2.1,
+        "pitch": 9,
+        "overhang": 0,
+        "fall": 270,
+        "material": "roof-clay-tile"
       },
       {
         "id": "roof-garage",
@@ -1104,6 +1185,17 @@
         "scale": 1
       },
       {
+        "id": "bench-porch",
+        "asset": "polyhaven/painted_wooden_bench",
+        "position": [
+          -5.95,
+          0,
+          -24.1
+        ],
+        "rotationY": -90,
+        "scale": 1
+      },
+      {
         "id": "table-garden",
         "asset": "polyhaven/outdoor_table_chair_set_01",
         "position": [
@@ -1137,7 +1229,7 @@
       },
       {
         "id": "porch-posts",
-        "kind": "colonnade",
+        "kind": "veranda",
         "path": [
           [
             -9.5,
@@ -1146,16 +1238,12 @@
           [
             -9.5,
             -31
-          ],
-          [
-            -5.5,
-            -31
           ]
         ],
-        "width": 0.3,
-        "height": 2.7,
-        "spacing": 2.6,
-        "material": "steel-dark"
+        "width": 0.16,
+        "height": 2.165,
+        "spacing": 2,
+        "material": "wood-oak-dark"
       },
       {
         "id": "hedge-west",
@@ -1290,38 +1378,15 @@
         "thickness": 0.04
       },
       {
-        "id": "pave-porch",
-        "polygon": [
-          [
-            -10.2,
-            -22.6
-          ],
-          [
-            -5.5,
-            -22.6
-          ],
-          [
-            -5.5,
-            -31.4
-          ],
-          [
-            -10.2,
-            -31.4
-          ]
-        ],
-        "material": "brick-paving",
-        "thickness": 0.04
-      },
-      {
         "id": "pave-garden-path",
         "polygon": [
           [
             -8.3,
-            -31.4
+            -31
           ],
           [
             -7.2,
-            -31.4
+            -31
           ],
           [
             -7.2,
@@ -1496,30 +1561,12 @@
           ],
           [
             [
-              -10.2,
-              -22.6
-            ],
-            [
-              -5.5,
-              -22.6
-            ],
-            [
-              -5.5,
-              -31.4
-            ],
-            [
-              -10.2,
-              -31.4
-            ]
-          ],
-          [
-            [
               -8.3,
-              -31.4
+              -31
             ],
             [
               -7.2,
-              -31.4
+              -31
             ],
             [
               -7.2,
@@ -1681,30 +1728,12 @@
           ],
           [
             [
-              -10.2,
-              -22.6
-            ],
-            [
-              -5.5,
-              -22.6
-            ],
-            [
-              -5.5,
-              -31.4
-            ],
-            [
-              -10.2,
-              -31.4
-            ]
-          ],
-          [
-            [
               -8.3,
-              -31.4
+              -31
             ],
             [
               -7.2,
-              -31.4
+              -31
             ],
             [
               -7.2,
@@ -1866,30 +1895,12 @@
           ],
           [
             [
-              -10.2,
-              -22.6
-            ],
-            [
-              -5.5,
-              -22.6
-            ],
-            [
-              -5.5,
-              -31.4
-            ],
-            [
-              -10.2,
-              -31.4
-            ]
-          ],
-          [
-            [
               -8.3,
-              -31.4
+              -31
             ],
             [
               -7.2,
-              -31.4
+              -31
             ],
             [
               -7.2,
@@ -2067,30 +2078,12 @@
           ],
           [
             [
-              -10.2,
-              -22.6
-            ],
-            [
-              -5.5,
-              -22.6
-            ],
-            [
-              -5.5,
-              -31.4
-            ],
-            [
-              -10.2,
-              -31.4
-            ]
-          ],
-          [
-            [
               -8.3,
-              -31.4
+              -31
             ],
             [
               -7.2,
-              -31.4
+              -31
             ],
             [
               -7.2,

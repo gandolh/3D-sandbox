@@ -14,7 +14,6 @@ const PLOT_DEPTH = 62;
 const HOUSE_EAVE = 3.0;
 const GARAGE_EAVE = 2.8;
 const GREENHOUSE_EAVE = 2.6;
-const PORCH_EAVE = 2.7;
 
 const HOUSE = rect(-5.5, -32, 11, 12);
 
@@ -26,6 +25,13 @@ const BATH_N = -23.0;
 const WALL_FACE = 0.15;
 const PART_FACE = 0.06;
 const PORCH = rect(-9.5, -31, 4, 8);
+const PORCH_W = -9.5;
+const PORCH_N = -31.0;
+const PORCH_S = -23.0;
+const HOUSE_OUT_W = -5.5 - WALL_FACE;
+const PARAPET_HEIGHT = 0.9;
+const PORCH_ROOF_LOW = 2.1;
+const PORCH_BEAM_TOP = 2.165;
 const GARAGE = rect(7, -27, 7, 7);
 const GREENHOUSE = rect(-10, -42, 5, 6);
 
@@ -92,6 +98,26 @@ const houseInternals: WallSpec[] = [
   },
 ];
 houseWalls = [...houseWalls, ...houseInternals];
+
+const PARAPET = { material: "porch-boards", thickness: 0.08, height: PARAPET_HEIGHT } as const;
+const porchGap = (id: string, offset: number) => doorOpening(id, offset, 1.1, PARAPET_HEIGHT);
+const porchWalls: WallSpec[] = [
+  { id: "porch-w", start: [PORCH_W, PORCH_S], end: [PORCH_W, PORCH_N], ...PARAPET, openings: [] },
+  {
+    id: "porch-n",
+    start: [PORCH_W, PORCH_N],
+    end: [HOUSE_OUT_W, PORCH_N],
+    ...PARAPET,
+    openings: [porchGap("gap-garden", 1.2)],
+  },
+  {
+    id: "porch-s",
+    start: [PORCH_W, PORCH_S],
+    end: [HOUSE_OUT_W, PORCH_S],
+    ...PARAPET,
+    openings: [porchGap("gap-lawn", 1.4)],
+  },
+];
 
 let garageWalls = wallsFromFootprint(GARAGE, {
   prefix: "G",
@@ -229,10 +255,9 @@ const paving: { id: string; polygon: [number, number][]; material: string }[] = 
 
   { id: "pave-link", polygon: between(COURT_E, -16.4, 7.4, -17.5), material: "brick-paving" },
 
-  { id: "pave-porch", polygon: between(-10.2, -22.6, -5.5, -31.4), material: "brick-paving" },
   {
     id: "pave-garden-path",
-    polygon: between(-8.3, -31.4, -7.2, -36.0),
+    polygon: between(-8.3, PORCH_N, -7.2, -36.0),
     material: "brick-paving",
   },
   { id: "pave-glass-apron", polygon: between(-8.6, -35.2, -6.5, -36.2), material: "brick-paving" },
@@ -276,12 +301,29 @@ const greenhollow: SceneDocumentInput = {
       textureScale: 1.6,
       roughness: 0.66,
     },
-    "roof-zinc": {
-      label: "Standing-seam Zinc",
-      source: "procedural",
-      baseColor: "#6E7378",
-      roughness: 0.42,
-      metalness: 0.8,
+    "wood-oak-dark": {
+      label: "Dark Oak",
+      source: "ambientcg",
+      slug: "Wood049",
+      baseColor: "#4E3524",
+      textureScale: 1.0,
+      roughness: 0.72,
+    },
+    "porch-boards": {
+      label: "Plank Boarding",
+      source: "polyhaven",
+      slug: "brown_planks_09",
+      baseColor: "#8A6A4A",
+      textureScale: 1.0,
+      roughness: 0.86,
+    },
+    "porch-deck": {
+      label: "Plank Deck",
+      source: "polyhaven",
+      slug: "brown_planks_09",
+      baseColor: "#8A6A4A",
+      textureScale: 1.0,
+      roughness: 0.82,
     },
     "slab-concrete": {
       label: "Board-formed Concrete",
@@ -397,11 +439,11 @@ const greenhollow: SceneDocumentInput = {
         name: "Ground",
         elevation: 0,
         height: HOUSE_EAVE,
-        walls: [...houseWalls, ...garageWalls, ...greenhouseWalls, boundaryWall],
+        walls: [...houseWalls, ...garageWalls, ...greenhouseWalls, boundaryWall, ...porchWalls],
         rooms: houseRooms,
         slabs: [
           { id: "slab-house", polygon: HOUSE, thickness: 0.3, material: "slab-concrete" },
-          { id: "slab-porch", polygon: PORCH, thickness: 0.2, material: "slab-concrete" },
+          { id: "slab-porch", polygon: PORCH, thickness: 0.2, material: "porch-deck" },
           { id: "slab-garage", polygon: GARAGE, thickness: 0.25, material: "slab-concrete" },
           { id: "slab-greenhouse", polygon: GREENHOUSE, thickness: 0.15, material: "slab-concrete" },
           {
@@ -435,12 +477,13 @@ const greenhollow: SceneDocumentInput = {
       },
       {
         id: "roof-porch",
-        kind: "flat",
-        footprint: rect(-9.9, -31.4, 4.6, 8.8),
-        baseElevation: PORCH_EAVE,
-        pitch: 0,
-        overhang: 0.3,
-        material: "roof-zinc",
+        kind: "shed",
+        footprint: between(-9.9, -31.4, HOUSE_OUT_W, -22.6),
+        baseElevation: PORCH_ROOF_LOW,
+        pitch: 9,
+        fall: 270,
+        overhang: 0,
+        material: "roof-clay-tile",
       },
       {
         id: "roof-garage",
@@ -480,16 +523,15 @@ const greenhollow: SceneDocumentInput = {
       },
       {
         id: "porch-posts",
-        kind: "colonnade",
+        kind: "veranda",
         path: [
-          [-9.5, -23],
-          [-9.5, -31],
-          [-5.5, -31],
+          [PORCH_W, PORCH_S],
+          [PORCH_W, PORCH_N],
         ],
-        width: 0.3,
-        height: PORCH_EAVE,
-        spacing: 2.6,
-        material: "steel-dark",
+        width: 0.16,
+        height: PORCH_BEAM_TOP,
+        spacing: 2.0,
+        material: "wood-oak-dark",
       },
       {
         id: "hedge-west",
@@ -520,6 +562,7 @@ const greenhollow: SceneDocumentInput = {
       { id: "chair-hearth-e", asset: "polyhaven/ArmChair_01", position: [-1.45, 0, -29.5], rotationY: -28 },
       { id: "table-hearth", asset: "polyhaven/CoffeeTable_01", position: [-2.9, 0, -29.1], rotationY: 180 },
       { id: "bench-vine", asset: "polyhaven/painted_wooden_bench", position: [0, 0.5, -12.0], rotationY: 90 },
+      { id: "bench-porch", asset: "polyhaven/painted_wooden_bench", position: [-5.95, 0, -24.1], rotationY: -90 },
       {
         id: "table-garden",
         asset: "polyhaven/outdoor_table_chair_set_01",

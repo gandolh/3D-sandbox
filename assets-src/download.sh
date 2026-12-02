@@ -56,6 +56,12 @@ fetch_one 'https://ambientcg.com/get?file=PavingStones137_2K-JPG.zip' 'ambientcg
 unzip -oq 'ambientcg/PavingStones137/PavingStones137_2K-JPG.zip' -d 'ambientcg/PavingStones137' && rm 'ambientcg/PavingStones137/PavingStones137_2K-JPG.zip'
 find 'ambientcg/PavingStones137' -type f \( -name '*.blend' -o -name '*.usdc' -o -name '*.mtlx' -o -name '*.tres' -o -name '*NormalDX*' -o -name 'PavingStones137.png' \) -delete
 
+echo '→ ambientcg/Wood049'
+mkdir -p 'ambientcg/Wood049'
+fetch_one 'https://ambientcg.com/get?file=Wood049_2K-JPG.zip' 'ambientcg/Wood049/Wood049_2K-JPG.zip' 23170632
+unzip -oq 'ambientcg/Wood049/Wood049_2K-JPG.zip' -d 'ambientcg/Wood049' && rm 'ambientcg/Wood049/Wood049_2K-JPG.zip'
+find 'ambientcg/Wood049' -type f \( -name '*.blend' -o -name '*.usdc' -o -name '*.mtlx' -o -name '*.tres' -o -name '*NormalDX*' -o -name 'Wood049.png' \) -delete
+
 echo '→ polyhaven/ArmChair_01'
 mkdir -p 'polyhaven/ArmChair_01'
 fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/ArmChair_01/ArmChair_01_2k.gltf' 'polyhaven/ArmChair_01/ArmChair_01_2k.gltf' 2643
@@ -66,6 +72,13 @@ mkdir -p 'polyhaven/ArmChair_01/textures'
 fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ArmChair_01/Armchair_01_diff_2k.jpg' 'polyhaven/ArmChair_01/textures/Armchair_01_diff_2k.jpg' 723200
 mkdir -p 'polyhaven/ArmChair_01/textures'
 fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ArmChair_01/Armchair_01_arm_2k.jpg' 'polyhaven/ArmChair_01/textures/Armchair_01_arm_2k.jpg' 442886
+
+echo '→ polyhaven/brown_planks_09'
+mkdir -p 'polyhaven/brown_planks_09'
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_planks_09/brown_planks_09_diff_2k.jpg' 'polyhaven/brown_planks_09/brown_planks_09_diff_2k.jpg' 3025962
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_planks_09/brown_planks_09_nor_gl_2k.jpg' 'polyhaven/brown_planks_09/brown_planks_09_nor_gl_2k.jpg' 2928172
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_planks_09/brown_planks_09_arm_2k.jpg' 'polyhaven/brown_planks_09/brown_planks_09_arm_2k.jpg' 1958811
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_planks_09/brown_planks_09_disp_2k.jpg' 'polyhaven/brown_planks_09/brown_planks_09_disp_2k.jpg' 863648
 
 echo '→ polyhaven/clay_plaster'
 mkdir -p 'polyhaven/clay_plaster'
