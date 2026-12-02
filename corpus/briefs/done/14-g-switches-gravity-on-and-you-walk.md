@@ -108,15 +108,17 @@ rebuilds the walker on each edit and ends the lens label with "Fly" or "Walk". T
   grid of terrain and floor points stays within a centimetre. Also `walking.test.ts`, `camera-keys.test.ts`,
   `camera-key-rules.test.tsx` (G, `takesLetters`, typeahead) and `shot-menu-focus.test.tsx`. The web build keeps Rapier
   in the lazy chunk. The dev app on Greenhollow in headless Chromium on SwiftShader, with the camera's position read
-  from the engine: G at the gate ("Loading the physics engine…", then "Walking", eye 1.62 m), the pergola, through the
-  front door (sliding off the jamb past `P-hall-e`), the hall, `d-living`, the living room, `W-04` stopping it, through
-  `d-porch` onto the porch; the solid front wall stopping it at z -19.59; a jump, a crouch (eye 1.0 m, back to 1.62 m),
+  from the engine, on the code of f3b19a9 (94e0c7c only adds a class to the canvas; the final shots were taken with
+  it): G at the gate ("Loading the physics engine…", then "Walking", eye 1.62 m), the pergola, through the front door
+  (sliding off the jamb past `P-hall-e`), the hall, `d-living`, the living room across to `W-04`, through `d-porch` onto
+  the porch; the solid front wall holding it at z -19.59 through 6 s of W; a jump, a crouch (eye 1.0 m, back to 1.62 m),
   an edit (Context) while walking, G again and Space flying up; G inside mass `n-02` and past the terrain's edge staying
   in Fly with their messages; G during a running render doing nothing; picking a shot putting focus on the view.
 - **Checks skipped:** the 390x844 dark shots: the app has no phone width, and at 390 the canvas is not visible (already
   under Open in [status.md](../../wiki/status.md)); the dark HUD was shot at 1280x800 instead. A real Android phone.
-  G with the plan open and during the engine's load are covered by unit tests only. Walking through hedges and posts
-  was not tried (runs have no colliders, accepted in the brief).
+  G with the plan open is covered by unit tests only. A second G while the engine loads, a plan or render opening
+  during that load ("Stayed in Fly") and only the latest rebuild landing are read from the code, not run. Walking
+  through hedges and posts was not tried (runs have no colliders, accepted in the brief).
 - **Owner steps:** `node cli.ts solstice deploy` from the vps-deploy checkout (web client only).
 
 The shots are in [verify/2026-12-02-walk](../../verify/2026-12-02-walk/): Greenhollow with the solar clock at 12:30,
