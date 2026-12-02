@@ -1,7 +1,7 @@
 import { minutesToClock } from "@solstice/animation";
 import type { Shot } from "@solstice/schema";
 import { useEffect, useRef, useState } from "react";
-import { loadAssets } from "../engine/AssetLoader.js";
+import { AssetLoader, assetsNamedBy } from "../engine/AssetLoader.js";
 import type { RenderProgress } from "../engine/PathTracer.js";
 import { Player } from "../engine/Player.js";
 import type { RenderRequestEvent } from "../engine/queue.js";
@@ -36,6 +36,8 @@ export function Viewport() {
   const engineRef = useRef<SandboxEngine | null>(null);
   const playerRef = useRef<Player | null>(null);
   const keysRef = useRef<CameraKeys | null>(null);
+  const loaderRef = useRef<AssetLoader | null>(null);
+  const assetRequest = useRef({ key: "", latest: 0, applied: 0 });
   const [stats, setStats] = useState({ triangles: 0, instances: 0 });
   const [render, setRender] = useState<RenderProgress | null>(null);
   const [cameraMode, setCameraMode] = useState<CameraMode>("fly");
@@ -256,15 +258,12 @@ export function Viewport() {
     window.addEventListener("solstice:transport", onTransport);
 
     const assetLoad = new AbortController();
-    void loadAssets(assetLoad.signal).then((loaded) => {
-      if (assetLoad.signal.aborted) return;
-      engine.setAssets(loaded, { includeContext: getState().showContext });
-      setAssetSizes(loaded.sizes);
-      if (loaded.sizes.size > 0) setStatus(`${loaded.sizes.size} model(s) loaded`);
-    });
+    loaderRef.current = new AssetLoader({ signal: assetLoad.signal });
 
     return () => {
       assetLoad.abort();
+      loaderRef.current = null;
+      assetRequest.current = { key: "", latest: 0, applied: 0 };
       disposePhysics();
       setRendering(false);
       player.dispose();
@@ -283,6 +282,26 @@ export function Viewport() {
   useEffect(() => {
     if (doc !== null) engineRef.current?.setDocument(doc, { includeContext: showContext });
   }, [doc, showContext]);
+
+  useEffect(() => {
+    const loader = loaderRef.current;
+    if (doc === null || loader === null) return;
+    const needs = assetsNamedBy(doc);
+    const key = JSON.stringify(needs);
+    const request = assetRequest.current;
+    if (key === request.key) return;
+    request.key = key;
+    const id = ++request.latest;
+    void loader.load(needs).then((loaded) => {
+      const engine = engineRef.current;
+      if (assetRequest.current !== request || id !== request.latest || engine === null) return;
+      if (loaded.count === request.applied) return;
+      request.applied = loaded.count;
+      engine.setAssets(loaded, { includeContext: getState().showContext });
+      setAssetSizes(loaded.sizes);
+      if (loaded.sizes.size > 0) setStatus(`${loaded.sizes.size} model(s) loaded`);
+    });
+  }, [doc]);
 
   useEffect(() => {
     playerRef.current?.setAnimation(doc?.animation ?? null);
