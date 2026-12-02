@@ -22,6 +22,7 @@ export class FirstPersonControls {
   private look: Look = { yaw: 0, pitch: 0 };
   private readonly pointers = new Map<number, Point>();
   private gesture: Gesture | null = null;
+  private moves: ((delta: Vec3) => void) | null = null;
 
   constructor(camera: THREE.PerspectiveCamera, canvas: HTMLCanvasElement, options: FirstPersonOptions) {
     this.camera = camera;
@@ -39,6 +40,14 @@ export class FirstPersonControls {
     this.look = lookFrom(this.camera.position, target) ?? this.look;
     this.camera.rotation.set(this.look.pitch, this.look.yaw, 0, "YXZ");
     this.camera.position.y = aboveGround(this.camera.position.y);
+  }
+
+  get yaw(): number {
+    return this.look.yaw;
+  }
+
+  routeMoves(to: ((delta: Vec3) => void) | null): void {
+    this.moves = to;
   }
 
   fly(keys: ReadonlySet<string>, deltaSeconds: number): void {
@@ -64,6 +73,10 @@ export class FirstPersonControls {
   }
 
   private moveBy(delta: Vec3): void {
+    if (this.moves !== null) {
+      this.moves(delta);
+      return;
+    }
     const position = this.camera.position;
     position.set(position.x + delta.x, aboveGround(position.y + delta.y), position.z + delta.z);
   }

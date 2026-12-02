@@ -15,6 +15,8 @@ export const FLY_CODES: ReadonlySet<string> = new Set([
 
 export const SPEED = 4;
 export const FAST_FACTOR = 3;
+export const WALK_SPEED = 2;
+export const WALK_FAST_FACTOR = 2;
 export const MAX_DELTA_SECONDS = 0.1;
 export const MIN_EYE_HEIGHT = 0.2;
 
@@ -44,6 +46,26 @@ export function flyDelta(keys: ReadonlySet<string>, yaw: number, deltaSeconds: n
   const z = dir.z * ahead + side.z * right;
   const norm = Math.hypot(x, rise, z);
   return { x: (x / norm) * step, y: (rise / norm) * step, z: (z / norm) * step };
+}
+
+export function walkDelta(keys: ReadonlySet<string>, yaw: number, deltaSeconds: number): { x: number; z: number } {
+  const ahead = (keys.has("KeyW") ? 1 : 0) - (keys.has("KeyS") ? 1 : 0);
+  const right = (keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0);
+  if (ahead === 0 && right === 0) return { x: 0, z: 0 };
+
+  const dir = { x: -Math.sin(yaw), z: -Math.cos(yaw) };
+  const side = { x: -dir.z, z: dir.x };
+  const fast = held(keys, ...SHIFT_CODES) ? WALK_FAST_FACTOR : 1;
+  const step = WALK_SPEED * fast * Math.min(Math.max(deltaSeconds, 0), MAX_DELTA_SECONDS);
+
+  const x = dir.x * ahead + side.x * right;
+  const z = dir.z * ahead + side.z * right;
+  const norm = Math.hypot(x, z);
+  return { x: (x / norm) * step, z: (z / norm) * step };
+}
+
+export function walkIntent(keys: ReadonlySet<string>): { jump: boolean; crouch: boolean } {
+  return { jump: keys.has("Space"), crouch: held(keys, ...DOWN_CODES) };
 }
 
 export function aboveGround(y: number): number {

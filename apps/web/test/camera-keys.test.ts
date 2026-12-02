@@ -8,6 +8,10 @@ import {
   MIN_EYE_HEIGHT,
   SPEED,
   startsFly,
+  WALK_FAST_FACTOR,
+  WALK_SPEED,
+  walkDelta,
+  walkIntent,
 } from "../src/engine/cameraKeys.js";
 
 const NORTH = 0;
@@ -98,6 +102,43 @@ describe("flyDelta", () => {
     expect(at(keys("KeyW"), NORTH, 0.05).z).toBeCloseTo(-STEP / 2);
     expect(at(keys("KeyW"), NORTH, 5).z).toBeCloseTo(-SPEED * MAX_DELTA_SECONDS);
     expect(at(keys("KeyW"), NORTH, -1).z).toBeCloseTo(0);
+  });
+});
+
+describe("walkDelta", () => {
+  const WALK_STEP = WALK_SPEED * 0.1;
+  const walkAt = (set: Set<string>, yaw = NORTH, dt = 0.1) => walkDelta(set, yaw, dt);
+
+  it("walks at 2 m/s, twice that with Shift", () => {
+    expect(WALK_SPEED).toBe(2);
+    expect(WALK_FAST_FACTOR).toBe(2);
+    expect(walkAt(keys("KeyW")).z).toBeCloseTo(-WALK_STEP);
+    expect(walkAt(keys("KeyS")).z).toBeCloseTo(WALK_STEP);
+    expect(walkAt(keys("KeyD")).x).toBeCloseTo(WALK_STEP);
+    expect(walkAt(keys("KeyW", "ShiftRight")).z).toBeCloseTo(-WALK_STEP * 2);
+  });
+
+  it("follows the heading and goes no faster on a diagonal", () => {
+    expect(walkAt(keys("KeyW"), EAST).x).toBeCloseTo(WALK_STEP);
+    const d = walkAt(keys("KeyW", "KeyD"));
+    expect(Math.hypot(d.x, d.z)).toBeCloseTo(WALK_STEP);
+  });
+
+  it("leaves E, Q, Space and Ctrl out, since walking does not fly", () => {
+    expect(walkAt(keys("KeyE", "KeyQ", "Space", "ControlLeft"))).toEqual({ x: 0, z: 0 });
+  });
+
+  it("caps a long frame", () => {
+    expect(walkAt(keys("KeyW"), NORTH, 5).z).toBeCloseTo(-WALK_SPEED * MAX_DELTA_SECONDS);
+  });
+});
+
+describe("walkIntent", () => {
+  it("jumps on Space and crouches on either Ctrl", () => {
+    expect(walkIntent(keys("Space"))).toEqual({ jump: true, crouch: false });
+    expect(walkIntent(keys("ControlLeft"))).toEqual({ jump: false, crouch: true });
+    expect(walkIntent(keys("ControlRight", "KeyW"))).toEqual({ jump: false, crouch: true });
+    expect(walkIntent(keys("KeyE", "KeyQ"))).toEqual({ jump: false, crouch: false });
   });
 });
 

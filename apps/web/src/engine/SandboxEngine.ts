@@ -6,7 +6,7 @@ import {
   generateScene,
   type MaterialSource,
 } from "@solstice/geometry";
-import type { CuboidCollider } from "@solstice/physics";
+import type { CuboidCollider, PhysicsWorld } from "@solstice/physics";
 import type { SceneDocument, Shot } from "@solstice/schema";
 import { resolveSolar, skyGradient } from "@solstice/solar";
 import * as THREE from "three";
@@ -20,6 +20,7 @@ import type { Vec3 } from "./cameraKeys.js";
 import { FirstPersonControls } from "./firstPersonControls.js";
 import { frameShot, shotCamera } from "./shot.js";
 import { BLUEPRINT, DEFAULT_VIEW_MODE, type ViewMode, ViewModeLayer } from "./viewMode.js";
+import { type CameraMode, type WalkRefusal, Walking } from "./walking.js";
 
 export interface AssetLibrary {
   assets: AssetSource;
@@ -36,6 +37,7 @@ export interface EngineEvents {
   onStats: (stats: { triangles: number; instances: number }) => void;
   onRenderProgress: (progress: RenderProgress | null) => void;
   onRenderLoading?: () => void;
+  onCameraMode?: (mode: CameraMode) => void;
 }
 
 const START_TARGET: Vec3 = { x: 0, y: 2, z: 0 };
@@ -69,6 +71,7 @@ export class SandboxEngine {
   private readonly geometryCache = new GeometryCache();
 
   private readonly flyKeys = new Set<string>();
+  private readonly walking = new Walking();
   private lastFrameAt = 0;
 
   private viewMode: ViewMode = DEFAULT_VIEW_MODE;
@@ -142,6 +145,7 @@ export class SandboxEngine {
     this.generated?.dispose();
     this.generated?.root.removeFromParent();
 
+    if (this.lastDocument !== null && this.lastDocument.id !== doc.id) this.walkOff();
     this.lastDocument = doc;
     const library = this.library;
     this.generated = generateScene(doc, {
@@ -434,6 +438,7 @@ export class SandboxEngine {
   }
 
   frameShot(shot: Shot): void {
+    this.walkOff();
     this.controls.lookAt(frameShot(this.camera, shot));
   }
 
@@ -462,8 +467,37 @@ export class SandboxEngine {
     this.flyKeys.clear();
   }
 
-  private fly(deltaSeconds: number): void {
-    if (!this.gizmo.dragging) this.controls.fly(this.flyKeys, deltaSeconds);
+  get cameraMode(): CameraMode {
+    return this.walking.on ? "walk" : "fly";
+  }
+
+  walkOn(world: PhysicsWorld): WalkRefusal | null {
+    const refusal = this.walking.start(world, this.camera.position);
+    if (refusal !== null) return refusal;
+    this.controls.routeMoves((delta) => this.walking.nudge(delta));
+    this.events.onCameraMode?.("walk");
+    return null;
+  }
+
+  walkOff(): void {
+    if (!this.walking.on) return;
+    this.walking.stop();
+    this.controls.routeMoves(null);
+    this.events.onCameraMode?.("fly");
+  }
+
+  rebuildWalk(world: PhysicsWorld): void {
+    this.walking.rebuild(world);
+  }
+
+  private move(deltaSeconds: number): void {
+    if (this.gizmo.dragging) return;
+    if (!this.walking.on) {
+      this.controls.fly(this.flyKeys, deltaSeconds);
+      return;
+    }
+    const eye = this.walking.step(this.flyKeys, this.controls.yaw, deltaSeconds);
+    if (eye !== null) this.camera.position.set(eye.x, eye.y, eye.z);
   }
 
   private observeResize(): void {
@@ -493,7 +527,7 @@ export class SandboxEngine {
       return;
     }
 
-    this.fly(deltaSeconds);
+    this.move(deltaSeconds);
     this.renderer.render(this.scene, this.camera);
   };
 
@@ -502,6 +536,7 @@ export class SandboxEngine {
     cancelAnimationFrame(this.frame);
     this.resizeObserver?.disconnect();
     this.cancelRender();
+    this.walking.stop();
     this.viewLayer.clear();
     this.generated?.dispose();
     this.geometryCache.dispose();
