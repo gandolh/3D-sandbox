@@ -24,7 +24,9 @@ Greenhollow's porch today (`scenes/src/greenhollow.ts`) runs along the house's w
 
 The Romanian reference is the "prispă" of Maramureș and Bucovina houses: a wooden veranda along the house, square oak
 posts with curved brackets under a beam, a parapet of vertical boards at about hip height between the posts, a plank
-floor, and the roof running down and away from the house in wooden shingles ("șindrilă"). The eaves are low.
+floor, and the roof running down and away from the house in wooden shingles ("șindrilă"). The eaves are low. The owner
+picked the Banat reading of it on 2026-12-02: the plain boarded prispă of the houses around Timișoara (where
+Greenhollow's site is), under the same clay tile as the house.
 
 ## Decisions
 
@@ -43,7 +45,7 @@ All settled. None of them is open.
   new `wood-oak-dark` material, with the beam and knee braces the kind draws. Its `height` is wherever the beam meets the
   roof's underside (about 2.16 m with the roof below). The north run along z = -31 goes: a lean-to's sides are rakes,
   and a level beam there would leave a wedge-shaped gap under the sloping roof.
-- **The roof is a `shed`** in a new `roof-shingle` material: footprint x -9.9 to -5.65 and z -31.4 to -22.6, `fall: 270`
+- **The roof is a `shed`** in the house's `roof-clay-tile` material: footprint x -9.9 to -5.65 and z -31.4 to -22.6, `fall: 270`
   (down toward the west), pitch 9°, `baseElevation` 2.10 (task 18's datum: the underside at the low eave). Its underside
   is then 2.16 m over the posts and 2.77 m at the house wall, within 0.5 m of the level's 3.0 m top, as the lint's host
   match needs; its top is 3.02 m at the house wall, under the main roof (3.27 m there), and 2.97 m where it passes the
@@ -56,18 +58,14 @@ All settled. None of them is open.
 - **Materials** (each with a `baseColor` for when maps are missing, which is what a clone without downloads shows):
   - `wood-oak-dark`, posts, beam, braces: ambientCG `Wood049`, base colour about `#4E3524`;
   - `porch-boards` and `porch-deck`: Poly Haven `brown_planks_09` (tagged deck, raw wood), about `#8A6A4A`;
-  - `roof-shingle`: ambientCG `WoodSiding011` (one of the four ambientCG returns for "shingles"), about `#6B5442`.
   These slugs were listed by the Poly Haven and ambientCG APIs on 2026-12-02. `npm run assets` is the check: it exits
   non-zero on a slug that does not resolve. If one fails, take another from the same search and say which.
   `roof-zinc` goes if nothing else uses it.
 - **A bench on the prispă:** one `polyhaven/painted_wooden_bench` (already in the manifest, so nothing new to download)
   against the house wall between `w-p1` and `w-p2`, facing west, the "laviță" a prispă always has.
-- **Controller's call (owner may overrule): plain boards.** The parapet is plain vertical boarding. The alternative is
-  the cut-out fretwork of some Maramureș parapets, as a row of narrow openings in each wall (about 0.06 m by 0.3 m every
-  0.25 m); it costs a CSG cut per slot.
-- **Controller's call (owner may overrule): wooden shingles on the porch roof**, the Maramureș look the owner's "woody
-  style" points to. The alternative is the house's clay tile (`roof-clay-tile`), which is what Banat houses near
-  Timișoara, where Greenhollow's site is, would use.
+- **Plain boards and the house's clay tile, the Banat look** (owner, 2026-12-02). The parapet is plain vertical
+  boarding with no fretwork slots, and the porch roof takes the house's `roof-clay-tile`, so no new roof material is
+  added. The Maramureș shingles and the fretwork were the alternatives the owner turned down.
 
 ## Files you OWN
 
@@ -99,17 +97,18 @@ All settled. None of them is open.
 
 - [ ] The lint reports 0 errors and 0 warnings and `npm run assets` exits 0.
 - [ ] The porch has boarded walls 0.9 m high on three sides with the two gaps, five oak posts with braces under a
-      shingled lean-to, a plank floor and a bench, and nothing of the porch reaches inside the house.
+      clay-tile lean-to, a plank floor and a bench, and nothing of the porch reaches inside the house.
 - [ ] `npm run scenes` run a second time changes nothing; the other scenes' snapshots are unchanged.
 - [ ] `npm run check` exits 0.
 
 ## Owner steps
 
-- Look at the before and after shots, and say whether you want the fretwork slots or the clay tile instead.
+- Look at the before and after shots.
 - `bash assets-src/download.sh`, then `node cli.ts solstice deploy` from the vps-deploy checkout.
 
 ## Owner decisions
 
 - Asked 2026-12-02 (owner): wooden walls about half a person high, woody, inspired by Romanian architecture. The prispă
-  reading, the wall height of 0.9 m, the lean-to, the materials, the bench, plain boards and shingles are the
-  controller's calls.
+  reading, the wall height of 0.9 m, the lean-to, the wood materials and the bench are the controller's calls.
+- Asked 2026-12-02 (owner, through the controller): which regional look. Answer: Banat, the house's clay tile roof
+  with plain vertical boards at about 0.9 m.

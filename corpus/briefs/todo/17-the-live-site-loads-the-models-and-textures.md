@@ -51,10 +51,13 @@ All settled. None of them is open.
   of the index, prints one warning listing what is missing, and the site falls back to proxies for it, as today.
 - **A model over 25 MB is not shipped** (the trees are the case: `tree_small_02` is 110 MB of mesh and the scenes use
   only its 3.9 MB impostor); the build names it in the warning.
-- **The build prints the shipped size.** Expected about 100 MB at 2k for today's three scenes (an estimate from the downloaded folders, displacement maps
-  left out). Controller's call (owner
-  may overrule): the 2k files ship as they are, the same files the renders use; the alternative is a separate 1k
-  download for the web build, which would add a second resolution to the download scripts.
+- **The live site ships 1k textures; the renders keep 2k.** The VPS gets no extra storage and every visitor downloads
+  what ships, so the web build carries a 1k copy of each texture map (2k shipped as is would be about 100 MB for today's
+  three scenes; 1k is about a quarter of that). Make the 1k copies at build time from the 2k downloads if the repo
+  already has an image tool among its dependencies; otherwise add a 1k pass to the download scripts (Poly Haven and
+  ambientCG both serve 1k files). Models ship as they are. The viewport and the path tracer in dev keep reading the
+  2k files. Controller's call (owner may overrule): 1k on the live site, against shipping the 2k files.
+- **The build prints the shipped size**, and the outcome compares it with the 2k estimate above.
 - Record the decision and the size in [decisions-web.md](../../wiki/decisions-web.md), in a short "Assets on the live
   site" section.
 
@@ -98,4 +101,4 @@ All settled. None of them is open.
 ## Owner decisions
 
 - Not asked by the owner; found 2026-12-02 while checking the porch and interior asks, which cannot be seen on the live
-  site without it. Shipping 2k files is the controller's call.
+  site without it. Shipping 1k textures to the live site is the controller's call.
