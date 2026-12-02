@@ -1,8 +1,13 @@
 import * as THREE from "three";
 import type { ImpostorAsset } from "./context/impostor.js";
 
-export interface AssetGeometry {
+export interface AssetPart {
   geometry: THREE.BufferGeometry;
+  material: THREE.Material;
+}
+
+export interface AssetGeometry {
+  parts: AssetPart[];
   triangles: number;
   size: [number, number, number];
 }
@@ -12,54 +17,91 @@ export interface AssetSource {
   impostor?(id: string): ImpostorAsset | undefined;
 }
 
+interface Piece {
+  geometry: THREE.BufferGeometry;
+  start: number;
+  count: number;
+}
+
+function piecesOf(
+  geometry: THREE.BufferGeometry,
+  material: THREE.Material | THREE.Material[],
+): { piece: Piece; material: THREE.Material }[] {
+  if (!Array.isArray(material)) return [{ piece: { geometry, start: 0, count: Infinity }, material }];
+  return geometry.groups.flatMap((group) => {
+    const chosen = material[group.materialIndex ?? 0];
+    return chosen === undefined
+      ? []
+      : [{ piece: { geometry, start: group.start, count: group.count }, material: chosen }];
+  });
+}
+
 export function prepareAsset(object: THREE.Object3D): AssetGeometry {
   object.updateWorldMatrix(true, true);
 
-  const parts: THREE.BufferGeometry[] = [];
+  const byMaterial = new Map<THREE.Material, Piece[]>();
+  const cloned: THREE.BufferGeometry[] = [];
   object.traverse((child) => {
     const mesh = child as THREE.Mesh;
     if (mesh.isMesh !== true || mesh.geometry === undefined) return;
     const clone = mesh.geometry.clone();
     clone.applyMatrix4(mesh.matrixWorld);
-    parts.push(clone);
+    cloned.push(clone);
+    for (const { piece, material } of piecesOf(clone, mesh.material)) {
+      const pieces = byMaterial.get(material);
+      if (pieces === undefined) byMaterial.set(material, [piece]);
+      else pieces.push(piece);
+    }
   });
 
-  if (parts.length === 0) {
-    return { geometry: new THREE.BufferGeometry(), triangles: 0, size: [0, 0, 0] };
+  const parts: AssetPart[] = [];
+  for (const [material, pieces] of byMaterial) {
+    const geometry = mergePieces(pieces);
+    if (geometry.getAttribute("position").count === 0) {
+      geometry.dispose();
+      continue;
+    }
+    material.vertexColors = false;
+    parts.push({ geometry, material });
   }
+  for (const clone of cloned) clone.dispose();
 
-  const geometry = mergeGeometries(parts);
-  for (const part of parts) part.dispose();
+  if (parts.length === 0) return { parts: [], triangles: 0, size: [0, 0, 0] };
 
-  geometry.computeBoundingBox();
-  const box = geometry.boundingBox ?? new THREE.Box3();
+  const box = new THREE.Box3();
+  for (const part of parts) {
+    part.geometry.computeBoundingBox();
+    if (part.geometry.boundingBox !== null) box.union(part.geometry.boundingBox);
+  }
   const size = new THREE.Vector3();
   box.getSize(size);
 
-  geometry.translate(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
+  let triangles = 0;
+  for (const part of parts) {
+    part.geometry.translate(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
+    triangles += part.geometry.getAttribute("position").count / 3;
+  }
 
-  const position = geometry.getAttribute("position");
-  const triangles = position === undefined ? 0 : (geometry.index === null ? position.count : geometry.index.count) / 3;
-
-  return { geometry, triangles, size: [size.x, size.y, size.z] };
+  return { parts, triangles, size: [size.x, size.y, size.z] };
 }
 
-function mergeGeometries(parts: readonly THREE.BufferGeometry[]): THREE.BufferGeometry {
+function mergePieces(pieces: readonly Piece[]): THREE.BufferGeometry {
   const positions: number[] = [];
   const normals: number[] = [];
   const uvs: number[] = [];
 
-  for (const part of parts) {
-    const src = part.index === null ? part : part.toNonIndexed();
+  for (const piece of pieces) {
+    const src = piece.geometry.index === null ? piece.geometry : piece.geometry.toNonIndexed();
     const p = src.getAttribute("position");
     const n = src.getAttribute("normal");
     const t = src.getAttribute("uv");
-    for (let i = 0; i < p.count; i++) {
+    const end = Math.min(p.count, piece.start + piece.count);
+    for (let i = piece.start; i < end; i++) {
       positions.push(p.getX(i), p.getY(i), p.getZ(i));
       normals.push(n?.getX(i) ?? 0, n?.getY(i) ?? 1, n?.getZ(i) ?? 0);
       uvs.push(t?.getX(i) ?? 0, t?.getY(i) ?? 0);
     }
-    if (src !== part) src.dispose();
+    if (src !== piece.geometry) src.dispose();
   }
 
   const out = new THREE.BufferGeometry();

@@ -104,30 +104,38 @@ export function generateScene(doc: SceneDocument, options: GenerateOptions = {})
     },
   };
 
+  const adopt = (
+    group: THREE.Group,
+    tier: TierStats,
+    geometry: THREE.BufferGeometry,
+    material: THREE.Material,
+    name: string,
+  ): THREE.Mesh => {
+    owned.push(geometry);
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = name;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+    tier.meshes++;
+    tier.triangles += triangleCount(geometry);
+    return mesh;
+  };
+
   const attach = (
     group: THREE.Group,
     tier: TierStats,
     geometry: THREE.BufferGeometry,
     materialId: string,
     name: string,
-    options: { project?: boolean; twoSided?: boolean } = {},
+    options: { twoSided?: boolean } = {},
   ): THREE.Mesh => {
     const shared = resolveMaterial(materials, materialId);
     const material =
       options.twoSided !== true ? shared : Object.assign(shared.clone(), { side: THREE.DoubleSide, name: shared.name });
-    let placed = geometry;
-    if (options.project !== false && material.map !== null) {
-      placed = boxProjectUv(geometry, doc.materials[materialId]?.textureScale ?? 2);
-    }
-    owned.push(placed);
-    const mesh = new THREE.Mesh(placed, material);
-    mesh.name = name;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    group.add(mesh);
-    tier.meshes++;
-    tier.triangles += triangleCount(placed);
-    return mesh;
+    const placed =
+      material.map === null ? geometry : boxProjectUv(geometry, doc.materials[materialId]?.textureScale ?? 2);
+    return adopt(group, tier, placed, material, name);
   };
 
   for (const level of doc.subject.levels) {
@@ -150,20 +158,28 @@ export function generateScene(doc: SceneDocument, options: GenerateOptions = {})
   }
 
   for (const placement of doc.subject.placements) {
-    const loaded = options.assets?.get(placement.asset);
-    const geometry = loaded === undefined ? proxyPlacementGeometry() : loaded.geometry.clone();
-
-    geometry.scale(placement.scale, placement.scale, placement.scale);
-    geometry.rotateY(THREE.MathUtils.degToRad(placement.rotationY));
-    geometry.translate(...placement.position);
-    attach(
-      subject,
-      stats.subject,
-      geometry,
-      doc.site.terrain.material,
-      `placement:${placement.id}`,
-      loaded === undefined ? {} : { project: false },
-    );
+    const place = (geometry: THREE.BufferGeometry): THREE.BufferGeometry => {
+      geometry.scale(placement.scale, placement.scale, placement.scale);
+      geometry.rotateY(THREE.MathUtils.degToRad(placement.rotationY));
+      return geometry.translate(...placement.position);
+    };
+    const parts = options.assets?.get(placement.asset)?.parts ?? [];
+    if (parts.length === 0) {
+      attach(
+        subject,
+        stats.subject,
+        place(proxyPlacementGeometry()),
+        doc.site.terrain.material,
+        `placement:${placement.id}`,
+      );
+      continue;
+    }
+    const model = new THREE.Group();
+    model.name = `placement:${placement.id}`;
+    subject.add(model);
+    parts.forEach((part, n) => {
+      adopt(model, stats.subject, place(part.geometry.clone()), part.material, `placement:${placement.id}:${n}`);
+    });
   }
 
   for (const run of doc.subject.runs) {
