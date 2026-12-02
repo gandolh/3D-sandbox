@@ -1,5 +1,5 @@
 ---
-summary: Where scene assets come from, what the CC0 libraries actually cover, how invented slugs are now caught, the vegetation weight that makes photoreal trees unusable without decimation, and what the live site ships and loads per scene, with its maps at 1k (2026-12-02).
+summary: Where scene assets come from, what the CC0 libraries actually cover, how invented slugs are now caught, the vegetation weight that makes photoreal trees unusable without decimation, and what the live site ships and loads per scene, with its maps and the placed models' textures at 1k, and how a placed model keeps its own materials (2026-12-02).
 updated: 2026-12-02
 ---
 
@@ -146,7 +146,7 @@ proxy chair and every material in its flat `baseColor`.
 `writeBundle`) reads the scenes in the bundle (module ids ending in `.scene.json`, so whatever `src/scenes.ts` imports)
 and the manifest. `assets/ship.ts` (`planShipment`, `writeShipment`) then writes `dist/assets-src/`:
 
-- each placement's glTF, with its buffers and the images it names, as it is;
+- each placement's glTF and its buffers as they are, and the JPEG and PNG images it names at 1k under their own names;
 - each scatter asset's impostor, never its model, and nothing for a scatter asset with no baked impostor;
 - the map files the loader reads (colour, normal, ARM or roughness, metalness, AO, never displacement) of every textured
   material a scene defines.
@@ -163,15 +163,24 @@ build time: JPEG quality 90 with 4:4:4 chroma (normal and ARM maps are data) and
 renamed the way the libraries name their own 1k files (`_2k` becomes `_1k`). The copies are cached in
 `node_modules/.cache/solstice-1k`, keyed on the settings, the path, the size and the mtime, so a second build resizes
 nothing. A map sharp cannot read ships as it is and is named in a warning. If sharp itself fails to load, the build
-fails. Models, and the textures inside a glTF, ship as they are. The dev server still serves the 2k files, which the
-viewport and the path tracer read in dev.
+fails. Since 2026-12-02 (task 24) the same resizer and cache make the JPEG and PNG images a shipped `.gltf` names 1k,
+under their own names, so the `.gltf` keeps its URIs; an image in another format ships as it is. The dev server still
+serves the 2k files, which the viewport and the path tracer read in dev.
 
 **The size.** On 2026-12-02 the build shipped **41.8 MB**: models 30.9 MB, impostors 3.8 MB, and maps 7.1 MB at 1k from
 65.5 MB at 2k. Shipping the 2k maps as they are would have made 100.2 MB. `ambientcg/PavingStones137` was not
 downloaded on that machine, so it is not in these figures. The 1k maps are a ninth of the 2k files, because the
-libraries' 2k JPEGs are close to quality 100. About 29 MB of the models' share is their own glTF textures, which nothing
-draws: `prepareAsset` keeps geometry only, and a placement draws in the terrain material
-([todo](../todos/placements-draw-in-the-terrain-material.md)).
+libraries' 2k JPEGs are close to quality 100. About 29 MB of the models' share was their own glTF textures, which
+nothing drew then. With those at 1k (task 24) the build ships **18.1 MB**: models 7.2 MB, the 21 glTF textures 5.6 MB
+from 29.3 MB at 2k.
+
+**A placed model draws in its own materials** (task 24). `prepareAsset` merges a glTF's meshes by material object into
+`parts: { geometry, material }[]`, each material the `MeshStandardMaterial` GLTFLoader made; `size` covers all parts. A
+placement is a group named `placement:<id>` holding one mesh per part, `placement:<id>:<n>`; selection finds the group.
+All placements of a model share its materials, and the loader's cache owns them, so `dispose()` of a scene leaves them,
+and code must not change a placed mesh's material in place. Parts carry position, normal and uv, so `prepareAsset`
+turns `vertexColors` off (Poly Haven's `CoffeeTable_01` has a black `COLOR_0`). The path tracer reads these materials
+as it reads the documents' own. Each model adds its textures to the GPU: three per material, 24 to 39 on Greenhollow.
 
 **Each scene loads its own.** `AssetLoader` (`apps/web/src/engine/AssetLoader.ts`) builds its URLs from
 `import.meta.env.BASE_URL`, so the live site reads `/solstice/assets-src/…`. It loads only what `assetsNamedBy(doc)`
@@ -179,8 +188,8 @@ lists: the placements' models, the scatter assets' impostors and the textured ma
 fetches each asset once. The Viewport asks again when the wanted set changes (a scene switch, or an edit that names a
 new asset). It drops an answer a newer request has overtaken, and it gives the engine a new library and new sizes only
 when something was added. Measured on Greenhollow: in the dev app, 98 asset requests and 272.6 MB before, 46 requests
-and 88.8 MB after; on the `/solstice/` preview, 46 requests and 27.6 MB. `renderer.info.memory.textures` read 17 before
-and after: the GPU only ever got the textures something draws.
+and 88.8 MB after; on the `/solstice/` preview, 46 requests and 27.6 MB (16.3 MB once the glTF textures were 1k).
+`renderer.info.memory.textures` read 17 before and after: the GPU only ever got the textures something draws.
 
 **Adding an asset.** Name it in a bundled scene and download it (`npm run assets`, then `bash assets-src/download.sh`);
 the manifest scans the disk, so nothing else registers it. A new document field that names an asset id directly, as a

@@ -1,9 +1,11 @@
 ---
 title: Placed models draw in the lawn's material, and their own textures ship unused
 created: 2026-12-02
-status: open
+status: promoted
 tags: [web, fix]
 ---
+
+Promoted to [task 24](../briefs/done/24-placed-models-keep-their-own-materials.md), built 2026-12-02.
 
 **What happens.** A placement (an armchair, a coffee table, the garden set) draws its model's shape in the site's
 terrain material: `generateScene` attaches it with `doc.site.terrain.material` (`packages/geometry/src/index.ts`, the

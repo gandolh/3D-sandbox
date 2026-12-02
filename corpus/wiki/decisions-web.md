@@ -201,4 +201,4 @@ with proxy models), paid on every regeneration while it is on.
 
 ## Assets on the live site
 
-Since 2026-12-02 the web build ships what the bundled scenes use (placed models as they are, impostors, material maps at 1k made by `sharp` at build time, the controller's ruling), 41.8 MB that day against 100.2 MB at 2k, and `AssetLoader` loads, under the app's base, only what the open scene names. The calls, the size and how to add an asset are in [assets.md](assets.md), "Assets on the live site".
+Since 2026-12-02 the web build ships what the bundled scenes use (placed models, impostors, material maps and, since task 24, the models' glTF textures at 1k made by `sharp` at build time, the controller's ruling), 41.8 MB that day against 100.2 MB at 2k and 18.1 MB after task 24, and `AssetLoader` loads, under the app's base, only what the open scene names. The calls, the size and how to add an asset are in [assets.md](assets.md), "Assets on the live site".

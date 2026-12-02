@@ -1676,3 +1676,17 @@ draw in the terrain material, and their glTF textures (about 29 MB) ship unused.
 [decisions-web.md](wiki/decisions-web.md), which had no room for more under the corpus lint's 200 lines. Shots in
 [verify/2026-12-02-assets](verify/2026-12-02-assets/). Ships with `node cli.ts solstice deploy` after `npm install` and
 `bash assets-src/download.sh`. Brief: [17](briefs/done/17-the-live-site-loads-the-models-and-textures.md).
+
+## 2026-12-02: Placed models keep their own materials, and their textures ship at 1k
+
+`prepareAsset` returns one part per glTF material (`parts: { geometry, material }[]`), and each placement is a group
+named `placement:<id>` holding one mesh per part, `placement:<id>:<n>`, in the part's own GLTFLoader material. Two
+placements of one model share its materials; a scene's `dispose()` leaves them, and the asset's geometry, to the loader.
+The armchairs, coffee table and garden set no longer wear the lawn. `prepareAsset` turns `vertexColors` off, because the
+parts carry no colours and the coffee table's `COLOR_0` is black. The web build resizes the JPEG and PNG images a
+shipped `.gltf` names to 1k under their own names, with the maps' `sharp` cache: it now ships 18.1 MB, from 41.8 MB
+(the 21 glTF textures went from 29.3 MB to 5.6 MB). `renderer.info.memory.textures` on Greenhollow went from 24 to 39.
+The path tracer takes the materials through its scene generator (a unit test); a render was not seen, since software GL
+never finishes one. Folded into [assets.md](wiki/assets.md), "Assets on the live site". Shots in
+[verify/2026-12-02-model-materials](verify/2026-12-02-model-materials/). Ships with `node cli.ts solstice deploy` from a
+checkout with `assets-src/` downloaded. Brief: [24](briefs/done/24-placed-models-keep-their-own-materials.md).
