@@ -78,12 +78,13 @@ export const Level = z.strictObject({
 
 export const Roof = z.strictObject({
   id: Id,
-  kind: z.enum(["gable", "hip", "flat"]),
+  kind: z.enum(["gable", "hip", "flat", "shed"]),
   footprint: PolygonSchema,
   baseElevation: Meters,
   pitch: Degrees.min(0).max(85).default(30),
   overhang: Meters.min(0).default(0.4),
   ridgeBearing: Degrees.optional(),
+  fall: Degrees.optional(),
   material: MaterialId,
 });
 
@@ -97,7 +98,7 @@ export const Placement = z.strictObject({
 
 export const Run = z.strictObject({
   id: Id,
-  kind: z.enum(["hedge", "fence", "colonnade", "pergola"]),
+  kind: z.enum(["hedge", "fence", "colonnade", "pergola", "veranda"]),
   path: PlanSchema.array().min(2),
   width: PositiveMeters,
   height: PositiveMeters,

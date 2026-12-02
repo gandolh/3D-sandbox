@@ -10,6 +10,7 @@ const RUN_GLYPH: Record<Run["kind"], string> = {
   fence: "⫿",
   colonnade: "⊓",
   pergola: "⌸",
+  veranda: "⊤",
 };
 
 function Node({

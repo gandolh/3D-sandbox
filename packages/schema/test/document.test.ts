@@ -94,6 +94,99 @@ describe("serialization", () => {
   });
 });
 
+describe("the veranda run and the shed roof", () => {
+  const withPorch = (): ReturnType<typeof baseScene> => {
+    const doc = baseScene();
+    doc.subject = {
+      ...doc.subject,
+      roofs: [
+        ...doc.subject!.roofs!,
+        {
+          id: "R-02",
+          kind: "shed",
+          footprint: [
+            [-0.4, 8],
+            [6.4, 8],
+            [6.4, 10.4],
+            [-0.4, 10.4],
+          ],
+          baseElevation: 2.2,
+          pitch: 12,
+          overhang: 0,
+          fall: 180,
+          material: "roof",
+        },
+      ],
+      runs: [
+        {
+          id: "prispa",
+          kind: "veranda",
+          path: [
+            [0, 10],
+            [6, 10],
+          ],
+          width: 0.18,
+          height: 2.2,
+          spacing: 2,
+          material: "wall",
+        },
+      ],
+    };
+    return doc;
+  };
+
+  it("parses a veranda and a shed roof with the bearing it falls toward", () => {
+    const parsed = SceneDocument.parse(withPorch());
+    expect(parsed.subject.runs[0]!.kind).toBe("veranda");
+    expect(parsed.subject.roofs[1]!.kind).toBe("shed");
+    expect(parsed.subject.roofs[1]!.fall).toBe(180);
+  });
+
+  it("round-trips the new kinds through canonical JSON unchanged", () => {
+    const first = SceneDocument.parse(withPorch());
+    expect(SceneDocument.parse(JSON.parse(serializeScene(first)))).toEqual(first);
+  });
+
+  it("adds no fall to a roof that does not declare one", () => {
+    const parsed = SceneDocument.parse(baseScene());
+    expect("fall" in parsed.subject.roofs[0]!).toBe(false);
+    expect(serializeScene(parsed)).not.toMatch(/"fall"/);
+  });
+
+  it("rejects a run or roof kind it does not know", () => {
+    const run = withPorch();
+    (run.subject!.runs![0] as Record<string, unknown>).kind = "prispa";
+    expect(() => SceneDocument.parse(run)).toThrow();
+
+    const roof = withPorch();
+    (roof.subject!.roofs![1] as Record<string, unknown>).kind = "lean-to";
+    expect(() => SceneDocument.parse(roof)).toThrow();
+  });
+
+  it("keeps a context mass to gable, hip and flat", () => {
+    const mass = {
+      id: "nb",
+      footprint: [
+        [0, 0],
+        [4, 0],
+        [4, 4],
+      ] as [number, number][],
+      height: 3,
+      material: "wall",
+    };
+    const doc = baseScene();
+    doc.context = { masses: [{ ...mass, roofKind: "flat" }] };
+    expect(() => SceneDocument.parse(doc)).not.toThrow();
+    doc.context = { masses: [{ ...mass, roofKind: "shed" as never }] };
+    expect(() => SceneDocument.parse(doc)).toThrow();
+  });
+
+  it.each(["villa-carpathia", "elmsgate", "greenhollow"])("still reads %s exactly as it was written", (id) => {
+    const text = readFileSync(new URL(`../../../scenes/${id}.scene.json`, import.meta.url), "utf8");
+    expect(serializeScene(SceneDocument.parse(JSON.parse(text)))).toBe(text);
+  });
+});
+
 describe("geometry helpers", () => {
   it("computes polygon area regardless of winding", () => {
     const cw = [
