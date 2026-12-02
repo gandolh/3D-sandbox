@@ -48,6 +48,10 @@ export function takesLetters(target: EventTarget | null): boolean {
   return role !== null && LETTER_ROLES.has(role);
 }
 
+export function viewForKeys(): HTMLElement | null {
+  return document.querySelector<HTMLElement>("[data-camera-view]");
+}
+
 export function blurFocusedControl(): void {
   const active = document.activeElement;
   if (active instanceof HTMLElement && active !== document.body) active.blur();

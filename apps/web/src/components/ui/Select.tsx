@@ -1,4 +1,5 @@
 import { Select as BaseSelect } from "@base-ui/react/select";
+import { useRef } from "react";
 import { cn } from "../../lib/cn.js";
 import { panel, row } from "./looks.js";
 
@@ -15,6 +16,7 @@ export interface SelectProps<Value extends string> {
   disabled?: boolean;
   title?: string | undefined;
   className?: string;
+  focusAfterPick?: () => HTMLElement | null;
 }
 
 export function Select<Value extends string>({
@@ -25,13 +27,20 @@ export function Select<Value extends string>({
   disabled,
   title,
   className,
+  focusAfterPick,
 }: SelectProps<Value>) {
+  const picked = useRef(false);
+  const finalFocus =
+    focusAfterPick === undefined ? undefined : () => (picked.current ? (focusAfterPick() ?? true) : true);
   return (
     <BaseSelect.Root
       items={items}
       value={value}
       onValueChange={(next) => {
         if (next !== null) onValueChange(next);
+      }}
+      onOpenChange={(open, details) => {
+        picked.current = !open && details.reason === "item-press";
       }}
       disabled={disabled ?? false}
     >
@@ -56,7 +65,7 @@ export function Select<Value extends string>({
           collisionPadding={8}
           className="z-popup outline-none"
         >
-          <BaseSelect.Popup className={cn(panel, "min-w-(--anchor-width)")}>
+          <BaseSelect.Popup finalFocus={finalFocus} className={cn(panel, "min-w-(--anchor-width)")}>
             <BaseSelect.List className="max-h-(--available-height) overflow-y-auto p-1">
               {items.map((item) => (
                 <BaseSelect.Item

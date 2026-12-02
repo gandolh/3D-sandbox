@@ -320,7 +320,13 @@ export function Viewport() {
 
   return (
     <div className="relative min-w-0 flex-1 bg-viewport">
-      <canvas ref={canvasRef} className="block size-full touch-none" />
+      <canvas
+        ref={canvasRef}
+        aria-label="3D view"
+        data-camera-view=""
+        tabIndex={-1}
+        className="block size-full touch-none"
+      />
 
       <Hud className="top-2.5 left-2.5">
         <span className="size-1.5 rounded-full bg-accent" />

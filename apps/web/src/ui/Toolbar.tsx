@@ -17,6 +17,7 @@ import {
   undo,
   useStore,
 } from "../state/store.js";
+import { viewForKeys } from "./cameraKeyRules.js";
 import { useUndoKeys } from "./useUndoKeys.js";
 
 const VIEW_MODE_ITEMS: readonly { value: ViewMode; label: string }[] = [
@@ -177,6 +178,7 @@ export function Toolbar({ onSave }: { onSave: () => void }) {
             }
           }}
           title="Which shot the Render button reproduces"
+          focusAfterPick={viewForKeys}
           className="bg-panel px-2 py-1.5 text-[12px] text-ink"
         />
       )}
