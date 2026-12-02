@@ -21,6 +21,7 @@ The viewport camera is a first-person free flyer: drag to look, WASD, Space up, 
 G switches between flying and walking: the walker stands on what is below the camera, goes through doors, stops at walls, jumps on Space and crouches on Ctrl, and the corner says Fly or Walk; picking a shot hands the keys back to the view (brief 14, 2026-12-02); see [decisions-web.md](decisions-web.md). Ships with the next `node cli.ts solstice deploy`.
 The live site loads the models and textures: the web build ships what the bundled scenes use (41.8 MB, maps at 1k by sharp), and each scene loads only its own (brief 17, 2026-12-02); see [assets.md](assets.md), "Assets on the live site". Ships with the next `node cli.ts solstice deploy` from a checkout with `npm install` run and `assets-src/` downloaded.
 Placed models draw in their own glTF materials, one mesh per part, and the build ships their textures at 1k, 18.1 MB in all (brief 24, 2026-12-02); see [assets.md](assets.md), "Assets on the live site". Ships with the next `node cli.ts solstice deploy`.
+A scene document can say `veranda` (one row of square posts, a beam and knee braces) and `shed` (a lean-to roof sloping toward its `fall`), checked by lint; no scene uses them yet, so nothing visible changes (brief 18, 2026-12-02); see [decisions-scene.md](decisions-scene.md). Ships with the next `node cli.ts solstice deploy`.
 
 ## Where things stand
 

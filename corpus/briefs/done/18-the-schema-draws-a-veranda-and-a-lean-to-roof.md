@@ -92,3 +92,58 @@ All settled. None of them is open.
 
 - Asked 2026-12-02 (owner): a porch with half-height wooden walls, woody, Romanian in style. The veranda kind, the knee
   braces standing in for carved brackets, the lean-to roof and its `fall` field are the controller's calls.
+
+## Outcome (2026-12-02)
+
+Built as planned, in four commits: `544431d` (schema), `87babd9` (lint), `9feef02` (geometry), `2ce76fe` (shots). No
+scene, `packages/drawing` or `packages/physics` file changed, and `packages/geometry/src/index.ts` needed no edit: the
+kind dispatch lives in `buildRun` and `buildRoof`.
+
+- **Schema.** `Run.kind` takes `veranda`; `Roof.kind` takes `shed`; `Roof.fall` is `Degrees.optional()` with no default,
+  so a roof that does not declare it parses and serialises byte for byte as before. `BuildingMass.roofKind` is
+  unchanged. The scene tree's `RUN_GLYPH` draws a veranda as `⊤`; it went into the schema commit, because the web
+  typecheck fails without it.
+- **Lint.** `run-is-well-formed`: a veranda post under 0.08 m or over 0.5 m square is an error, and the "narrower than
+  its own posts, both rows" warning skips a veranda. `roof-covers-walls`: a shed with no `fall`, or a `fall` that is
+  not a multiple of 90, is an error, and the rule stops there for that roof; a `fall` on another kind is a warning. A
+  shed finds its host level by `baseElevation` plus span times tan(`pitch`), the span measured across the footprint's
+  bounds in the direction it falls (Z for 0 and 180, X for 90 and 270); the structure and overhang checks then run as
+  for a flat roof. Any multiple of 90 is accepted: -90 reads as 270 and 540 as 180. The checks stay inside the two
+  existing rules, as the flat-roof pitch warning does, so `RULES` is unchanged.
+- **Veranda geometry** (`packages/geometry/src/subject/runs.ts`, `verandaParts`). Posts are `width` square from the
+  ground to the beam's underside (`height` - 0.16), at `round(length / spacing)` bays per segment; a segment after the
+  first skips its first post, so a turning path has one post on the corner (the other runs still stand two there). The
+  beam per segment is `length + width` long, so it ends flush with the end posts' outer faces. Each brace is a prism
+  half the post's width square, its centre line from the post's face at 0.55 m below the beam to the beam's underside
+  0.55 m out, cut vertical against the post and horizontal against the beam, so no corner pokes through either. No
+  climber, even when one is declared.
+- **Shed geometry** (`packages/geometry/src/subject/roofs.ts`, `buildShed`). Six quads, wound outward: the top, the
+  soffit, the two side faces and the two edge faces. The low eave is at `minZ` for fall 0, `maxX` for 90, `maxZ` for
+  180 and `minX` for 270. `roofRise` returns the full rise (not half, as a gable's). A shed with no `fall`, which lint
+  rejects, draws as falling north (0) rather than throwing, since `generateScene` catches only `UnsupportedRoofError`
+  and the app opens documents with lint errors.
+- **Tests.** `packages/schema/test/document.test.ts`: the new kinds parse and round-trip, unknown kinds are refused, a
+  mass refuses `shed`, and each committed scene re-serialises byte for byte. `packages/schema/test/lint.test.ts`: the
+  veranda post range, the shed's fall rules, the host by the high edge, the span along the fall, and the overhang held
+  as for a flat roof. `packages/geometry/test/runs.test.ts`: post positions on a two-segment path, the beams, ten braces
+  on six posts (1, 2, 2, 2, 2, 1), each brace at 45° from 0.55 m below the beam, nothing past the end posts.
+  `packages/geometry/test/shed-roof.test.ts`: edge heights and the top's tilt for each of the four falls, outward
+  normals, -90 and 450, a pitch of 0, no `fall`, and the names in a generated scene.
+- **Shots** in [verify/2026-12-02-veranda](../../verify/2026-12-02-veranda/). The throwaway document (a house under a
+  gable, a porch lean-to falling south at 10° over a veranda of 0.18 m posts, a woodshed lean-to falling east at 15°
+  over a second veranda) lived in the session scratchpad and was not committed. The dev app has no URL parameter, file
+  picker or drop for a document, so the test browser answered the request for the bundled `greenhollow.scene.json`
+  module with the throwaway; no repo file changed. At 1280x800 light: the porch three-quarter, the west side (the porch
+  roof high at the house wall, low at the posts) and the woodshed from the south (high at the gable end, low to the
+  east). At 390x844 dark the tree lists both runs with `⊤`, and the 3D view is 0 px wide, the known layout fault.
+- **Checks.** `npm run check` exits 0 (69 test files, 1043 tests, including `plan-unchanged` and the physics world
+  test). `npm run scenes` left the tree clean. `npm run solstice -- lint` reports 0 errors and 0 warnings on each of the
+  three scenes and on the throwaway. Not seen: a path-traced render (software GL never finishes one).
+- **Corpus.** A section in [decisions-scene.md](../../wiki/decisions-scene.md) and the Veranda and Shed roof entries in
+  [glossary.md](../../wiki/glossary.md) (and Run's list of kinds). decisions-scene.md was at the lint's 200 lines, so
+  its impostor atlas section moved to [decisions-geometry.md](../../wiki/decisions-geometry.md).
+- **For task 19.** The numbers in its Decisions hold with this code: footprint x -9.9 to -5.65, `fall: 270`, pitch 9°,
+  `baseElevation` 2.10 puts the underside at 2.16 m over posts at x = -9.5 and 2.77 m at the house wall, 0.23 m from
+  the level's 3.0 m top. A veranda along x = -9.5 from z -23 to -31 at 2.0 m bays stands five posts, braced inward
+  only at its two ends. A brace's foot is `height` - 0.71 - 0.35 × `width` (0.77 m below the top for 0.16 m posts), so
+  a veranda lower than about 0.8 m would put its braces into the ground; lint does not check that.

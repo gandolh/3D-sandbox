@@ -1,5 +1,5 @@
 ---
-summary: Locked calls about how wall geometry is built and cached — the per-wall geometry cache and its whole-value key, mitred wall ends where walls meet (2026-11-03) — and the terrain cut under every slab that reaches the ground (2026-12-02). Read before changing walls.ts, the cache, the collider or the terrain.
+summary: Locked calls about how wall geometry is built and cached — the per-wall geometry cache and its whole-value key, mitred wall ends where walls meet (2026-11-03) — and the terrain cut under every slab that reaches the ground (2026-12-02) and the impostor quad that letterboxes into its atlas cell (2026-09-12). Read before changing walls.ts, the cache, the collider, the terrain or the impostor quad.
 updated: 2026-12-02
 ---
 
@@ -87,3 +87,25 @@ not change.
   through every ground slab of the three scenes and fails if one meets the
   terrain at the slab's top; it also checks the terrain's upward area against
   `polygonNetArea` of the site less the cut slabs.
+
+## The atlas cell is authoritative; the consumer letterboxes (2026-09-12)
+
+Moved here from [decisions-scene.md](decisions-scene.md) on 2026-12-02, when that page reached 200 lines.
+
+An impostor cell is a **square** of `max(sx, sy, sz)` metres centred on the
+bounding-box centre — that is what `assets/bake/impostor.js` renders, and the
+consumer adapts to it.
+
+- *Rejected*: making the baker frame tightly and record the real extent. It
+  wastes less atlas, which is a genuine benefit, but it needs every existing
+  bake redone on a GPU and it changes the meta format. The consumer already has
+  everything it needs: `impostor.json` records `size`.
+- *Why it mattered*: `buildImpostorGeometry` was building its quad from
+  `max(sx, sz) / sy` — the subject's *own* aspect — which equals the cell only
+  when the subject is as wide as it is tall. Every tree in the forest was 5.8 %
+  too narrow. A shrub baked at `[6, 2, 6]` would have drawn two thirds of a
+  metre of shrub hovering 0.67 m above the ground.
+- *Consequence*: the quad is the subject's box and the UVs name the
+  sub-rectangle of the cell it occupies, rather than the quad being the whole
+  square cell with the empty parts alpha-tested away. Same picture; no geometry
+  below the terrain.

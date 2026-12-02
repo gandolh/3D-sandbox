@@ -1690,3 +1690,18 @@ The path tracer takes the materials through its scene generator (a unit test); a
 never finishes one. Folded into [assets.md](wiki/assets.md), "Assets on the live site". Shots in
 [verify/2026-12-02-model-materials](verify/2026-12-02-model-materials/). Ships with `node cli.ts solstice deploy` from a
 checkout with `assets-src/` downloaded. Brief: [24](briefs/done/24-placed-models-keep-their-own-materials.md).
+
+## 2026-12-02: The schema draws a veranda and a lean-to roof
+
+`Run` gains the kind `veranda` and `Roof` the kind `shed`, with an optional `fall`, the bearing a shed slopes down
+toward (0 is -Z, 90 is +X). Both are additive, so `schemaVersion` stays at 1 and the three scenes parse, lint and
+serialise as before. A veranda is one row of `width`-square posts at `spacing` bays, one post on each corner, a beam
+the post's width wide and 0.16 m deep up to `height`, and a 45° knee brace on each side of each post along the run,
+from 0.55 m below the beam, inward only at the ends. A shed is a 0.25 m slab whose underside is `baseElevation` at the
+low eave and rises by span times tan(`pitch`) to the edge opposite `fall`; `roofRise` returns that rise. Lint: a
+veranda post outside 0.08 to 0.5 m and a shed without a `fall` that is a multiple of 90 are errors, a `fall` on another
+kind is a warning, and a shed finds its level by its high edge. The scene tree draws a veranda as `⊤`. Folded into
+[decisions-scene.md](wiki/decisions-scene.md) and [glossary.md](wiki/glossary.md); the impostor atlas decision moved to
+[decisions-geometry.md](wiki/decisions-geometry.md) to keep decisions-scene.md under 200 lines. Shots of a throwaway
+document in [verify/2026-12-02-veranda](verify/2026-12-02-veranda/). Ships with `node cli.ts solstice deploy`; nothing
+visible changes until task 19. Brief: [18](briefs/done/18-the-schema-draws-a-veranda-and-a-lean-to-roof.md).

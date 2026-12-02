@@ -1,6 +1,6 @@
 ---
-summary: Locked calls about how a scene is modelled and authored — roof association, material colour, plot orientation, the asset manifest, and what counts as a schema bump.
-updated: 2026-11-02
+summary: Locked calls about how a scene is modelled and authored — roof association, material colour, plot orientation, the asset manifest, what counts as a schema bump, and the veranda run and shed roof (2026-12-02).
+updated: 2026-12-02
 ---
 
 # Scene modelling decisions
@@ -167,25 +167,6 @@ agrees on is a field that means nothing.
   footprint authored as `rect(7 - 0.4, …)` comes out as `14.399999999999999`
   and missed an exact comparison by 2 × 10⁻¹⁵ m.
 
-## The atlas cell is authoritative; the consumer letterboxes (2026-09-12)
-An impostor cell is a **square** of `max(sx, sy, sz)` metres centred on the
-bounding-box centre — that is what `assets/bake/impostor.js` renders, and the
-consumer adapts to it.
-
-- *Rejected*: making the baker frame tightly and record the real extent. It
-  wastes less atlas, which is a genuine benefit, but it needs every existing
-  bake redone on a GPU and it changes the meta format. The consumer already has
-  everything it needs: `impostor.json` records `size`.
-- *Why it mattered*: `buildImpostorGeometry` was building its quad from
-  `max(sx, sz) / sy` — the subject's *own* aspect — which equals the cell only
-  when the subject is as wide as it is tall. Every tree in the forest was 5.8 %
-  too narrow. A shrub baked at `[6, 2, 6]` would have drawn two thirds of a
-  metre of shrub hovering 0.67 m above the ground.
-- *Consequence*: the quad is the subject's box and the UVs name the
-  sub-rectangle of the cell it occupies, rather than the quad being the whole
-  square cell with the empty parts alpha-tested away. Same picture; no geometry
-  below the terrain.
-
 ## The scenes were mirrored to keep their compass (2026-10-07)
 
 When north became −Z ([decisions.md](decisions.md)), on 2026-10-07, the change
@@ -197,6 +178,24 @@ and `northOffset` keep their values. Scatter draws from the south edge, `maxZ`.
 
 Only `tree_small_02` has a baked impostor, so pine and fir rendered as it anyway.
 The scatter lists only it. *Rejected*: 1.4 GB and two GPU bakes for a fixture.
+
+## A veranda and a lean-to are kinds of their own (2026-12-02)
+
+Added for the Romanian porch, the *prispă*, that Greenhollow's porch becomes next. Both are additive (two enum values
+and one optional field), so `schemaVersion` stays at 1. They are new kinds because a one-row colonnade or a sloping flat
+roof would change what `width` or `pitch` means on a kind the scenes already use.
+
+- **`veranda`** is a run of one row of square posts: `width` is the post's section (0.08 to 0.5 m, else a lint error)
+  and `height` the top of the beam. Posts stand at `spacing` bays, one on each corner of the path. A beam the post's
+  width wide and 0.16 m deep runs flush with the end posts. Each post has a knee brace on each side along the run,
+  inward only at the path's ends: half the post's width square, at 45°, from 0.55 m below the beam to the beam. The
+  braces stand in for the carved console a box model cannot draw. No colliders, like the other runs.
+- **`shed`** is a lean-to: a 0.25 m slab over the footprint's bounds sloping down toward **`fall`**, a bearing in the
+  plot frame `ridgeBearing` uses (0 is −Z, 90 is +X). `baseElevation` is the underside at the low eave, the flat
+  roof's datum; the underside rises by the span times tan(`pitch`) to the opposite edge. Lint requires `fall` on a shed,
+  as a multiple of 90, and warns that it is ignored on any other kind. A lean-to hangs off the wall plate, so
+  `roof-covers-walls` finds a shed's level by its high edge; structure and overhang are judged as for a flat roof.
+- *Consequence*: a building mass keeps `gable`, `hip` and `flat`, and the sheet draws neither runs nor roofs.
 
 ---
 

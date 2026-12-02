@@ -1,6 +1,6 @@
 ---
 summary: Canonical vocabulary — the terms Solstice uses in a specific way, and the synonyms they displace.
-updated: 2026-10-21
+updated: 2026-12-02
 ---
 
 # Glossary
@@ -62,12 +62,25 @@ offset, never by world coordinates.
 _Avoid_: hole, window, door, aperture, void
 
 **Run**:
-A linear feature carried along a path — a hedge, a fence, a colonnade, or a
-pergola. All four are one profile extruded or repeated along a polyline; they
-differ only in what stands on it. Deliberately *not* a `Wall`: a wall is a
+A linear feature carried along a path — a hedge, a fence, a colonnade, a
+pergola or a veranda. All five are one profile extruded or repeated along a
+polyline; they differ only in what stands on it. Deliberately *not* a `Wall`: a wall is a
 building element that lives inside a level and is judged against the roof above
 it, and a hedge has neither.
 _Avoid_: linear feature, border, fence (a fence is one kind of run), landscape wall
+
+**Veranda**:
+A run of one row of square timber posts under a beam, with a knee brace from
+each post to the beam: the open front of a Romanian house, the *prispă*. Its
+`width` is the post's section, not a span.
+_Avoid_: colonnade (two rows of posts `width` apart), porch (the space, not the
+run), prispă in code
+
+**Shed roof**:
+A roof of one plane that leans on a wall at its high edge and slopes down toward
+its `fall`, a bearing. Its `baseElevation` is the underside at the low eave, as
+a flat roof's is its underside.
+_Avoid_: lean-to in the document (the kind is `shed`), mono-pitch, skillion
 
 **Structure**:
 A connected group of walls — walls that share an endpoint. What distinguishes
