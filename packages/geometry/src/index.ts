@@ -7,6 +7,7 @@ import type { GeometryCache } from "./cache.js";
 import { buildImpostorGeometry, impostorMaterial } from "./context/impostor.js";
 import { buildMass, buildPaving, buildRoad } from "./context/masses.js";
 import { buildScatterMesh, mergeSimple, type ScatterInstance, scatterInstances } from "./context/scatter.js";
+import { buildTerrain, groundSlabs } from "./context/terrain.js";
 import { buildMaterials, resolveMaterial } from "./materials.js";
 import { extrudePolygon } from "./polygon.js";
 import { buildRoof, UnsupportedRoofError } from "./subject/roofs.js";
@@ -20,6 +21,7 @@ export * from "./cache.js";
 export * from "./context/impostor.js";
 export * from "./context/masses.js";
 export * from "./context/scatter.js";
+export * from "./context/terrain.js";
 export * from "./materials.js";
 export * from "./polygon.js";
 export * from "./random.js";
@@ -200,10 +202,7 @@ export function generateScene(doc: SceneDocument, options: GenerateOptions = {})
   }
 
   if (includeTerrain) {
-    const [sx, sz] = doc.site.terrain.size;
-    const ground = new THREE.PlaneGeometry(sx, sz);
-    ground.rotateX(-Math.PI / 2);
-    ensureStandardAttributes(ground);
+    const ground = buildTerrain(doc.site.terrain.size, groundSlabs(doc.subject.levels));
     attach(context, stats.context, ground, doc.site.terrain.material, "terrain");
   }
 
