@@ -4,6 +4,7 @@ import { extname, join, normalize, resolve } from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
+import { assetIndex } from "../../assets/index-json.ts";
 import { readManifest } from "../../assets/manifest.ts";
 
 function assetsSrc(): Plugin {
@@ -24,36 +25,7 @@ function assetsSrc(): Plugin {
         if ((req.url ?? "").startsWith("/index.json")) {
           void readManifest(root).then((entries) => {
             res.setHeader("content-type", "application/json");
-            res.end(
-              JSON.stringify({
-                models: entries
-                  .filter((e) => e.gltf !== undefined)
-                  .map((e) => ({ id: e.id, path: `${e.source}/${e.slug}/${e.gltf}` })),
-                materials: entries.flatMap(({ id, source, slug, maps }) =>
-                  maps === undefined
-                    ? []
-                    : [
-                        {
-                          id,
-                          maps: Object.fromEntries(
-                            Object.entries(maps).map(([role, file]) => [role, `${source}/${slug}/${file}`]),
-                          ),
-                        },
-                      ],
-                ),
-                impostors: entries.flatMap(({ id, source, slug, impostor }) =>
-                  impostor === undefined
-                    ? []
-                    : [
-                        {
-                          id,
-                          atlas: `${source}/${slug}/${impostor.atlas}`,
-                          meta: `${source}/${slug}/${impostor.meta}`,
-                        },
-                      ],
-                ),
-              }),
-            );
+            res.end(JSON.stringify(assetIndex(entries)));
           });
           return;
         }
