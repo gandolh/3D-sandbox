@@ -8,6 +8,7 @@ import {
   MIN_EYE_HEIGHT,
   SPEED,
   startsFly,
+  togglesWalk,
   WALK_FAST_FACTOR,
   WALK_SPEED,
   walkDelta,
@@ -208,6 +209,30 @@ describe("startsFly", () => {
     for (const code of ["KeyW", "Space", "ControlLeft"]) {
       expect(startsFly({ code, ...plain, ctrlKey: code === "ControlLeft" }, { ...free, planOpen: true })).toBe(false);
     }
+  });
+});
+
+describe("togglesWalk", () => {
+  const g = { code: "KeyG", ctrlKey: false, altKey: false, metaKey: false, repeat: false };
+  const free = { editsText: false, takesSpace: false, planOpen: false, takesLetters: false };
+
+  it("is G, once a press", () => {
+    expect(togglesWalk(g, free)).toBe(true);
+    expect(togglesWalk({ ...g, repeat: true }, free)).toBe(false);
+    expect(togglesWalk({ ...g, code: "KeyH" }, free)).toBe(false);
+  });
+
+  it("is ignored with Ctrl, Alt or Meta, in a text field, on a select and while the plan is open", () => {
+    expect(togglesWalk({ ...g, ctrlKey: true }, free)).toBe(false);
+    expect(togglesWalk({ ...g, altKey: true }, free)).toBe(false);
+    expect(togglesWalk({ ...g, metaKey: true }, free)).toBe(false);
+    expect(togglesWalk(g, { ...free, editsText: true })).toBe(false);
+    expect(togglesWalk(g, { ...free, takesLetters: true })).toBe(false);
+    expect(togglesWalk(g, { ...free, planOpen: true })).toBe(false);
+  });
+
+  it("works on a control that only takes Space", () => {
+    expect(togglesWalk(g, { ...free, takesSpace: true })).toBe(true);
   });
 });
 

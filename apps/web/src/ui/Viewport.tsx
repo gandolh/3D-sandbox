@@ -6,8 +6,9 @@ import type { RenderProgress } from "../engine/PathTracer.js";
 import { Player } from "../engine/Player.js";
 import type { RenderRequestEvent } from "../engine/queue.js";
 import { type RenderRequest, SandboxEngine } from "../engine/SandboxEngine.js";
+import type { CameraMode, WalkRefusal } from "../engine/walking.js";
 import { findEntity, translateEntity } from "../lib/entities.js";
-import { collidersFor, disposePhysics, sizesFromMap } from "../lib/physics.js";
+import { collidersFor, disposePhysics, physicsFor, physicsReady, sizesFromMap } from "../lib/physics.js";
 import {
   editDocument,
   getState,
@@ -23,6 +24,12 @@ import {
 import { bindCameraKeys, blurFocusedControl, type CameraKeys } from "./cameraKeyRules.js";
 import { RenderOverlay } from "./RenderOverlay.jsx";
 
+const REFUSED: Record<WalkRefusal, string> = {
+  inside: "The camera is inside something solid",
+  "nothing below": "Nothing to stand on below the camera",
+  "no room": "No room to stand below the camera",
+};
+
 export function Viewport() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<SandboxEngine | null>(null);
@@ -30,8 +37,10 @@ export function Viewport() {
   const keysRef = useRef<CameraKeys | null>(null);
   const [stats, setStats] = useState({ triangles: 0, instances: 0 });
   const [render, setRender] = useState<RenderProgress | null>(null);
+  const [cameraMode, setCameraMode] = useState<CameraMode>("fly");
 
   const doc = useStore((s) => s.document);
+  const revision = useStore((s) => s.revision);
   const selection = useStore((s) => s.selection);
   const showContext = useStore((s) => s.showContext);
   const showColliders = useStore((s) => s.showColliders);
@@ -65,6 +74,7 @@ export function Viewport() {
       onStats: setStats,
       onRenderProgress: setRender,
       onRenderLoading: () => setStatus("Loading the renderer…"),
+      onCameraMode: setCameraMode,
     });
     engineRef.current = engine;
 
@@ -162,7 +172,34 @@ export function Viewport() {
     const onFrame = (event: Event): void => {
       engine.frameShot((event as CustomEvent<Shot>).detail);
     };
-    const keys = bindCameraKeys(engine, () => getState().showPlan);
+    let switching = false;
+    const busy = (): boolean => getState().showPlan || getState().rendering || engine.isRendering;
+    const toggleWalk = (): void => {
+      if (switching || busy()) return;
+      if (engine.cameraMode === "walk") {
+        engine.walkOff();
+        setStatus("Flying");
+        return;
+      }
+      const { document: current, revision: at, assetSizes } = getState();
+      if (current === null) return;
+      switching = true;
+      if (!physicsReady()) setStatus("Loading the physics engine…");
+      void physicsFor({ doc: current, revision: at, sizes: assetSizes })
+        .then((world) => {
+          if (busy()) {
+            setStatus("Stayed in Fly");
+            return;
+          }
+          const refusal = engine.walkOn(world);
+          setStatus(refusal === null ? "Walking" : REFUSED[refusal]);
+        })
+        .catch(() => setStatus("Could not load the physics engine, so walking is unavailable"))
+        .finally(() => {
+          switching = false;
+        });
+    };
+    const keys = bindCameraKeys(engine, () => getState().showPlan, toggleWalk);
     keysRef.current = keys;
     canvas.addEventListener("pointerdown", blurFocusedControl);
     window.addEventListener("solstice:render", onRenderRequest);
@@ -251,6 +288,20 @@ export function Viewport() {
   }, [doc?.animation]);
 
   useEffect(() => {
+    const engine = engineRef.current;
+    if (cameraMode !== "walk" || doc === null || engine === null) return;
+    let current = true;
+    void physicsFor({ doc, revision, sizes: assetSizes })
+      .then((world) => {
+        if (current) engine.rebuildWalk(world);
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [cameraMode, doc, revision, assetSizes]);
+
+  useEffect(() => {
     if (showPlan) keysRef.current?.release();
   }, [showPlan]);
 
@@ -273,7 +324,7 @@ export function Viewport() {
 
       <Hud className="top-2.5 left-2.5">
         <span className="size-1.5 rounded-full bg-accent" />
-        Perspective · {framedShot?.camera.focalLength ?? 50} mm
+        Perspective · {framedShot?.camera.focalLength ?? 50} mm · {cameraMode === "walk" ? "Walk" : "Fly"}
       </Hud>
       {selection !== null && <Hud className="top-2.5 right-2.5">{selection}</Hud>}
       <Hud className="bottom-2.5 left-2.5">

@@ -1,4 +1,4 @@
-import { FLY_CODES, isDownKey, startsFly } from "../engine/cameraKeys.js";
+import { FLY_CODES, isDownKey, startsFly, togglesWalk } from "../engine/cameraKeys.js";
 import { editsText } from "./useUndoKeys.js";
 
 const SPACE_ROLES: ReadonlySet<string> = new Set([
@@ -31,6 +31,23 @@ export function takesSpace(target: EventTarget | null): boolean {
   return role !== null && SPACE_ROLES.has(role);
 }
 
+const LETTER_ROLES: ReadonlySet<string> = new Set([
+  "combobox",
+  "listbox",
+  "option",
+  "menu",
+  "menuitem",
+  "menuitemcheckbox",
+  "menuitemradio",
+]);
+
+export function takesLetters(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target instanceof HTMLSelectElement) return true;
+  const role = target.getAttribute("role");
+  return role !== null && LETTER_ROLES.has(role);
+}
+
 export function blurFocusedControl(): void {
   const active = document.activeElement;
   if (active instanceof HTMLElement && active !== document.body) active.blur();
@@ -46,7 +63,11 @@ export interface CameraKeys {
   unbind(): void;
 }
 
-export function bindCameraKeys(sink: FlyKeySink, planOpen: () => boolean): CameraKeys {
+export function bindCameraKeys(
+  sink: FlyKeySink,
+  planOpen: () => boolean,
+  toggleWalk: () => void = () => undefined,
+): CameraKeys {
   const heldDown = new Set<string>();
 
   const onBeforeUnload = (event: BeforeUnloadEvent): void => {
@@ -68,6 +89,10 @@ export function bindCameraKeys(sink: FlyKeySink, planOpen: () => boolean): Camer
       takesSpace: takesSpace(event.target),
       planOpen: planOpen(),
     };
+    if (togglesWalk(event, { ...context, takesLetters: takesLetters(event.target) })) {
+      toggleWalk();
+      return;
+    }
     if (!startsFly(event, context)) return;
     sink.setFlyKey(event.code, true);
     if (event.code === "Space") event.preventDefault();

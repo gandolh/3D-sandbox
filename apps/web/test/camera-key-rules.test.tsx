@@ -1,11 +1,18 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Checkbox } from "../src/components/ui/Checkbox.jsx";
 import { RadioGroup } from "../src/components/ui/RadioGroup.jsx";
 import { Select } from "../src/components/ui/Select.jsx";
 import { Slider } from "../src/components/ui/Slider.jsx";
 import { ToggleToolbar } from "../src/components/ui/ToggleToolbar.jsx";
-import { bindCameraKeys, blurFocusedControl, type CameraKeys, takesSpace } from "../src/ui/cameraKeyRules.js";
+import {
+  bindCameraKeys,
+  blurFocusedControl,
+  type CameraKeys,
+  takesLetters,
+  takesSpace,
+} from "../src/ui/cameraKeyRules.js";
 
 const noop = () => undefined;
 
@@ -87,6 +94,28 @@ describe("takesSpace", () => {
   });
 });
 
+describe("takesLetters", () => {
+  it("is true on a select's trigger, which picks an item by its first letter", () => {
+    render(<Chrome />);
+    expect(takesLetters(screen.getByRole("combobox", { name: "View" }))).toBe(true);
+    expect(takesLetters(document.createElement("select"))).toBe(true);
+  });
+
+  it("is false on buttons, checkboxes, sliders, radios, the page and the canvas", () => {
+    render(<Chrome />);
+    for (const control of [
+      screen.getByRole("button", { name: "Save" }),
+      screen.getByRole("checkbox", { name: "Colliders" }),
+      screen.getByRole("slider", { name: "Solar time" }),
+      screen.getByRole("radio", { name: "Light" }),
+      document.body,
+      document.createElement("canvas"),
+    ]) {
+      expect(takesLetters(control), control.outerHTML).toBe(false);
+    }
+  });
+});
+
 describe("blurFocusedControl", () => {
   it("takes focus off a focused button, so the next Space flies", () => {
     render(<Chrome />);
@@ -102,6 +131,7 @@ describe("blurFocusedControl", () => {
 describe("bindCameraKeys", () => {
   let held: Set<string>;
   let planOpen: boolean;
+  let walkToggles: number;
   let keys: CameraKeys;
   const sink = {
     setFlyKey: (code: string, down: boolean) => {
@@ -111,10 +141,15 @@ describe("bindCameraKeys", () => {
     clearFlyKeys: () => held.clear(),
   };
 
+  const toggleWalk = () => {
+    walkToggles += 1;
+  };
+
   beforeEach(() => {
     held = new Set();
     planOpen = false;
-    keys = bindCameraKeys(sink, () => planOpen);
+    walkToggles = 0;
+    keys = bindCameraKeys(sink, () => planOpen, toggleWalk);
   });
   afterEach(() => {
     keys.unbind();
@@ -185,6 +220,64 @@ describe("bindCameraKeys", () => {
     expect([...held]).toEqual(["ControlLeft"]);
   });
 
+  describe("G", () => {
+    it("switches between flying and walking, once a press", () => {
+      press(document.body, "KeyG");
+      expect(walkToggles).toBe(1);
+      press(document.body, "KeyG", { repeat: true });
+      expect(walkToggles).toBe(1);
+      press(document.body, "KeyG");
+      expect(walkToggles).toBe(2);
+      expect(held.has("KeyG")).toBe(false);
+    });
+
+    it("works with Shift held, so a run can turn into a flight", () => {
+      press(document.body, "ShiftLeft");
+      press(document.body, "KeyG", { shiftKey: true });
+      expect(walkToggles).toBe(1);
+    });
+
+    it("is ignored with Ctrl, Alt or Meta held", () => {
+      press(document.body, "KeyG", { ctrlKey: true });
+      press(document.body, "KeyG", { altKey: true });
+      press(document.body, "KeyG", { metaKey: true });
+      expect(walkToggles).toBe(0);
+    });
+
+    it("is ignored in a text field and while the plan is open", () => {
+      render(<Chrome />);
+      press(screen.getByRole("textbox", { name: "Scene title" }), "KeyG");
+      planOpen = true;
+      press(document.body, "KeyG");
+      expect(walkToggles).toBe(0);
+    });
+
+    it("is left to a focused select, which takes it as the first letter of an item", async () => {
+      const picked = vi.fn();
+      render(
+        <Select
+          label="Shot to render"
+          items={[
+            { value: "", label: "Viewport" },
+            { value: "garden", label: "Garden three-quarter" },
+          ]}
+          value=""
+          onValueChange={picked}
+        />,
+      );
+      screen.getByRole("combobox", { name: "Shot to render" }).focus();
+      await userEvent.keyboard("g");
+      expect(picked).toHaveBeenCalledWith("garden");
+      expect(walkToggles).toBe(0);
+    });
+
+    it("works on a focused button, which has no use for it", () => {
+      render(<Chrome />);
+      press(screen.getByRole("button", { name: "Save" }), "KeyG");
+      expect(walkToggles).toBe(1);
+    });
+  });
+
   describe("the beforeunload guard", () => {
     it("is added on Ctrl's keydown and removed on its keyup", () => {
       const add = vi.spyOn(window, "addEventListener");
@@ -253,7 +346,7 @@ describe("bindCameraKeys", () => {
       press(document.body, "ControlLeft", { ctrlKey: true });
       keys.unbind();
       expect(unloadPrevented()).toBe(false);
-      keys = bindCameraKeys(sink, () => planOpen);
+      keys = bindCameraKeys(sink, () => planOpen, toggleWalk);
     });
   });
 });

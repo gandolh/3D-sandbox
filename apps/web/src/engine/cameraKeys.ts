@@ -83,6 +83,10 @@ export interface FlyKeyEvent {
   metaKey: boolean;
 }
 
+export interface WalkKeyEvent extends FlyKeyEvent {
+  repeat: boolean;
+}
+
 export interface KeyContext {
   editsText: boolean;
   takesSpace: boolean;
@@ -94,4 +98,10 @@ export function startsFly(event: FlyKeyEvent, context: KeyContext): boolean {
   if (event.altKey || event.metaKey) return false;
   if (event.ctrlKey && !DOWN_CODES.has(event.code) && !SHIFT_CODES.has(event.code)) return false;
   return !(event.code === "Space" && context.takesSpace);
+}
+
+export function togglesWalk(event: WalkKeyEvent, context: KeyContext & { takesLetters: boolean }): boolean {
+  if (event.code !== "KeyG" || event.repeat) return false;
+  if (event.ctrlKey || event.altKey || event.metaKey) return false;
+  return !context.editsText && !context.planOpen && !context.takesLetters;
 }
