@@ -10,6 +10,7 @@ export const MAX_MODEL_BYTES = 25 * 1024 * 1024;
 export interface Shipment {
   entries: IndexedEntry[];
   files: { path: string; kind: "model" | "impostor" }[];
+  textures: string[];
   maps: { from: string; to: string }[];
   missing: string[];
   tooHeavy: { id: string; bytes: number }[];
@@ -22,22 +23,30 @@ export function oneK(file: string): string {
   return `${file.slice(0, file.length - ext.length)}_1k${ext}`;
 }
 
-async function modelFiles(root: string, entry: ManifestEntry): Promise<string[] | null> {
+const RESIZABLE = new Set([".jpg", ".jpeg", ".png"]);
+
+async function modelFiles(root: string, entry: ManifestEntry): Promise<{ files: string[]; images: string[] } | null> {
   const gltf = entry.gltf;
   if (gltf === undefined) return null;
-  if (gltf.endsWith(".glb")) return [gltf];
+  if (gltf.endsWith(".glb")) return { files: [gltf], images: [] };
   let parsed: { buffers?: { uri?: string }[]; images?: { uri?: string }[] };
   try {
     parsed = JSON.parse(await readFile(join(root, entry.source, entry.slug, gltf), "utf8")) as typeof parsed;
   } catch {
     return null;
   }
-  const referenced = [...(parsed.buffers ?? []), ...(parsed.images ?? [])]
-    .map((part) => part.uri)
-    .filter((uri): uri is string => uri !== undefined && !uri.startsWith("data:"))
-    .map((uri) => posix.normalize(posix.join(posix.dirname(gltf), decodeURIComponent(uri))));
-  const files = [gltf, ...new Set(referenced)];
-  return files.every((file) => entry.files.includes(file)) ? files : null;
+  const paths = (parts: { uri?: string }[] = []): string[] => [
+    ...new Set(
+      parts
+        .map((part) => part.uri)
+        .filter((uri): uri is string => uri !== undefined && !uri.startsWith("data:"))
+        .map((uri) => posix.normalize(posix.join(posix.dirname(gltf), decodeURIComponent(uri)))),
+    ),
+  ];
+  const referenced = paths(parsed.images);
+  const images = referenced.filter((file) => RESIZABLE.has(extname(file).toLowerCase()));
+  const files = [gltf, ...new Set([...paths(parsed.buffers), ...referenced.filter((file) => !images.includes(file))])];
+  return [...files, ...images].every((file) => entry.files.includes(file)) ? { files, images } : null;
 }
 
 async function bytesOf(root: string, paths: readonly string[]): Promise<number> {
@@ -70,6 +79,7 @@ export async function planShipment(
     return fresh;
   };
   const files: Shipment["files"] = [];
+  const textures: string[] = [];
   const maps: Shipment["maps"] = [];
   const missing = new Set<string>();
   const tooHeavy: Shipment["tooHeavy"] = [];
@@ -81,14 +91,15 @@ export async function planShipment(
       missing.add(id);
       continue;
     }
-    const paths = parts.map((part) => `${entry.source}/${entry.slug}/${part}`);
-    const bytes = await bytesOf(root, paths);
+    const inFolder = (part: string): string => `${entry.source}/${entry.slug}/${part}`;
+    const bytes = await bytesOf(root, [...parts.files, ...parts.images].map(inFolder));
     if (bytes > maxModelBytes) {
       tooHeavy.push({ id, bytes });
       continue;
     }
     ship(entry).gltf = entry.gltf;
-    for (const path of paths) files.push({ path, kind: "model" });
+    for (const part of parts.files) files.push({ path: inFolder(part), kind: "model" });
+    textures.push(...parts.images.map(inFolder));
   }
 
   for (const id of [...wanted.impostors].sort()) {
@@ -117,6 +128,7 @@ export async function planShipment(
   return {
     entries: [...shipped.values()].sort((a, b) => a.id.localeCompare(b.id)),
     files,
+    textures,
     maps,
     missing: [...missing].sort(),
     tooHeavy,
@@ -165,30 +177,34 @@ export async function writeShipment(
   let resized = 0;
   let reused = 0;
   const asIs = new Map<string, string>();
-  for (const map of plan.maps) {
-    const source = join(dirs.from, map.from);
+  const shrink = async (from: string, to: string): Promise<number> => {
+    const source = join(dirs.from, from);
     const info = await stat(source);
-    bytes.mapsAt2k += info.size;
     const key = createHash("sha256")
-      .update([resizer.settings, map.from, info.size, info.mtimeMs].join("\u0000"))
+      .update([resizer.settings, from, info.size, info.mtimeMs].join("\u0000"))
       .digest("hex")
       .slice(0, 32);
-    const cached = join(dirs.cache, `${key}${extname(map.to)}`);
+    const cached = join(dirs.cache, `${key}${extname(to)}`);
     if (await exists(cached)) reused++;
     else {
-      const part = join(dirs.cache, `${key}.part${extname(map.to)}`);
+      const part = join(dirs.cache, `${key}.part${extname(to)}`);
       try {
         await resizer.run(source, part);
         await rename(part, cached);
         resized++;
       } catch {
         await rm(part, { force: true });
-        asIs.set(map.to, map.from);
-        bytes.maps += await place(source, join(dirs.to, map.from));
-        continue;
+        asIs.set(to, from);
+        return place(source, join(dirs.to, from));
       }
     }
-    bytes.maps += await place(cached, join(dirs.to, map.to));
+    return place(cached, join(dirs.to, to));
+  };
+
+  for (const texture of plan.textures) bytes.models += await shrink(texture, texture);
+  for (const map of plan.maps) {
+    bytes.mapsAt2k += (await stat(join(dirs.from, map.from))).size;
+    bytes.maps += await shrink(map.from, map.to);
   }
 
   const index = assetIndex(plan.entries);

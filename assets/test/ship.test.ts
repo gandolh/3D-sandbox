@@ -51,7 +51,7 @@ afterEach(async () => {
 });
 
 describe("what the web build ships", () => {
-  it("copies a placement's model with its buffer and the textures it references", async () => {
+  it("copies a placement's model with its buffer, and sends the textures it references to the 1k pass", async () => {
     await model("polyhaven/ArmChair_01");
     await put("polyhaven/ArmChair_01/textures/unreferenced_2k.jpg");
     const plan = await planShipment(root, await readManifest(root), [scene({ placements: ["polyhaven/ArmChair_01"] })]);
@@ -59,11 +59,54 @@ describe("what the web build ships", () => {
     expect(plan.files.map((f) => f.path).sort()).toEqual([
       "polyhaven/ArmChair_01/ArmChair_01.bin",
       "polyhaven/ArmChair_01/ArmChair_01_2k.gltf",
-      "polyhaven/ArmChair_01/textures/ArmChair_01_diff_2k.jpg",
     ]);
+    expect(plan.textures).toEqual(["polyhaven/ArmChair_01/textures/ArmChair_01_diff_2k.jpg"]);
     expect(plan.entries).toEqual([
       { id: "polyhaven/ArmChair_01", source: "polyhaven", slug: "ArmChair_01", gltf: "ArmChair_01_2k.gltf" },
     ]);
+  });
+
+  it("resizes only the images a shipped glTF references, and ships an image it cannot resize as it is", async () => {
+    await put(
+      "polyhaven/CoffeeTable_01/CoffeeTable_01_2k.gltf",
+      JSON.stringify({
+        buffers: [{ uri: "CoffeeTable_01.bin" }],
+        images: [
+          { uri: "textures/CoffeeTable_01_diff_2k.jpg" },
+          { uri: "textures/CoffeeTable_01_nor_gl_2k.png" },
+          { uri: "textures/CoffeeTable_01_arm_2k.ktx2" },
+          { uri: "textures/CoffeeTable_01_diff_2k.jpg" },
+        ],
+      }),
+    );
+    for (const file of ["CoffeeTable_01.bin", ...["diff_2k.jpg", "nor_gl_2k.png", "arm_2k.ktx2", "spare_2k.jpg"]]) {
+      await put(`polyhaven/CoffeeTable_01/${file.endsWith(".bin") ? file : `textures/CoffeeTable_01_${file}`}`);
+    }
+    await model("polyhaven/shrub_01");
+    await model("polyhaven/tree_small_02", "x".repeat(5000));
+    await model("polyhaven/painted_wooden_bench");
+    const plan = await planShipment(
+      root,
+      await readManifest(root),
+      [
+        scene({
+          placements: ["polyhaven/CoffeeTable_01", "polyhaven/tree_small_02"],
+          scatter: ["polyhaven/shrub_01"],
+        }),
+      ],
+      2000,
+    );
+
+    expect(plan.textures).toEqual([
+      "polyhaven/CoffeeTable_01/textures/CoffeeTable_01_diff_2k.jpg",
+      "polyhaven/CoffeeTable_01/textures/CoffeeTable_01_nor_gl_2k.png",
+    ]);
+    expect(plan.files.map((f) => f.path)).toEqual([
+      "polyhaven/CoffeeTable_01/CoffeeTable_01_2k.gltf",
+      "polyhaven/CoffeeTable_01/CoffeeTable_01.bin",
+      "polyhaven/CoffeeTable_01/textures/CoffeeTable_01_arm_2k.ktx2",
+    ]);
+    expect(plan.tooHeavy.map((t) => t.id)).toEqual(["polyhaven/tree_small_02"]);
   });
 
   it("ships a scatter asset's impostor, never its model", async () => {
@@ -165,6 +208,9 @@ describe("writing the shipment", () => {
     return resizer;
   };
 
+  const bytesOfGltf = async (): Promise<number> =>
+    Buffer.byteLength(await readFile(join(root, "polyhaven/ArmChair_01/ArmChair_01_2k.gltf")));
+
   const plaster = async () => {
     for (const map of ["diff", "arm"]) await put(`polyhaven/clay_plaster/clay_plaster_${map}_2k.jpg`, map);
     return planShipment(root, await readManifest(root), [scene({ materials: [["polyhaven", "clay_plaster"]] })]);
@@ -193,6 +239,38 @@ describe("writing the shipment", () => {
     expect(second.calls).toBe(0);
     expect(again.reused).toBe(2);
     expect(await readFile(join(out, "b/polyhaven/clay_plaster/clay_plaster_arm_1k.jpg"), "utf8")).toBe("small arm");
+  });
+
+  it("writes a glTF's textures at 1k under their own names, counted with the models", async () => {
+    await model("polyhaven/ArmChair_01");
+    const plan = await planShipment(root, await readManifest(root), [scene({ placements: ["polyhaven/ArmChair_01"] })]);
+    const cache = join(out, ".cache");
+    const first = counting();
+    const shipped = await writeShipment(plan, { from: root, to: join(out, "a"), cache }, first);
+    const again = await writeShipment(plan, { from: root, to: join(out, "b"), cache }, counting());
+
+    const texture = "polyhaven/ArmChair_01/textures/ArmChair_01_diff_2k.jpg";
+    expect(await readFile(join(out, "a", texture), "utf8")).toBe("small x");
+    expect(await readFile(join(root, texture), "utf8")).toBe("x");
+    expect(await readdir(join(out, "a/polyhaven/ArmChair_01/textures"))).toEqual(["ArmChair_01_diff_2k.jpg"]);
+    expect(first.calls).toBe(1);
+    expect(again.reused).toBe(1);
+    expect(shipped.bytes.models).toBe("mesh".length + "small x".length + (await bytesOfGltf()));
+    expect(shipped.bytes.maps).toBe(0);
+    expect(shipped.index.models).toEqual([
+      { id: "polyhaven/ArmChair_01", path: "polyhaven/ArmChair_01/ArmChair_01_2k.gltf" },
+    ]);
+  });
+
+  it("ships a glTF texture the resize cannot read as it is, under the same name", async () => {
+    await model("polyhaven/ArmChair_01");
+    const plan = await planShipment(root, await readManifest(root), [scene({ placements: ["polyhaven/ArmChair_01"] })]);
+    const failing: Resizer = { settings: "test", run: () => Promise.reject(new Error("unsupported")) };
+    const shipped = await writeShipment(plan, { from: root, to: out, cache: join(out, ".cache") }, failing);
+
+    const texture = "polyhaven/ArmChair_01/textures/ArmChair_01_diff_2k.jpg";
+    expect(shipped.asIs).toEqual([texture]);
+    expect(await readFile(join(out, texture), "utf8")).toBe("x");
   });
 
   it("ships a map the resize cannot read as it is, and the index follows", async () => {
