@@ -1581,3 +1581,16 @@ searched, the before and after rows, six owner calls and what the pass would tou
 holds the 17 words rows and 3 look rows that wait for the owner's go. The words are nearly clean (no AI vocabulary,
 exclamation mark, emoji or curly quote); the cluster is the em dash in status and error messages. The detector found 0
 hits on 56 files. Brief: [11](./briefs/done/11-find-the-ai-tells-in-the-ui-text.md).
+
+## [2026-12-02] brief | Tasks 12-23 from the owner's asks of 2026-12-02
+
+Twelve briefs from one message: the floor glitch, first-person controls with Space and Ctrl, G for gravity, a keys
+manual, the wall in the entrance and the room spacing, a Romanian wooden porch, and furnished interiors. Found while
+checking them: the floor glitch is the ground slabs' tops lying in the terrain's plane at y = 0 in all three scenes
+(12, the terrain is cut under them); the wall in the entrance is `P-hall-e` on the front door's centre line, and most
+partitions stop 15 cm short of the outer walls (16, a new plan of living room, two bedrooms, kitchen, bathroom and a
+small hall, linted before filing); the live site loads no models or textures, because only the dev server serves
+`assets-src/` (17); the schema cannot draw sturdy posts or a lean-to roof (18) or a room's floor, and no CC0-site-wide
+library has kitchen or bathroom fixtures (20, fixtures drawn from the document; 23, their editor side). Order: 12, 13,
+14, 15 (controls), 16 (plan), 17 (assets live), 18 and 19 (porch), 20, 21, 22 and 23 (interiors). Nothing built. See
+[briefs/todo/](briefs/todo/).

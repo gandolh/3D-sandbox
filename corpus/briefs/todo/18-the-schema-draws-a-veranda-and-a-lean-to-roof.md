@@ -1,0 +1,94 @@
+# Task 18: The schema draws a veranda and a lean-to roof
+
+**Depends on:** nothing.
+
+**Builder:** Opus (two additive schema kinds, their geometry, lint and tests).
+
+**Before you start:** run `brief-board guide` (the repo's `CLAUDE.md` says so).
+
+## Context
+
+On 2026-12-02 the owner wrote: "The porch should be with wooden walls about half human size and woody style. Inspire
+from romanian architectural style." Task 19 builds that porch on Greenhollow; this task adds the two parts the scene
+document cannot say today.
+
+What the schema can and cannot express (`packages/schema/src/document.ts`):
+
+- **Half-height wooden walls: yes, already.** A `Wall` takes its own `height`, `thickness` and `material`, and a door
+  opening with a sill of 0 as tall as the wall leaves a gap (Greenhollow's boundary wall `B-01` has its wicket and gate
+  that way). Walls get colliders and openings for free.
+- **Sturdy wooden posts: no.** `Run` kinds are `hedge`, `fence`, `colonnade` and `pergola`. Their posts are
+  `POST_WIDTH` square, a constant 0.08 m (`packages/schema/src/derive/constants.ts`), and a colonnade stands two rows
+  of them `width` apart (`packages/geometry/src/subject/runs.ts`). The carved posts of a Maramureș or Bucovina veranda
+  (a "prispă") are 15 to 20 cm square, in one row, with a beam on top and curved brackets ("console") from post to beam.
+- **A porch roof that leans on the house: no.** `Roof` kinds are `gable`, `hip` (throws `UnsupportedRoofError`) and
+  `flat` (a 0.25 m slab, `buildRoof` in `packages/geometry/src/subject/roofs.ts`). Greenhollow's porch has a flat zinc
+  roof, which reads as a modern canopy. A Romanian veranda's roof slopes down and away from the house wall.
+
+## Decisions
+
+All settled. None of them is open.
+
+- **A new run kind, `veranda`.** One row of square posts along the path, each `width` square (so `width` is the post's
+  section, as a hedge's `width` is its thickness), `height` to the top of the beam, posts at `spacing` bays the way the
+  other kinds space them. A beam runs along the top, the post's width wide and 0.16 m deep. Each post carries a knee
+  brace on each side along the run (only the inner side at a path's ends): a timber at 45° from the post, 0.55 m below
+  the beam's underside, to the beam, its section half the post's width. Braces are the closest a box model gets to the
+  carved console. No colliders, like the other runs.
+- **A new roof kind, `shed`** (a lean-to). A rectangular footprint (bounds, as `gable` uses), `pitch` the slope, and a
+  new optional field **`fall`**: the bearing the roof slopes down toward, in the plot frame `ridgeBearing` uses (0 is
+  -Z, 90 is +X, clockwise). **`baseElevation` is the underside at the low eave**, the same datum as the flat roof (whose
+  0.25 m slab is extruded upward from `baseElevation` in `buildRoof`). The underside rises to
+  `baseElevation + span × tan(pitch)` at the high edge, the footprint's side opposite `fall`; the top surface runs
+  0.25 m (measured vertically) above the underside. The geometry is the sloped top, the soffit, the two side faces and
+  the two edge faces, so it reads as a roof in section.
+- **Additive, so no schema bump** ([decisions-scene.md](../../wiki/decisions-scene.md), "A schema version bumps on
+  meaning, not on addition"): two enum values and one optional field. Old documents parse and mean the same thing.
+- **Lint.** `fall` is required on a `shed` roof and must be a multiple of 90 (error otherwise); `fall` on any other kind
+  is a warning ("ignored"). A `veranda` follows `run-is-well-formed` like the others; a post section under 0.08 m or
+  over 0.5 m is an error. `roof-covers-walls` finds a roof's host level by comparing `baseElevation` with each level's
+  top, within 0.5 m (`packages/schema/src/lint/rules/roofs.ts`); a lean-to hangs off the wall plate at its high edge,
+  so for a `shed` it compares the high edge's underside instead. Structure association and the overhang check work for
+  `shed` as they do for `flat`. Building masses keep their own `roofKind` enum, without `shed`.
+- **Where else the kinds appear**: the scene tree's `RUN_GLYPH` (`apps/web/src/ui/SceneTree.tsx`, a `Record` over the
+  kinds, so the compiler insists) gets a glyph for `veranda`; `roofRise` returns the shed's full rise; the plan sheet
+  draws neither runs nor roofs today, and still does not.
+- **No scene changes here.** Task 19 uses the kinds on Greenhollow.
+
+## Files you OWN
+
+- `packages/schema/src/document.ts`, `packages/schema/src/lint/rules/runs.ts` and `roofs.ts`, their tests
+- `packages/geometry/src/subject/runs.ts` and `roofs.ts`, `packages/geometry/test/runs.test.ts` and a shed roof test
+- `apps/web/src/ui/SceneTree.tsx` (the glyph only), and any other place the compiler flags for the new kinds (a grep
+  on 2026-12-02 found only the files listed here)
+- `corpus/` pages for this task: the outcome, `log.md`, a paragraph in
+  [decisions-scene.md](../../wiki/decisions-scene.md) and the glossary entries for veranda and shed roof in
+  [glossary.md](../../wiki/glossary.md)
+
+## Files you must NOT touch
+
+- the scene files, `packages/drawing`, `packages/physics`.
+
+## Steps
+
+1. Schema: the two enum values and `fall`, with parse tests (an old document still parses unchanged).
+2. Lint rules and their tests.
+3. Geometry: the veranda (post count and positions on a two-segment path, beam, braces, none beyond the ends) and the
+   shed roof (high and low edges at the right heights for each of the four `fall` values, normals facing out).
+4. A throwaway document with a veranda and a shed roof, opened in the dev app: shots at 1280x800 (light) and 390x844
+   (dark) into `corpus/verify/2026-12-02-veranda/`. The throwaway is not committed.
+
+## Acceptance
+
+- [ ] The new tests pass; every existing scene parses and lints as before.
+- [ ] `npm run scenes` changes nothing; the plan snapshots are unchanged.
+- [ ] `npm run check` exits 0.
+
+## Owner steps
+
+- `node cli.ts solstice deploy` from the vps-deploy checkout (nothing visible changes until task 19).
+
+## Owner decisions
+
+- Asked 2026-12-02 (owner): a porch with half-height wooden walls, woody, Romanian in style. The veranda kind, the knee
+  braces standing in for carved brackets, the lean-to roof and its `fall` field are the controller's calls.
