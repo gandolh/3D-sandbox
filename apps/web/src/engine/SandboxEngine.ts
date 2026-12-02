@@ -16,8 +16,8 @@ import type { PathTraceSession, RenderProgress, RenderSettings } from "./PathTra
 
 type Tracer = typeof import("./PathTracer.js");
 
-import { aboveGround, flyDelta, type Vec3 } from "./cameraKeys.js";
-import { along, isClick, type Look, lookFrom, panDelta, type Point, turn, twoFingerStep, wheelMetres } from "./look.js";
+import type { Vec3 } from "./cameraKeys.js";
+import { FirstPersonControls } from "./firstPersonControls.js";
 import { frameShot, shotCamera } from "./shot.js";
 import { BLUEPRINT, DEFAULT_VIEW_MODE, type ViewMode, ViewModeLayer } from "./viewMode.js";
 
@@ -38,13 +38,6 @@ export interface EngineEvents {
   onRenderLoading?: () => void;
 }
 
-interface Gesture {
-  id: number;
-  button: number;
-  start: Point;
-  tap: boolean;
-}
-
 const START_TARGET: Vec3 = { x: 0, y: 2, z: 0 };
 
 export class SandboxEngine {
@@ -53,6 +46,7 @@ export class SandboxEngine {
   readonly camera: THREE.PerspectiveCamera;
 
   private readonly gizmo: TransformControls;
+  private readonly controls: FirstPersonControls;
   private readonly sun = new THREE.DirectionalLight(0xffffff, 1);
   private readonly ambient = new THREE.HemisphereLight(0xbfd4ff, 0x6b6252, 0.4);
   private readonly sky = new Sky();
@@ -76,9 +70,6 @@ export class SandboxEngine {
 
   private readonly flyKeys = new Set<string>();
   private lastFrameAt = 0;
-  private look: Look = { yaw: 0, pitch: 0 };
-  private readonly pointers = new Map<number, Point>();
-  private gesture: Gesture | null = null;
 
   private viewMode: ViewMode = DEFAULT_VIEW_MODE;
   private readonly viewLayer = new ViewModeLayer();
@@ -99,8 +90,6 @@ export class SandboxEngine {
 
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 2000);
     this.camera.position.set(-16, 9, -15);
-    this.look = lookFrom(this.camera.position, START_TARGET) ?? this.look;
-    this.applyLook();
 
     this.gizmo = new TransformControls(this.camera, canvas);
     this.gizmo.setMode("translate");
@@ -111,7 +100,7 @@ export class SandboxEngine {
     this.gizmo.addEventListener("dragging-changed", (event) => {
       const dragging = (event as unknown as { value: boolean }).value;
       if (dragging) {
-        this.dropPointers();
+        this.controls.release();
         this.dragStart = this.gizmo.object?.position.clone() ?? null;
       } else {
         this.commitDrag();
@@ -121,6 +110,13 @@ export class SandboxEngine {
     const helper = this.gizmo.getHelper();
     helper.visible = false;
     this.scene.add(helper);
+
+    this.controls = new FirstPersonControls(this.camera, canvas, {
+      gizmoBusy: () => this.gizmo.dragging,
+      frozen: () => this.render !== null,
+      onTap: (event) => this.pick(event),
+    });
+    this.controls.lookAt(START_TARGET);
 
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
@@ -137,12 +133,6 @@ export class SandboxEngine {
     this.colliderOverlay.name = "collider-overlay";
     this.scene.add(this.sky, this.sun, this.sun.target, this.ambient, this.selectionBox, this.colliderOverlay);
 
-    canvas.addEventListener("pointerdown", this.onPointerDown);
-    canvas.addEventListener("pointermove", this.onPointerMove);
-    canvas.addEventListener("pointerup", this.onPointerUp);
-    canvas.addEventListener("pointercancel", this.onPointerCancel);
-    canvas.addEventListener("wheel", this.onWheel, { passive: false });
-    canvas.addEventListener("contextmenu", this.onContextMenu);
     this.observeResize();
     this.loop();
   }
@@ -325,77 +315,6 @@ export class SandboxEngine {
     return found;
   }
 
-  private readonly onPointerDown = (event: PointerEvent): void => {
-    if (this.gizmo.dragging || this.render !== null) return;
-    if (event.pointerType === "mouse" && event.button !== 0 && event.button !== 2) return;
-    if (!this.canvas.hasPointerCapture(event.pointerId)) this.canvas.setPointerCapture(event.pointerId);
-    const at = { x: event.clientX, y: event.clientY };
-    this.pointers.set(event.pointerId, at);
-    if (this.pointers.size === 1) this.gesture = { id: event.pointerId, button: event.button, start: at, tap: true };
-    else if (this.gesture !== null) this.gesture.tap = false;
-  };
-
-  private readonly onPointerMove = (event: PointerEvent): void => {
-    const last = this.pointers.get(event.pointerId);
-    if (last === undefined) return;
-    const at = { x: event.clientX, y: event.clientY };
-    const others = [...this.pointers].filter(([id]) => id !== event.pointerId).map(([, point]) => point);
-    this.pointers.set(event.pointerId, at);
-    if (this.gizmo.dragging || this.render !== null) return;
-
-    const gesture = this.gesture;
-    if (gesture?.id === event.pointerId && !isClick(gesture.start, at)) gesture.tap = false;
-
-    const other = others[0];
-    if (other !== undefined) {
-      const step = twoFingerStep([last, other], [at, other]);
-      this.moveBy(panDelta(this.look, step.dx, step.dy));
-      this.moveBy(along(this.look, step.metres));
-      return;
-    }
-    const dx = at.x - last.x;
-    const dy = at.y - last.y;
-    if (gesture?.button === 2) this.moveBy(panDelta(this.look, dx, dy));
-    else this.turnBy(dx, dy);
-  };
-
-  private readonly onPointerUp = (event: PointerEvent): void => {
-    const gesture = this.endPointer(event.pointerId);
-    if (gesture === null || gesture.id !== event.pointerId || !gesture.tap || gesture.button !== 0) return;
-    if (this.gizmo.dragging || !isClick(gesture.start, { x: event.clientX, y: event.clientY })) return;
-    this.pick(event);
-  };
-
-  private readonly onPointerCancel = (event: PointerEvent): void => {
-    this.endPointer(event.pointerId);
-  };
-
-  private endPointer(id: number): Gesture | null {
-    if (!this.pointers.delete(id)) return null;
-    if (this.canvas.hasPointerCapture(id)) this.canvas.releasePointerCapture(id);
-    const gesture = this.gesture;
-    if (this.pointers.size === 0) this.gesture = null;
-    return gesture;
-  }
-
-  private dropPointers(): void {
-    for (const id of this.pointers.keys()) {
-      if (this.canvas.hasPointerCapture(id)) this.canvas.releasePointerCapture(id);
-    }
-    this.pointers.clear();
-    this.gesture = null;
-  }
-
-  private readonly onWheel = (event: WheelEvent): void => {
-    event.preventDefault();
-    if (this.gizmo.dragging || this.render !== null) return;
-    this.moveBy(along(this.look, wheelMetres(event)));
-  };
-
-  private readonly onContextMenu = (event: Event): void => {
-    event.preventDefault();
-  };
-
   private pick(event: PointerEvent): void {
     if (this.generated === null) return;
 
@@ -410,20 +329,6 @@ export class SandboxEngine {
     const first = hits.find((hit) => isShown(hit.object))?.object;
     const id = first?.name.includes(":") === true ? (first.name.split(":")[1] ?? null) : null;
     this.events.onSelect(id);
-  }
-
-  private applyLook(): void {
-    this.camera.rotation.set(this.look.pitch, this.look.yaw, 0, "YXZ");
-  }
-
-  private turnBy(dx: number, dy: number): void {
-    this.look = turn(this.look, dx, dy);
-    this.applyLook();
-  }
-
-  private moveBy(delta: Vec3): void {
-    const position = this.camera.position;
-    position.set(position.x + delta.x, aboveGround(position.y + delta.y), position.z + delta.z);
   }
 
   private commitDrag(): void {
@@ -469,7 +374,7 @@ export class SandboxEngine {
         .join(" · "),
     });
     this.render = session;
-    this.dropPointers();
+    this.controls.release();
     this.gizmo.getHelper().visible = false;
     this.selectionBox.visible = false;
 
@@ -529,10 +434,7 @@ export class SandboxEngine {
   }
 
   frameShot(shot: Shot): void {
-    const target = frameShot(this.camera, shot);
-    this.look = lookFrom(this.camera.position, target) ?? this.look;
-    this.applyLook();
-    this.camera.position.y = aboveGround(this.camera.position.y);
+    this.controls.lookAt(frameShot(this.camera, shot));
   }
 
   private viewportRenderCamera(settings: RenderSettings): THREE.PerspectiveCamera {
@@ -561,8 +463,7 @@ export class SandboxEngine {
   }
 
   private fly(deltaSeconds: number): void {
-    if (this.flyKeys.size === 0 || this.gizmo.dragging) return;
-    this.moveBy(flyDelta(this.flyKeys, this.look.yaw, deltaSeconds));
+    if (!this.gizmo.dragging) this.controls.fly(this.flyKeys, deltaSeconds);
   }
 
   private observeResize(): void {
@@ -599,12 +500,6 @@ export class SandboxEngine {
   dispose(): void {
     this.disposed = true;
     cancelAnimationFrame(this.frame);
-    this.canvas.removeEventListener("pointerdown", this.onPointerDown);
-    this.canvas.removeEventListener("pointermove", this.onPointerMove);
-    this.canvas.removeEventListener("pointerup", this.onPointerUp);
-    this.canvas.removeEventListener("pointercancel", this.onPointerCancel);
-    this.canvas.removeEventListener("wheel", this.onWheel);
-    this.canvas.removeEventListener("contextmenu", this.onContextMenu);
     this.resizeObserver?.disconnect();
     this.cancelRender();
     this.viewLayer.clear();
@@ -612,6 +507,7 @@ export class SandboxEngine {
     this.geometryCache.dispose();
     this.gizmo.detach();
     this.gizmo.dispose();
+    this.controls.dispose();
 
     this.sky.geometry.dispose();
     (this.sky.material as THREE.Material).dispose();

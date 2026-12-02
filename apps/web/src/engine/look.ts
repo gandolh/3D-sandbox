@@ -5,9 +5,9 @@ const DEGREE = Math.PI / 180;
 export const LOOK_RADIANS_PER_PIXEL = 0.25 * DEGREE;
 export const MAX_PITCH = 89 * DEGREE;
 export const CLICK_SLOP_PX = 4;
-export const WHEEL_STEP_METRES = 0.5;
-export const PIXELS_PER_NOTCH = 100;
-export const MAX_NOTCHES_PER_EVENT = 3;
+const WHEEL_STEP_METRES = 0.5;
+const PIXELS_PER_NOTCH = 100;
+const MAX_NOTCHES_PER_EVENT = 3;
 export const PAN_METRES_PER_PIXEL = 0.02;
 export const PINCH_METRES_PER_PIXEL = 0.02;
 
@@ -25,7 +25,7 @@ export interface Point {
   y: number;
 }
 
-export function clampPitch(pitch: number): number {
+function clampPitch(pitch: number): number {
   return Math.min(MAX_PITCH, Math.max(-MAX_PITCH, pitch));
 }
 

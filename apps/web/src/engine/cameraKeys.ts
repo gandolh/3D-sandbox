@@ -1,4 +1,4 @@
-export const DOWN_CODES: ReadonlySet<string> = new Set(["ControlLeft", "ControlRight"]);
+const DOWN_CODES: ReadonlySet<string> = new Set(["ControlLeft", "ControlRight"]);
 const SHIFT_CODES: ReadonlySet<string> = new Set(["ShiftLeft", "ShiftRight"]);
 
 export const FLY_CODES: ReadonlySet<string> = new Set([
