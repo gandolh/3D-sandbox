@@ -1646,3 +1646,16 @@ state is `dialog: { kind: "keys" }`. Folded into [decisions-web.md](wiki/decisio
 [verify/2026-12-02-keys](verify/2026-12-02-keys/). Todo filed: letter keys on a focused select also fly the camera
 (`startsFly` lacks `takesLetters`). Ships with `node cli.ts solstice deploy`. Brief:
 [15](briefs/done/15-a-keys-manual-opens-with-the-question-mark.md).
+
+## 2026-12-02: Greenhollow gets a clear entrance and five good rooms
+
+The wall in the entrance (`P-hall-e` on the front door's centre line) is gone. Greenhollow now has six rooms: a small
+L-shaped hall (10.1 m²) behind the front door, the bathroom (5.8 m²) and two bedrooms (13.4, 13.5 m²) along the street
+front, and a living room (53.9 m², hearth on `P-chimney`) and a kitchen-diner (23.9 m²) on the garden side. Partitions
+are `P-band`, `P-east`, `P-bath-w`, `P-bath-e`, `P-bath-n` and `P-chimney`; they meet the outer walls at their inside
+faces. `w-f2` is the bathroom window and `w-e2` the kitchen window. The larder and third bedroom are gone. `planSvg`
+puts a room's label at its pole of inaccessibility when the bounding-box centre lies outside the room (the L-shaped
+hall); the other two sheets are byte-identical. The web editor's plan view labels rooms by its own rule and still puts
+"HALL" over the bathroom: a follow-up in `apps/web`. Shots and the before and after plan sheets in
+[verify/2026-12-02-plan](verify/2026-12-02-plan/). Ships with `node cli.ts solstice deploy`. Brief:
+[16](briefs/done/16-greenhollow-gets-a-clear-entrance-and-five-good-rooms.md).

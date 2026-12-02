@@ -125,3 +125,14 @@ All settled. None of them is open.
 - Asked 2026-12-02 (owner): the wall in the entrance, the spacing of the rooms, and (answered the same day) one big
   living room, two bedrooms, a kitchen and a bathroom. Keeping a small hall is the controller's call; the layout, the
   window changes and the label rule are the controller's calls, made from the plan.
+
+## Outcome (2026-12-02)
+
+Built as planned, no number changed: lint 0 errors and 0 warnings, areas 10.1 / 5.8 / 13.4 / 13.5 / 53.9 / 23.9 m². Room ids in
+the scene are `r-hall`, `r-bath`, `r-bed-1`, `r-bed-2`, `r-living`, `r-kitchen`. The label rule is `labelPoint` in
+`packages/drawing/src/plan.ts`. Pinned test updated: the door list in `packages/geometry/test/geometry.test.ts` (title
+now "gives every room its own door"); the physics front-door walk needed no change. Shots in
+`corpus/verify/2026-12-02-plan/`: the "before" approach and plan shots were taken at 17:20, the "after" ones at 12:30;
+no 390 px shot of the 3D view or the plan view is possible (the viewport is 0 px wide there), so at 390 only the
+"No roofs from above" and approach frames exist, and they show the empty strip. Found, not fixed: the web editor's own
+plan labels (`apps/web`) still centre "HALL" on its bounding box, over the bathroom.
