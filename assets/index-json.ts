@@ -1,3 +1,4 @@
+import type { SceneDocument } from "@solstice/schema";
 import type { ManifestEntry } from "./manifest.ts";
 
 export interface AssetIndex {
@@ -33,6 +34,26 @@ export function assetIndex(entries: readonly IndexedEntry[]): AssetIndex {
               meta: `${source}/${slug}/${impostor.meta}`,
             },
           ],
+    ),
+  };
+}
+
+export interface AssetNeeds {
+  models: string[];
+  impostors: string[];
+  materials: string[];
+}
+
+const distinct = (ids: Iterable<string>): string[] => [...new Set(ids)].sort();
+
+export function assetsNamedBy(doc: Pick<SceneDocument, "subject" | "context" | "materials">): AssetNeeds {
+  return {
+    models: distinct(doc.subject.placements.map((p) => p.asset)),
+    impostors: distinct(doc.context.scatter.flatMap((f) => f.assets)),
+    materials: distinct(
+      Object.values(doc.materials).flatMap((m) =>
+        m.source === "procedural" || m.slug === undefined ? [] : [`${m.source}/${m.slug}`],
+      ),
     ),
   };
 }
