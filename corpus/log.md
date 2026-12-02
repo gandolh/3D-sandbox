@@ -1608,3 +1608,18 @@ It also checks the terrain's area against `polygonNetArea` of the site less the 
 [verify/2026-12-02-floor](verify/2026-12-02-floor/): the pond and the house floor before and after. The call is in
 [decisions-geometry.md](wiki/decisions-geometry.md). Ships with `node cli.ts solstice deploy`. Brief:
 [12](briefs/done/12-the-floor-stops-flickering-against-the-grass.md).
+
+## [2026-12-02] build | 13 The camera is a first-person free flyer
+
+The orbit is gone. The viewport camera keeps a position, a yaw and a pitch clamped to ±89°, and starts where the orbit
+started. Left-drag turns the view in place (0.25° a pixel, the scene following the pointer), right-drag pans along the
+camera's right and up, the wheel moves 0.5 m a notch along the view (three times with Shift), one finger turns and two
+pinch and pan. A press selects on release and only under 4 px of travel, so a drag only looks; a press the gizmo takes
+neither looks nor selects. W, A, S and D move on the ground plane, Space goes up and either Ctrl down beside E and Q,
+at 4 m/s (12 with Shift), and the eye stays 0.2 m above the ground. While Ctrl flies down a `beforeunload` listener
+makes Ctrl+W ask before leaving; Space is left to a focused button or other control, and a press on the canvas blurs
+it. Framing a shot turns the camera to the shot's target. Code: `engine/cameraKeys.ts`, `engine/look.ts`,
+`engine/firstPersonControls.ts`, `ui/cameraKeyRules.ts`, `SandboxEngine`. Folded into
+[decisions-web.md](wiki/decisions-web.md), "The first-person camera". Shots in
+[verify/2026-12-02-camera](verify/2026-12-02-camera/). Ships with `node cli.ts solstice deploy`. Brief:
+[13](briefs/done/13-the-camera-is-a-first-person-free-flyer.md).

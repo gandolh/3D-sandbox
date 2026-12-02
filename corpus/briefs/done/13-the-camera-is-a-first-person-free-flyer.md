@@ -108,3 +108,62 @@ All settled. None of them is open.
 
 - Asked 2026-12-02 (owner): Space up, Ctrl down, first person with free movement. Dropping the orbit, drag-to-look, the
   speeds, keeping E and Q, the `beforeunload` guard and the click threshold are the controller's calls.
+
+## Outcome
+
+Built 2026-12-02. `OrbitControls` is gone. The camera keeps a position, a yaw and a pitch (±89°) and starts where the
+orbit started, looking at the same spot, so the first view is unchanged: the before and after start shots are
+pixel-identical in the viewport. `engine/cameraKeys.ts` turns the held keys and the yaw into a move (Space and either
+Ctrl join E and Q, 4 m/s or 12 with Shift, `aboveGround` keeps the eye 0.2 m up). `engine/look.ts` holds the look, pan,
+wheel, pinch and click maths. `engine/firstPersonControls.ts` is the pointer, wheel and touch handling: left-drag
+turns, right-drag pans, the wheel moves along the view, one finger turns, two pinch and pan, and a press selects on
+release under 4 px. `ui/cameraKeyRules.ts` binds the keys on `window`, leaves Space to focused controls, blurs the
+focused control on a canvas press and holds the `beforeunload` guard while Ctrl flies down. The calls are in
+[decisions-web.md](../../wiki/decisions-web.md), "The first-person camera".
+
+- **Commits:** 1ce168d "Space and Ctrl fly the camera up and down at a fixed speed" (step 1), 26b0b53 "Add the look
+  maths for a first-person camera" (step 2), 6f41419 "Replace the orbit with a first-person camera" (step 3), 4c01614
+  "Guard Ctrl+W while Ctrl flies down, and leave Space to focused controls" (step 4), bdc7446 "Move the first-person
+  controls out of SandboxEngine" (see Deviations), then the closeout commit.
+- **Checks run:** `npm run check` exits 0 at bdc7446 (all twelve steps, 898 tests), including
+  `apps/web/test/camera-keys.test.ts`, `look.test.ts` and `camera-key-rules.test.tsx`. The closeout commit changes only
+  `corpus/`, and `npm run lint:corpus` passed after it. The dev app was tried on the final code in headless Chromium on
+  SwiftShader (below).
+- **Checks skipped:** the 390x844 dark shots (the layout has no phone width; the viewport is 0 px wide there, already
+  under Open in [status.md](../../wiki/status.md)). A real Ctrl+W was never sent: the guard was checked by dispatching a
+  cancelable `beforeunload` while Ctrl was held (prevented) and after its release (not). No render: software GL does
+  not finish one, so "a render stops every camera move" and "a click during a render still selects" are read from the
+  code, not run. Touch ran through CDP at desktop width, not on an Android phone. Shift+wheel as `deltaX` and line or
+  page wheel deltas are covered by unit tests only.
+- **Owner steps:** `node cli.ts solstice deploy` from the vps-deploy checkout (web client only). Then once, on the live
+  site: hold Ctrl and press W; the browser should ask before leaving instead of closing the tab.
+
+The shots are in [verify/2026-12-02-camera](../../verify/2026-12-02-camera/): headless Chromium on SwiftShader, the dev
+server on the bundled scenes, Greenhollow with the solar clock at 12:30, 1280x800 light. Before: the start view, a
+200 px left-drag (the orbit swings round its target) and the Approach shot. After: the same three (the drag now turns
+in place), the walk from the gate to the front door with W, Ctrl down to the hall floor and Space up over the walls,
+Ctrl held outside until the eye stops at the floor, a click that selects B-01, a gizmo drag that moves it (Undo reads
+"Undo Move B-01"), six wheel notches forward, a right-drag pan, Colliders ticked then the canvas clicked and Space held
+(the camera rises and Colliders stays ticked), touch (one finger turns, a pinch moves forward, two fingers pan, a tap
+selects B-01) and Greenhollow's other three shots framed. The Approach pair differs along edges by a small shift. The
+new aim matches `shotCamera`'s in `look.test.ts`; the before was framed in the page load that had just orbit-dragged,
+and `OrbitControls`' damping keeps turning for a while after a drag, which is the likely cause (not confirmed).
+
+Deviations:
+
+- Shift counts with Ctrl held, though the brief keeps every other key with Ctrl held ignored: Shift alone is no browser
+  shortcut, and without it a fast descent would depend on which key went down first
+  (`apps/web/src/engine/cameraKeys.ts:73`).
+- A keydown without `ctrlKey` while Ctrl is held as the down key releases it and its guard, for a Ctrl whose keyup went
+  to another window (`apps/web/src/ui/cameraKeyRules.ts:65`).
+- Two files the brief does not name: `ui/cameraKeyRules.ts` with `test/camera-key-rules.test.tsx`, so the key rules
+  and the guard can be tested without a WebGL renderer, and `engine/firstPersonControls.ts`, because check-structure's
+  rule 11 flagged `SandboxEngine.ts` at 651 lines with the handlers inline. The engine is now 547 lines, below the 564
+  it had. That split is a fifth code commit beyond the brief's four steps.
+- The pan and pinch scale (0.02 m a pixel) and the drag direction (the scene follows the pointer) were not in the
+  brief; each is one constant or sign in `engine/look.ts`.
+
+Seen while checking: after a shot is picked, focus stays in the shot menu until a click in the view, so keys go to
+the menu; and Base UI hands focus back to the trigger when the popup finishes closing, which undoes a click in the view
+made during that close (a 100 ms transition that took seconds under SwiftShader). Asked on the board; recorded in
+decisions-web.md, not changed. The README still says "orbit" (line 13); it was outside this brief's files.

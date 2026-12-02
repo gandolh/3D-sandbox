@@ -1,6 +1,6 @@
 ---
-summary: Locked calls about the web app's controls (2026-11-11) — Base UI under components/ui, which wrapper does what, what stays native or on a title, the plan popovers, the Light, Dark and System switch with Solstice's dark first visit, the camera's fly keys, and the View menu (Current, No roofs, Blueprint; 2026-11-30). Read before adding a control, touching the theme or changing how the viewport draws.
-updated: 2026-11-30
+summary: Locked calls about the web app's controls (2026-11-11) — Base UI under components/ui, which wrapper does what, what stays native or on a title, the plan popovers, the Light, Dark and System switch with Solstice's dark first visit, the first-person camera (2026-12-02), and the View menu (Current, No roofs, Blueprint; 2026-11-30). Read before adding a control, touching the theme or changing how the viewport draws.
+updated: 2026-12-02
 ---
 
 # Web decisions
@@ -54,21 +54,63 @@ a path-traced render cannot be judged for exposure against a light surround. The
 `Select`, because a device-only picker is a filter-like choice (rule 16): three options worth showing at once, and
 an arrow key may try each, since nothing is saved to a server.
 
-## The camera's fly keys
+## The first-person camera
 
-Added 2026-11-30, after the owner asked for WASD. W and S move along the view direction flattened onto the ground,
-A and D strafe, E rises, Q sinks, Shift is three times faster. The camera and `OrbitControls`' target move by the same
-vector, so the next orbit turns about the new spot. The speed is 0.6 of the camera-to-target distance per second
-(floored at 0.5 m of distance), times the frame's delta time capped at 0.1 s, so a step feels alike near and far and a
-background tab cannot throw the camera. Two keys at once go no faster than one. Looking straight down, the camera's up
-vector stands in for the flattened view direction.
+Since 2026-12-02, after the owner asked for Space up, Ctrl down and "a 1st person with free move". It replaces
+`OrbitControls` and the fly keys added on 2026-11-30 on top of it, and so overrides that day's ruling that the camera
+and an orbit target move together. The camera keeps a position, a yaw about world Y and a pitch clamped to ±89°; there
+is no target. It starts where the orbit started, at (-16, 9, -15) looking at (0, 2, 0).
 
-Keys are read by `KeyboardEvent.code`, so AZERTY and QWERTY share the same physical keys. `Viewport` binds them on
-`window`; a press is ignored in a text field (`editsText`), while the plan is open, and with Ctrl, Alt or Meta held, and
-a release is never ignored. A window blur, the tab hiding or the plan opening drops every held key. The engine moves the
-camera in its frame loop (`SandboxEngine.fly`); the pure part, key set and delta to a movement vector, is
-`engine/cameraKeys.ts`. The camera's place is not part of the scene document and nothing is saved. The app has no help
-or shortcut text, so none was added.
+**The mouse and touch.** Left-drag turns the view in place, a quarter of a degree a pixel, and the scene follows the
+pointer: a drag right turns left and a drag down looks up, as the orbit's drag felt and as a grab in a street-level
+viewer does. Right-drag pans along the camera's right and up vectors at 0.02 m a pixel, also following the pointer. The
+wheel moves along the view, 0.5 m a notch, three times with Shift; a notch is 100 px, three lines or a page, and one
+event moves at most three notches. Chrome sends Shift+wheel as `deltaX`, which is read when `deltaY` is 0. The canvas
+`preventDefault`s every wheel event, so Ctrl+wheel and a trackpad pinch move the camera and never zoom the page, and it
+suppresses the context menu, as `OrbitControls` did. One finger turns, two fingers pan by their midpoint and move along
+the view by their spread (0.02 m a pixel), and the canvas carries `touch-none`. No pointer lock: the editor needs the
+pointer for picking and the gizmo, and drag-to-look is how web model viewers do first person.
+
+**A click selects, a drag only looks.** A press selects on release, with the left button or a single touch, and only
+if the pointer never went 4 px from where it went down. A press the gizmo takes is not tracked, so it neither looks nor
+selects: TransformControls' listeners run first, so `gizmo.dragging` is already true at the engine's pointer-down, and
+already false again at its pointer-up. The gizmo's drag and a render stop every look, pan, wheel and touch move, as they
+disabled the orbit; a click during a render still selects, as it did before.
+
+**The keys.** W and S move along the view flattened onto the ground, A and D strafe, Space goes up, either Ctrl goes
+down, E and Q stay as a second up and down pair (they sit beside WASD and make no browser shortcut), Shift is three
+times faster. The speed is fixed: 4 m/s, 12 with Shift, times the frame's delta capped at 0.1 s, so a background tab
+cannot throw the camera. Two keys at once go no faster than one, and two keys for the same way (Space and E) count once.
+Keys are read by `KeyboardEvent.code`, so AZERTY and QWERTY share the same physical keys. Every move, framing a shot
+included, keeps the eye at least 0.2 m above the ground (`aboveGround`).
+
+**What the keys ignore.** Any key in a text field (`editsText`) or while the plan is open, so the plan's Space+drag pan
+and tool keys never meet them; any key with Alt or Meta held; any key with Ctrl held except Ctrl itself and Shift, so
+Ctrl+Z stays undo and a fast descent does not depend on whether Shift or Ctrl went down first. Space is left to a
+focused control that Space presses (`takesSpace`: a button, input, select, textarea or summary, or the role button,
+checkbox, radio, switch, combobox, slider, spinbutton, tab, option or a menu item, which covers every Base UI wrapper in
+the toolbar). A press on the canvas blurs the focused control, so after a click in the view Space flies. When Space
+flies its default, the page scroll, is prevented, repeats included. A window blur, the tab hiding or the plan opening
+drops every held key, and a release is never ignored.
+
+**Ctrl and the browser.** A page cannot stop Ctrl+W (close tab), Ctrl+T or Ctrl+N in Chrome. So while Ctrl is held as
+the down key a `beforeunload` listener calls `preventDefault()`, and Ctrl+W pressed by habit asks "Leave site?" instead
+of closing the tab. The listener comes off on the last Ctrl's keyup, a blur, the tab hiding, the plan opening, or a
+keydown without `ctrlKey` (a Ctrl whose keyup went to another window), so it does not stay on the page.
+
+**Shots.** `frameShot` places the camera at the shot's position with the shot's field of view and turns it to the
+shot's target with `lookFrom`, the yaw and pitch that `shotCamera`'s `lookAt` gives (a test compares the two for five
+shots). A viewport render clones the camera as it is.
+
+**Where it lives.** `engine/cameraKeys.ts` (keys and yaw to a movement vector, `startsFly`, `aboveGround`),
+`engine/look.ts` (the look, pan, wheel, pinch and click maths), `engine/firstPersonControls.ts` (the pointer, wheel and
+touch handlers, holding the yaw and pitch, as `OrbitControls` was a class of its own), `ui/cameraKeyRules.ts`
+(`bindCameraKeys`, `takesSpace`, `blurFocusedControl`) and `SandboxEngine` (the gizmo and render hooks and the frame
+loop). The camera's place is not part of the scene document, and nothing is saved.
+
+**Seen while checking it (2026-12-02).** After a shot is picked, focus stays in the shot menu until a click in the view,
+so keys go to the menu. Base UI hands focus back to the menu's trigger when the popup finishes closing, so a click in
+the view during that close is undone: the close is a 100 ms transition, which took several seconds under SwiftShader.
 
 ## The View menu
 

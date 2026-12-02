@@ -1,6 +1,6 @@
 ---
 summary: What Solstice is, who authors what, and the top-level layout — read this first if you have never seen the project.
-updated: 2026-11-06
+updated: 2026-12-02
 ---
 
 # Overview
@@ -42,7 +42,7 @@ a language model and the thing reading it is a geometry generator.
 
 ## What it can do today
 
-Open any of three bundled scenes, orbit it, select and edit walls and
+Open any of three bundled scenes, fly through it in first person, select and edit walls and
 placements, watch the sun move across a real day, drop furniture onto the floor
 it is standing over, and path-trace a named shot — or the whole shot list
 unattended — at its own camera, clock and resolution. Trees and
