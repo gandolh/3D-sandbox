@@ -17,6 +17,42 @@ export interface DropResult {
   restingOn: string | null;
 }
 
+export type Point = [number, number, number];
+
+export const WALKER = {
+  height: 1.75,
+  crouchHeight: 1.15,
+  radius: 0.25,
+  eye: 1.62,
+  crouchEye: 1.0,
+  step: 0.3,
+  stepWidth: 0.2,
+  snap: 0.3,
+  gap: 0.01,
+  gravity: 9.81,
+  maxFall: 20,
+  jump: 4.5,
+} as const;
+
+export interface WalkIntent {
+  jump?: boolean;
+  crouch?: boolean;
+}
+
+export interface WalkStep {
+  translation: Point;
+  grounded: boolean;
+  crouched: boolean;
+}
+
+export type StandingSpot =
+  { found: true; feet: Point } | { found: false; reason: "inside" | "nothing below" | "no room" };
+
+const WALKER_GROUPS = 0x0002_0000;
+const SCENE_QUERY = 0xffff_0001;
+const MAX_DROP = 1000;
+const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
+
 let initialised: Promise<void> | null = null;
 
 export const initPhysics = async (): Promise<void> => {
@@ -37,6 +73,7 @@ function shapeOf(collider: CuboidCollider): RAPIER.ColliderDesc {
 export class PhysicsWorld {
   private readonly world: RAPIER.World;
   private readonly byHandle = new Map<number, CuboidCollider>();
+  private readonly walkers = new Set<Walker>();
 
   readonly colliders: readonly CuboidCollider[];
 
@@ -122,8 +159,38 @@ export class PhysicsWorld {
 
   overlaps(at: [number, number, number], halfExtents: [number, number, number]): boolean {
     const shape = new RAPIER.Cuboid(...halfExtents);
-    const hit = this.world.intersectionWithShape({ x: at[0], y: at[1], z: at[2] }, { x: 0, y: 0, z: 0, w: 1 }, shape);
+    const hit = this.world.intersectionWithShape(
+      { x: at[0], y: at[1], z: at[2] },
+      IDENTITY,
+      shape,
+      undefined,
+      SCENE_QUERY,
+    );
     return hit !== null;
+  }
+
+  standingSpotBelow(eye: Point): StandingSpot {
+    const origin = { x: eye[0], y: eye[1], z: eye[2] };
+    if (this.world.projectPoint(origin, true, undefined, SCENE_QUERY)?.isInside === true) {
+      return { found: false, reason: "inside" };
+    }
+    const hit = this.world.castRay(
+      new RAPIER.Ray(origin, { x: 0, y: -1, z: 0 }),
+      MAX_DROP,
+      true,
+      undefined,
+      SCENE_QUERY,
+    );
+    if (hit === null) return { found: false, reason: "nothing below" };
+    const feet: Point = [eye[0], eye[1] - hit.timeOfImpact, eye[2]];
+    if (!roomAt(this.world, feet, false)) return { found: false, reason: "no room" };
+    return { found: true, feet };
+  }
+
+  createWalker(feet: Point, options: { crouched?: boolean } = {}): Walker {
+    const walker = new Walker(this.world, feet, options.crouched === true, (gone) => this.walkers.delete(gone));
+    this.walkers.add(walker);
+    return walker;
   }
 
   private surfaceBelow(
@@ -176,9 +243,116 @@ export class PhysicsWorld {
   }
 
   dispose(): void {
+    for (const walker of [...this.walkers]) walker.dispose();
     this.world.free();
     this.byHandle.clear();
   }
+}
+
+export class Walker {
+  private readonly world: RAPIER.World;
+  private readonly controller: RAPIER.KinematicCharacterController;
+  private readonly collider: RAPIER.Collider;
+  private readonly onDispose: (walker: Walker) => void;
+  private at: Point;
+  private rising = 0;
+  private onGround = false;
+  private low: boolean;
+  private gone = false;
+
+  constructor(world: RAPIER.World, feet: Point, crouched: boolean, onDispose: (walker: Walker) => void) {
+    this.world = world;
+    this.at = [...feet];
+    this.low = crouched;
+    this.onDispose = onDispose;
+    const centre = centreOf(feet, crouched);
+    this.collider = world.createCollider(
+      RAPIER.ColliderDesc.capsule(halfHeightOf(crouched), WALKER.radius)
+        .setTranslation(centre.x, centre.y, centre.z)
+        .setCollisionGroups(WALKER_GROUPS),
+    );
+    this.controller = world.createCharacterController(WALKER.gap);
+    this.controller.setUp({ x: 0, y: 1, z: 0 });
+    this.controller.setSlideEnabled(true);
+    this.controller.enableAutostep(WALKER.step, WALKER.stepWidth, false);
+    this.controller.enableSnapToGround(WALKER.snap);
+    this.controller.setApplyImpulsesToDynamicBodies(false);
+  }
+
+  get feet(): Point {
+    return [...this.at];
+  }
+
+  get eye(): Point {
+    return [this.at[0], this.at[1] + (this.low ? WALKER.crouchEye : WALKER.eye), this.at[2]];
+  }
+
+  get grounded(): boolean {
+    return this.onGround;
+  }
+
+  get crouched(): boolean {
+    return this.low;
+  }
+
+  get disposed(): boolean {
+    return this.gone;
+  }
+
+  move(desired: { x: number; z: number }, deltaSeconds: number, intent: WalkIntent = {}): WalkStep {
+    if (this.gone) return { translation: [0, 0, 0], grounded: false, crouched: this.low };
+    const dt = Math.max(0, deltaSeconds);
+    this.crouch(intent.crouch === true);
+    if (intent.jump === true && this.onGround) this.rising = WALKER.jump;
+    this.rising = Math.max(this.rising - WALKER.gravity * dt, -WALKER.maxFall);
+
+    const wanted = { x: desired.x, y: this.rising * dt, z: desired.z };
+    this.controller.computeColliderMovement(this.collider, wanted, undefined, SCENE_QUERY);
+    const moved = this.controller.computedMovement();
+    this.onGround = this.controller.computedGrounded();
+    if (this.onGround && this.rising < 0) this.rising = 0;
+    if (this.rising > 0 && moved.y < wanted.y - 1e-4) this.rising = 0;
+
+    this.at = [this.at[0] + moved.x, this.at[1] + moved.y, this.at[2] + moved.z];
+    this.collider.setTranslation(centreOf(this.at, this.low));
+    return { translation: [moved.x, moved.y, moved.z], grounded: this.onGround, crouched: this.low };
+  }
+
+  dispose(): void {
+    if (this.gone) return;
+    this.gone = true;
+    this.world.removeCharacterController(this.controller);
+    this.world.removeCollider(this.collider, false);
+    this.onDispose(this);
+  }
+
+  private crouch(down: boolean): void {
+    if (down === this.low) return;
+    if (!down && !roomAt(this.world, this.at, false, this.collider)) return;
+    this.low = down;
+    this.collider.setHalfHeight(halfHeightOf(down));
+    this.collider.setTranslation(centreOf(this.at, down));
+  }
+}
+
+function roomAt(world: RAPIER.World, feet: Point, crouched: boolean, except?: RAPIER.Collider): boolean {
+  const hit = world.intersectionWithShape(
+    centreOf(feet, crouched),
+    IDENTITY,
+    new RAPIER.Capsule(halfHeightOf(crouched), WALKER.radius),
+    undefined,
+    SCENE_QUERY,
+    except,
+  );
+  return hit === null;
+}
+
+function halfHeightOf(crouched: boolean): number {
+  return ((crouched ? WALKER.crouchHeight : WALKER.height) - 2 * WALKER.radius) / 2;
+}
+
+function centreOf(feet: Point, crouched: boolean): { x: number; y: number; z: number } {
+  return { x: feet[0], y: feet[1] + WALKER.gap + WALKER.radius + halfHeightOf(crouched), z: feet[2] };
 }
 
 const SPACING = 0.25;
