@@ -1,17 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { flyDelta, MAX_DELTA_SECONDS, SPEED_PER_DISTANCE, startsFly } from "../src/engine/cameraKeys.js";
+import {
+  aboveGround,
+  FAST_FACTOR,
+  flyDelta,
+  isDownKey,
+  MAX_DELTA_SECONDS,
+  MIN_EYE_HEIGHT,
+  SPEED,
+  startsFly,
+} from "../src/engine/cameraKeys.js";
 
-const north = { forward: { x: 0, y: 0, z: -1 }, up: { x: 0, y: 1, z: 0 } };
+const NORTH = 0;
+const EAST = -Math.PI / 2;
 const keys = (...codes: string[]) => new Set(codes);
-const at = (set: Set<string>, view = north, distance = 10, dt = 0.1) => flyDelta(set, view, distance, dt);
-const STEP = SPEED_PER_DISTANCE * 10 * 0.1;
+const at = (set: Set<string>, yaw = NORTH, dt = 0.1) => flyDelta(set, yaw, dt);
+const STEP = SPEED * 0.1;
 
 describe("flyDelta", () => {
   it("moves nowhere with no key held", () => {
     expect(at(keys())).toEqual({ x: 0, y: 0, z: 0 });
   });
 
-  it("W goes forward and S back", () => {
+  it("W goes forward and S back, facing north", () => {
     expect(at(keys("KeyW")).z).toBeCloseTo(-STEP);
     expect(at(keys("KeyS")).z).toBeCloseTo(STEP);
   });
@@ -21,33 +31,42 @@ describe("flyDelta", () => {
     expect(at(keys("KeyA")).x).toBeCloseTo(-STEP);
   });
 
-  it("E rises and Q sinks", () => {
+  it("Space rises straight up", () => {
+    const d = at(keys("Space"));
+    expect(d.y).toBeCloseTo(STEP);
+    expect(Math.hypot(d.x, d.z)).toBeCloseTo(0);
+  });
+
+  it("either Ctrl sinks", () => {
+    expect(at(keys("ControlLeft")).y).toBeCloseTo(-STEP);
+    expect(at(keys("ControlRight")).y).toBeCloseTo(-STEP);
+  });
+
+  it("E rises and Q sinks, as a second pair", () => {
     expect(at(keys("KeyE")).y).toBeCloseTo(STEP);
     expect(at(keys("KeyQ")).y).toBeCloseTo(-STEP);
   });
 
-  it("strafes to the right of the heading when facing east", () => {
-    const east = { forward: { x: 1, y: 0, z: 0 }, up: { x: 0, y: 1, z: 0 } };
-    const d = at(keys("KeyD"), east);
+  it("two keys for the same way go no faster than one", () => {
+    expect(at(keys("Space", "KeyE")).y).toBeCloseTo(STEP);
+    expect(at(keys("ControlLeft", "ControlRight", "KeyQ")).y).toBeCloseTo(-STEP);
+  });
+
+  it("follows the heading: W goes east and D south when facing east", () => {
+    expect(at(keys("KeyW"), EAST).x).toBeCloseTo(STEP);
+    const d = at(keys("KeyD"), EAST);
     expect(d.z).toBeCloseTo(STEP);
     expect(d.x).toBeCloseTo(0);
   });
 
-  it("flattens a downward view, so W does not dive", () => {
-    const tilted = { forward: { x: 0, y: -0.7, z: -0.7 }, up: { x: 0, y: 0.7, z: -0.7 } };
-    const d = at(keys("KeyW"), tilted);
-    expect(d.y).toBe(0);
-    expect(d.z).toBeCloseTo(-STEP);
-  });
-
-  it("uses the camera's up vector when looking straight down", () => {
-    const down = { forward: { x: 0, y: -1, z: 0 }, up: { x: 1, y: 0, z: 0 } };
-    expect(at(keys("KeyW"), down).x).toBeCloseTo(STEP);
+  it("stays on the ground plane whatever the pitch, since only the yaw goes in", () => {
+    expect(at(keys("KeyW")).y).toBe(0);
   });
 
   it("Shift triples the move, either Shift key", () => {
-    expect(at(keys("KeyW", "ShiftLeft")).z).toBeCloseTo(-3 * STEP);
-    expect(at(keys("KeyW", "ShiftRight")).z).toBeCloseTo(-3 * STEP);
+    expect(at(keys("KeyW", "ShiftLeft")).z).toBeCloseTo(-FAST_FACTOR * STEP);
+    expect(at(keys("Space", "ShiftRight")).y).toBeCloseTo(FAST_FACTOR * STEP);
+    expect(at(keys("ControlLeft", "ShiftLeft")).y).toBeCloseTo(-FAST_FACTOR * STEP);
   });
 
   it("Shift alone moves nothing", () => {
@@ -56,7 +75,8 @@ describe("flyDelta", () => {
 
   it("opposite keys cancel", () => {
     expect(at(keys("KeyW", "KeyS"))).toEqual({ x: 0, y: 0, z: 0 });
-    expect(at(keys("KeyA", "KeyD", "KeyQ", "KeyE"))).toEqual({ x: 0, y: 0, z: 0 });
+    expect(at(keys("KeyA", "KeyD", "Space", "ControlLeft"))).toEqual({ x: 0, y: 0, z: 0 });
+    expect(at(keys("KeyE", "KeyQ"))).toEqual({ x: 0, y: 0, z: 0 });
   });
 
   it("two keys at once go no faster than one", () => {
@@ -64,31 +84,96 @@ describe("flyDelta", () => {
     expect(d.x).toBeGreaterThan(0);
     expect(d.z).toBeLessThan(0);
     expect(Math.hypot(d.x, d.z)).toBeCloseTo(STEP);
-    const up = at(keys("KeyW", "KeyE"));
+    const up = at(keys("KeyW", "Space"));
     expect(Math.hypot(up.y, up.z)).toBeCloseTo(STEP);
   });
 
-  it("scales with the distance to the target, with a floor", () => {
-    expect(at(keys("KeyW"), north, 20).z).toBeCloseTo(-2 * STEP);
-    expect(at(keys("KeyW"), north, 0.01).z).toBeCloseTo(-SPEED_PER_DISTANCE * 0.5 * 0.1);
+  it("goes 4 m/s, or 12 with Shift, at any distance", () => {
+    expect(SPEED).toBe(4);
+    expect(flyDelta(keys("KeyW"), NORTH, 1 / 60).z).toBeCloseTo(-4 / 60);
+    expect(flyDelta(keys("KeyW", "ShiftLeft"), NORTH, 1 / 60).z).toBeCloseTo(-12 / 60);
   });
 
   it("scales with the frame's delta time and caps a long frame", () => {
-    expect(at(keys("KeyW"), north, 10, 0.05).z).toBeCloseTo(-STEP / 2);
-    expect(at(keys("KeyW"), north, 10, 5).z).toBeCloseTo(-SPEED_PER_DISTANCE * 10 * MAX_DELTA_SECONDS);
-    expect(at(keys("KeyW"), north, 10, -1).z).toBeCloseTo(0);
+    expect(at(keys("KeyW"), NORTH, 0.05).z).toBeCloseTo(-STEP / 2);
+    expect(at(keys("KeyW"), NORTH, 5).z).toBeCloseTo(-SPEED * MAX_DELTA_SECONDS);
+    expect(at(keys("KeyW"), NORTH, -1).z).toBeCloseTo(0);
+  });
+});
+
+describe("aboveGround", () => {
+  it("keeps the eye 0.2 m above the ground", () => {
+    expect(MIN_EYE_HEIGHT).toBe(0.2);
+    expect(aboveGround(-3)).toBe(0.2);
+    expect(aboveGround(0.1)).toBe(0.2);
+    expect(aboveGround(0.2)).toBe(0.2);
+    expect(aboveGround(1.7)).toBe(1.7);
+  });
+
+  it("stops a held Ctrl at the floor", () => {
+    let y = 0.5;
+    for (let frame = 0; frame < 20; frame += 1) y = aboveGround(y + at(keys("ControlLeft")).y);
+    expect(y).toBe(0.2);
   });
 });
 
 describe("startsFly", () => {
   const plain = { ctrlKey: false, altKey: false, metaKey: false };
-  it("accepts a fly key and refuses others", () => {
-    expect(startsFly({ code: "KeyW", ...plain })).toBe(true);
-    expect(startsFly({ code: "KeyZ", ...plain })).toBe(false);
+  const free = { editsText: false, takesSpace: false, planOpen: false };
+
+  it("accepts every fly key and refuses others", () => {
+    for (const code of ["KeyW", "KeyA", "KeyS", "KeyD", "KeyE", "KeyQ", "Space", "ShiftLeft", "ShiftRight"]) {
+      expect(startsFly({ code, ...plain }, free)).toBe(true);
+    }
+    expect(startsFly({ code: "KeyZ", ...plain }, free)).toBe(false);
+    expect(startsFly({ code: "Escape", ...plain }, free)).toBe(false);
   });
-  it("ignores Ctrl, Alt and Meta, so Ctrl+Z stays undo and Ctrl+W stays the browser's", () => {
-    expect(startsFly({ code: "KeyW", ...plain, ctrlKey: true })).toBe(false);
-    expect(startsFly({ code: "KeyD", ...plain, altKey: true })).toBe(false);
-    expect(startsFly({ code: "KeyS", ...plain, metaKey: true })).toBe(false);
+
+  it("accepts Ctrl's own keydown, which carries ctrlKey, on either side", () => {
+    expect(startsFly({ code: "ControlLeft", ...plain, ctrlKey: true }, free)).toBe(true);
+    expect(startsFly({ code: "ControlRight", ...plain, ctrlKey: true }, free)).toBe(true);
+  });
+
+  it("ignores any other key with Ctrl held, so Ctrl+Z stays undo and Ctrl+W the browser's", () => {
+    for (const code of ["KeyW", "KeyS", "KeyZ", "Space", "KeyE"]) {
+      expect(startsFly({ code, ...plain, ctrlKey: true }, free)).toBe(false);
+    }
+  });
+
+  it("lets Shift join a held Ctrl, so a fast descent does not depend on the order of the presses", () => {
+    expect(startsFly({ code: "ShiftLeft", ...plain, ctrlKey: true }, free)).toBe(true);
+  });
+
+  it("ignores keys with Alt or Meta held, Ctrl included", () => {
+    expect(startsFly({ code: "KeyD", ...plain, altKey: true }, free)).toBe(false);
+    expect(startsFly({ code: "KeyS", ...plain, metaKey: true }, free)).toBe(false);
+    expect(startsFly({ code: "ControlLeft", ...plain, ctrlKey: true, altKey: true }, free)).toBe(false);
+  });
+
+  it("ignores every key in a text field", () => {
+    for (const code of ["KeyW", "Space", "ControlLeft", "ShiftLeft"]) {
+      expect(startsFly({ code, ...plain, ctrlKey: code === "ControlLeft" }, { ...free, editsText: true })).toBe(false);
+    }
+  });
+
+  it("leaves Space to a focused button or other control, and only Space", () => {
+    const onButton = { ...free, takesSpace: true };
+    expect(startsFly({ code: "Space", ...plain }, onButton)).toBe(false);
+    expect(startsFly({ code: "KeyW", ...plain }, onButton)).toBe(true);
+    expect(startsFly({ code: "ControlLeft", ...plain, ctrlKey: true }, onButton)).toBe(true);
+  });
+
+  it("ignores every key while the plan is open", () => {
+    for (const code of ["KeyW", "Space", "ControlLeft"]) {
+      expect(startsFly({ code, ...plain, ctrlKey: code === "ControlLeft" }, { ...free, planOpen: true })).toBe(false);
+    }
+  });
+});
+
+describe("isDownKey", () => {
+  it("is either Ctrl and nothing else", () => {
+    expect(isDownKey("ControlLeft")).toBe(true);
+    expect(isDownKey("ControlRight")).toBe(true);
+    expect(isDownKey("KeyQ")).toBe(false);
   });
 });

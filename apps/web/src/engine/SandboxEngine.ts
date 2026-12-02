@@ -17,7 +17,7 @@ import type { PathTraceSession, RenderProgress, RenderSettings } from "./PathTra
 
 type Tracer = typeof import("./PathTracer.js");
 
-import { flyDelta } from "./cameraKeys.js";
+import { aboveGround, flyDelta } from "./cameraKeys.js";
 import { frameShot, shotCamera } from "./shot.js";
 import { BLUEPRINT, DEFAULT_VIEW_MODE, type ViewMode, ViewModeLayer } from "./viewMode.js";
 
@@ -466,19 +466,12 @@ export class SandboxEngine {
   private fly(deltaSeconds: number): void {
     if (this.flyKeys.size === 0 || this.gizmo.dragging) return;
     this.camera.getWorldDirection(this.flyForward);
-    const up = this.camera.up.clone().applyQuaternion(this.camera.quaternion);
-    const move = flyDelta(
-      this.flyKeys,
-      { forward: this.flyForward, up },
-      this.camera.position.distanceTo(this.orbit.target),
-      deltaSeconds,
-    );
+    const move = flyDelta(this.flyKeys, Math.atan2(-this.flyForward.x, -this.flyForward.z), deltaSeconds);
+    const before = this.camera.position.clone();
     this.camera.position.x += move.x;
-    this.camera.position.y += move.y;
+    this.camera.position.y = aboveGround(this.camera.position.y + move.y);
     this.camera.position.z += move.z;
-    this.orbit.target.x += move.x;
-    this.orbit.target.y += move.y;
-    this.orbit.target.z += move.z;
+    this.orbit.target.add(this.camera.position.clone().sub(before));
   }
 
   private observeResize(): void {

@@ -163,7 +163,8 @@ export function Viewport() {
       engine.frameShot((event as CustomEvent<Shot>).detail);
     };
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (!startsFly(event) || editsText(event.target) || getState().showPlan) return;
+      const context = { editsText: editsText(event.target), takesSpace: false, planOpen: getState().showPlan };
+      if (!startsFly(event, context)) return;
       engine.setFlyKey(event.code, true);
     };
     const onKeyUp = (event: KeyboardEvent): void => {
