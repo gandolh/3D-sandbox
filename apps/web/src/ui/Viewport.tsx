@@ -22,6 +22,7 @@ import {
   useStore,
 } from "../state/store.js";
 import { bindCameraKeys, blurFocusedControl, type CameraKeys } from "./cameraKeyRules.js";
+import { KeysButton } from "./KeysManual.jsx";
 import { RenderOverlay } from "./RenderOverlay.jsx";
 
 const REFUSED: Record<WalkRefusal, string> = {
@@ -336,6 +337,8 @@ export function Viewport() {
       <Hud className="bottom-2.5 left-2.5">
         {stats.triangles.toLocaleString("en-GB")} tris · {stats.instances.toLocaleString("en-GB")} instances
       </Hud>
+
+      <KeysButton className="right-2.5 bottom-2.5" />
 
       {render !== null && <RenderOverlay progress={render} onCancel={() => engineRef.current?.cancelRender()} />}
     </div>

@@ -98,7 +98,8 @@ export interface SceneEntry {
 export type SceneDialog =
   | { kind: "new-house"; copy: boolean; tool?: PlanTool; error?: string }
   | { kind: "builder"; tool: PlanTool }
-  | { kind: "stale" };
+  | { kind: "stale" }
+  | { kind: "keys" };
 
 export type PlanTool = "select" | "wall" | "door" | "window" | "room" | "floor";
 

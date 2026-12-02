@@ -3,6 +3,7 @@ import { Dialog } from "../components/ui/Dialog.jsx";
 import { idFromTitle } from "../lib/api.js";
 import { createHouse, openScene } from "../lib/scene-source.js";
 import { allowDrawing, type PlanTool, setDialog, setPlanTool, useStore } from "../state/store.js";
+import { KeysManual, useKeysKey } from "./KeysManual.jsx";
 import { newHouseTitle } from "./Toolbar.jsx";
 
 const button = (primary: boolean): string =>
@@ -12,7 +13,9 @@ const button = (primary: boolean): string =>
 
 export function SceneDialogs() {
   const dialog = useStore((s) => s.dialog);
+  useKeysKey();
   if (dialog === null) return null;
+  if (dialog.kind === "keys") return <KeysManual />;
   if (dialog.kind === "builder") return <BuilderWarning tool={dialog.tool} />;
   if (dialog.kind === "stale") return <StaleSave />;
   return <NewHouse copy={dialog.copy} tool={dialog.tool} error={dialog.error} />;

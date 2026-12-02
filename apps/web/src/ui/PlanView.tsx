@@ -1,6 +1,7 @@
 import { Select } from "../components/ui/Select.jsx";
 import { formatMetres } from "../lib/plan-view.js";
 import { getState, setPlanLevelId, setPlanSheet, setPlanView, useStore } from "../state/store.js";
+import { KeysButton } from "./KeysManual.jsx";
 import { PlanSheet } from "./plan/PlanSheet.jsx";
 import { PlanSurface } from "./plan/PlanSurface.jsx";
 import { FloorOptionsBar, OpeningOptionsBar, RoomOptionsBar, ToolBar, WallOptionsBar } from "./plan/ToolBar.jsx";
@@ -30,7 +31,7 @@ export function PlanView() {
   const fit = (): void => setPlanView(null);
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-viewport">
+    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-viewport">
       <div className="flex h-[34px] shrink-0 items-center gap-2 border-b border-line bg-chrome px-2.5">
         {levels.length > 1 ? (
           <Select
@@ -76,6 +77,8 @@ export function PlanView() {
       {!sheet && level !== undefined && tool === "floor" && <FloorOptionsBar doc={doc} level={level} />}
 
       {sheet ? <PlanSheet doc={doc} levelId={level?.id} /> : <PlanSurface doc={doc} level={level} />}
+
+      <KeysButton className="right-2.5 bottom-[30px]" />
 
       {!sheet && <PointerReadout />}
     </div>
