@@ -2,6 +2,8 @@ import { itemAt } from "../../item-at.js";
 import { POST_WIDTH } from "../../derive/constants.js";
 import type { RawFinding, Rule } from "../types.js";
 
+const VERANDA_POST_MAX = 0.5;
+
 export const runIsWellFormed: Rule = {
   name: "run-is-well-formed",
   run(doc) {
@@ -25,7 +27,16 @@ export const runIsWellFormed: Rule = {
         length += step;
       }
 
-      if (run.kind !== "hedge" && run.kind !== "fence" && run.width < POST_WIDTH) {
+      if (run.kind === "veranda" && (run.width < POST_WIDTH || run.width > VERANDA_POST_MAX)) {
+        out.push({
+          rule: "run-is-well-formed",
+          severity: "error",
+          path,
+          message: `veranda "${run.id}" has posts ${run.width.toFixed(2)} m square — a veranda post is ${POST_WIDTH} m to ${VERANDA_POST_MAX} m across`,
+        });
+      }
+
+      if (run.kind !== "hedge" && run.kind !== "fence" && run.kind !== "veranda" && run.width < POST_WIDTH) {
         out.push({
           rule: "run-is-well-formed",
           severity: "warning",

@@ -1,5 +1,6 @@
-import type { Level, Wall } from "../../document.js";
+import type { Level, Roof, Wall } from "../../document.js";
 import { area, bounds, boundsContain, intervalsOverlap } from "../../geometry.js";
+import { degToRad } from "../../units.js";
 import type { RawFinding, Rule } from "../types.js";
 
 export const roofCoversWalls: Rule = {
@@ -10,6 +11,33 @@ export const roofCoversWalls: Rule = {
 
     doc.subject.roofs.forEach((roof, ri) => {
       const path = `subject.roofs[${ri}]`;
+
+      if (roof.kind === "shed" && roof.fall === undefined) {
+        out.push({
+          rule: "roof-covers-walls",
+          severity: "error",
+          path,
+          message: `shed roof "${roof.id}" has no fall — give the bearing it slopes down toward: 0, 90, 180 or 270`,
+        });
+        return;
+      }
+      if (roof.kind === "shed" && roof.fall !== undefined && !Number.isInteger(roof.fall / 90)) {
+        out.push({
+          rule: "roof-covers-walls",
+          severity: "error",
+          path,
+          message: `shed roof "${roof.id}" falls toward ${roof.fall}° — a fall is a multiple of 90°`,
+        });
+        return;
+      }
+      if (roof.kind !== "shed" && roof.fall !== undefined) {
+        out.push({
+          rule: "roof-covers-walls",
+          severity: "warning",
+          path,
+          message: `roof "${roof.id}" is ${roof.kind} but has a fall of ${roof.fall}° — the fall is ignored`,
+        });
+      }
 
       if (area(roof.footprint) < 1e-3) {
         out.push({
@@ -29,10 +57,11 @@ export const roofCoversWalls: Rule = {
         });
       }
 
+      const plate = roof.kind === "shed" ? roof.baseElevation + shedRise(roof) : roof.baseElevation;
       let host: (typeof levels)[number] | undefined;
       let best = Infinity;
       for (const level of levels) {
-        const delta = Math.abs(level.elevation + level.height - roof.baseElevation);
+        const delta = Math.abs(level.elevation + level.height - plate);
         if (delta < best) {
           best = delta;
           host = level;
@@ -43,7 +72,10 @@ export const roofCoversWalls: Rule = {
           rule: "roof-covers-walls",
           severity: "warning",
           path,
-          message: `roof "${roof.id}" sits at ${roof.baseElevation.toFixed(2)} m, which matches no level's top — cannot verify it covers anything`,
+          message:
+            roof.kind === "shed"
+              ? `shed roof "${roof.id}" meets the wall at ${plate.toFixed(2)} m under its high edge, which matches no level's top — cannot verify it covers anything`
+              : `roof "${roof.id}" sits at ${roof.baseElevation.toFixed(2)} m, which matches no level's top — cannot verify it covers anything`,
         });
         return;
       }
@@ -89,6 +121,13 @@ export const roofCoversWalls: Rule = {
 };
 
 const EAVE_EPSILON = 1e-3;
+
+function shedRise(roof: Roof): number {
+  const box = bounds(roof.footprint);
+  const quarter = Math.round((roof.fall ?? 0) / 90);
+  const span = quarter % 2 === 0 ? box.maxZ - box.minZ : box.maxX - box.minX;
+  return span * Math.tan(degToRad(roof.pitch));
+}
 
 const MAJORITY = 0.5;
 

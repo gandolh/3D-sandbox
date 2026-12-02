@@ -818,6 +818,165 @@ describe("run-is-well-formed", () => {
   });
 });
 
+describe("run-is-well-formed, a veranda", () => {
+  const veranda = (over: Record<string, unknown> = {}) => runFindings({ kind: "veranda", width: 0.18, ...over });
+
+  it("accepts one row of 180 mm posts", () => {
+    expect(veranda()).toEqual([]);
+  });
+
+  it.each([0.08, 0.5])("accepts a post %f m square, at the edge of the range", (width) => {
+    expect(veranda({ width })).toEqual([]);
+  });
+
+  it.each([0.05, 0.6])("rejects a post %f m square", (width) => {
+    const found = veranda({ width });
+    expect(found).toHaveLength(1);
+    expect(found[0]!.severity).toBe("error");
+    expect(found[0]!.message).toMatch(/a veranda post is 0\.08 m to 0\.5 m across/);
+  });
+
+  it("still warns about a spacing longer than the whole path", () => {
+    const found = veranda({ spacing: 40 });
+    expect(found).toHaveLength(1);
+    expect(found[0]!.message).toMatch(/posts only at its ends/);
+  });
+
+  it("warns about a climber, which only a pergola carries", () => {
+    expect(veranda({ climber: "wall" })[0]!.message).toMatch(/only a pergola carries one/);
+  });
+});
+
+describe("roof-covers-walls, a shed roof", () => {
+  const PITCH = 20;
+  const eaveBelow = (span: number, pitch = PITCH) => 2.7 - span * Math.tan((pitch * Math.PI) / 180);
+
+  const withShed = (over: Record<string, unknown> = {}): SceneDocumentInput => {
+    const doc = baseScene();
+    doc.subject!.levels![0]!.slabs = [
+      {
+        id: "porch",
+        polygon: [
+          [0, 8],
+          [6, 8],
+          [6, 10],
+          [0, 10],
+        ],
+        thickness: 0.2,
+        material: "wall",
+      },
+    ];
+    doc.subject!.roofs!.push({
+      id: "R-02",
+      kind: "shed",
+      footprint: [
+        [-0.2, 8],
+        [6.2, 8],
+        [6.2, 10.5],
+        [-0.2, 10.5],
+      ],
+      baseElevation: eaveBelow(2.5),
+      pitch: PITCH,
+      overhang: 0,
+      fall: 180,
+      material: "roof",
+      ...over,
+    } as never);
+    return doc;
+  };
+
+  const shedFindings = (over: Record<string, unknown> = {}) =>
+    lint(withShed(over)).filter((f) => f.rule === "roof-covers-walls");
+
+  it("accepts a lean-to hung on the wall plate over a porch slab", () => {
+    expect(shedFindings()).toEqual([]);
+  });
+
+  it("finds its level by the high edge, not by the low eave", () => {
+    const found = shedFindings({ baseElevation: 2.7 });
+    expect(found).toHaveLength(1);
+    expect(found[0]!.severity).toBe("warning");
+    expect(found[0]!.message).toMatch(/meets the wall at 3\.61 m under its high edge, which matches no level's top/);
+  });
+
+  it("takes the rise across the footprint in the direction it falls", () => {
+    const east = {
+      footprint: [
+        [6, -0.2],
+        [8.5, -0.2],
+        [8.5, 8.2],
+        [6, 8.2],
+      ],
+      fall: 90,
+    };
+    const doc = withShed(east);
+    doc.subject!.levels![0]!.slabs![0]!.polygon = [
+      [6, 0],
+      [8, 0],
+      [8, 8],
+      [6, 8],
+    ];
+    expect(lint(doc).filter((f) => f.rule === "roof-covers-walls")).toEqual([]);
+
+    const north = lint(withShed({ ...east, fall: 0 })).filter((f) => f.rule === "roof-covers-walls");
+    expect(north[0]!.message).toMatch(/matches no level's top/);
+  });
+
+  it("requires a fall", () => {
+    const found = shedFindings({ fall: undefined });
+    expect(found).toHaveLength(1);
+    expect(found[0]!.severity).toBe("error");
+    expect(found[0]!.message).toMatch(/shed roof "R-02" has no fall/);
+  });
+
+  it.each([45, 100, 180.5])("rejects a fall of %f°, which is not a multiple of 90", (fall) => {
+    const found = shedFindings({ fall });
+    expect(found).toHaveLength(1);
+    expect(found[0]!.severity).toBe("error");
+    expect(found[0]!.message).toMatch(/a fall is a multiple of 90°/);
+  });
+
+  it.each([-180, 540])("accepts a fall of %f°, the same bearing as 180", (fall) => {
+    expect(shedFindings({ fall })).toEqual([]);
+  });
+
+  it("warns that a fall on any other kind of roof is ignored", () => {
+    const doc = baseScene();
+    (doc.subject!.roofs![0] as Record<string, unknown>).fall = 90;
+    const found = lint(doc).filter((f) => f.rule === "roof-covers-walls");
+    expect(found).toHaveLength(1);
+    expect(found[0]!.severity).toBe("warning");
+    expect(found[0]!.message).toMatch(/is gable but has a fall of 90° — the fall is ignored/);
+  });
+
+  it("holds a shed over the walls to its overhang, as a flat roof is held", () => {
+    const over = (inset: number) => {
+      const doc = baseScene();
+      doc.subject!.roofs![0] = {
+        id: "R-01",
+        kind: "shed",
+        footprint: [
+          [-inset, -inset],
+          [6 + inset, -inset],
+          [6 + inset, 8 + inset],
+          [-inset, 8 + inset],
+        ],
+        baseElevation: eaveBelow(8 + 2 * inset, 5),
+        pitch: 5,
+        overhang: 0.4,
+        fall: 0,
+        material: "roof",
+      };
+      return lint(doc).filter((f) => f.rule === "roof-covers-walls");
+    };
+    expect(over(0.4)).toEqual([]);
+    const short = over(0);
+    expect(short).toHaveLength(1);
+    expect(short[0]!.severity).toBe("error");
+    expect(short[0]!.message).toMatch(/does not cover the walls of level "L1" by its declared 0\.4 m overhang/);
+  });
+});
+
 describe("polygons-have-area", () => {
   it("catches a slab polygon with three collinear points", () => {
     const doc = baseScene();
