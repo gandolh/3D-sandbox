@@ -197,7 +197,7 @@ describe("post width", () => {
     width,
     height: 3,
     spacing: 3,
-    material: greenhollow.subject.runs.find((r) => r.kind === "colonnade")!.material,
+    material: "steel-dark",
   });
 
   const gap = (width: number): number => {
