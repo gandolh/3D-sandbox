@@ -10,14 +10,14 @@ import type { CuboidCollider } from "@solstice/physics";
 import type { SceneDocument, Shot } from "@solstice/schema";
 import { resolveSolar, skyGradient } from "@solstice/solar";
 import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { TransformControls } from "three/addons/controls/TransformControls.js";
 import { Sky } from "three/addons/objects/Sky.js";
 import type { PathTraceSession, RenderProgress, RenderSettings } from "./PathTracer.js";
 
 type Tracer = typeof import("./PathTracer.js");
 
-import { aboveGround, flyDelta } from "./cameraKeys.js";
+import { aboveGround, flyDelta, type Vec3 } from "./cameraKeys.js";
+import { along, isClick, type Look, lookFrom, panDelta, type Point, turn, twoFingerStep, wheelMetres } from "./look.js";
 import { frameShot, shotCamera } from "./shot.js";
 import { BLUEPRINT, DEFAULT_VIEW_MODE, type ViewMode, ViewModeLayer } from "./viewMode.js";
 
@@ -38,12 +38,20 @@ export interface EngineEvents {
   onRenderLoading?: () => void;
 }
 
+interface Gesture {
+  id: number;
+  button: number;
+  start: Point;
+  tap: boolean;
+}
+
+const START_TARGET: Vec3 = { x: 0, y: 2, z: 0 };
+
 export class SandboxEngine {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
   readonly camera: THREE.PerspectiveCamera;
 
-  private readonly orbit: OrbitControls;
   private readonly gizmo: TransformControls;
   private readonly sun = new THREE.DirectionalLight(0xffffff, 1);
   private readonly ambient = new THREE.HemisphereLight(0xbfd4ff, 0x6b6252, 0.4);
@@ -68,7 +76,9 @@ export class SandboxEngine {
 
   private readonly flyKeys = new Set<string>();
   private lastFrameAt = 0;
-  private readonly flyForward = new THREE.Vector3();
+  private look: Look = { yaw: 0, pitch: 0 };
+  private readonly pointers = new Map<number, Point>();
+  private gesture: Gesture | null = null;
 
   private viewMode: ViewMode = DEFAULT_VIEW_MODE;
   private readonly viewLayer = new ViewModeLayer();
@@ -89,12 +99,8 @@ export class SandboxEngine {
 
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 2000);
     this.camera.position.set(-16, 9, -15);
-
-    this.orbit = new OrbitControls(this.camera, canvas);
-    this.orbit.enableDamping = true;
-    this.orbit.dampingFactor = 0.08;
-    this.orbit.maxPolarAngle = Math.PI / 2 - 0.02;
-    this.orbit.target.set(0, 2, 0);
+    this.look = lookFrom(this.camera.position, START_TARGET) ?? this.look;
+    this.applyLook();
 
     this.gizmo = new TransformControls(this.camera, canvas);
     this.gizmo.setMode("translate");
@@ -104,8 +110,8 @@ export class SandboxEngine {
     });
     this.gizmo.addEventListener("dragging-changed", (event) => {
       const dragging = (event as unknown as { value: boolean }).value;
-      this.orbit.enabled = !dragging;
       if (dragging) {
+        this.dropPointers();
         this.dragStart = this.gizmo.object?.position.clone() ?? null;
       } else {
         this.commitDrag();
@@ -132,6 +138,11 @@ export class SandboxEngine {
     this.scene.add(this.sky, this.sun, this.sun.target, this.ambient, this.selectionBox, this.colliderOverlay);
 
     canvas.addEventListener("pointerdown", this.onPointerDown);
+    canvas.addEventListener("pointermove", this.onPointerMove);
+    canvas.addEventListener("pointerup", this.onPointerUp);
+    canvas.addEventListener("pointercancel", this.onPointerCancel);
+    canvas.addEventListener("wheel", this.onWheel, { passive: false });
+    canvas.addEventListener("contextmenu", this.onContextMenu);
     this.observeResize();
     this.loop();
   }
@@ -315,7 +326,78 @@ export class SandboxEngine {
   }
 
   private readonly onPointerDown = (event: PointerEvent): void => {
-    if (this.gizmo.dragging || this.generated === null) return;
+    if (this.gizmo.dragging || this.render !== null) return;
+    if (event.pointerType === "mouse" && event.button !== 0 && event.button !== 2) return;
+    if (!this.canvas.hasPointerCapture(event.pointerId)) this.canvas.setPointerCapture(event.pointerId);
+    const at = { x: event.clientX, y: event.clientY };
+    this.pointers.set(event.pointerId, at);
+    if (this.pointers.size === 1) this.gesture = { id: event.pointerId, button: event.button, start: at, tap: true };
+    else if (this.gesture !== null) this.gesture.tap = false;
+  };
+
+  private readonly onPointerMove = (event: PointerEvent): void => {
+    const last = this.pointers.get(event.pointerId);
+    if (last === undefined) return;
+    const at = { x: event.clientX, y: event.clientY };
+    const others = [...this.pointers].filter(([id]) => id !== event.pointerId).map(([, point]) => point);
+    this.pointers.set(event.pointerId, at);
+    if (this.gizmo.dragging || this.render !== null) return;
+
+    const gesture = this.gesture;
+    if (gesture?.id === event.pointerId && !isClick(gesture.start, at)) gesture.tap = false;
+
+    const other = others[0];
+    if (other !== undefined) {
+      const step = twoFingerStep([last, other], [at, other]);
+      this.moveBy(panDelta(this.look, step.dx, step.dy));
+      this.moveBy(along(this.look, step.metres));
+      return;
+    }
+    const dx = at.x - last.x;
+    const dy = at.y - last.y;
+    if (gesture?.button === 2) this.moveBy(panDelta(this.look, dx, dy));
+    else this.turnBy(dx, dy);
+  };
+
+  private readonly onPointerUp = (event: PointerEvent): void => {
+    const gesture = this.endPointer(event.pointerId);
+    if (gesture === null || gesture.id !== event.pointerId || !gesture.tap || gesture.button !== 0) return;
+    if (this.gizmo.dragging || !isClick(gesture.start, { x: event.clientX, y: event.clientY })) return;
+    this.pick(event);
+  };
+
+  private readonly onPointerCancel = (event: PointerEvent): void => {
+    this.endPointer(event.pointerId);
+  };
+
+  private endPointer(id: number): Gesture | null {
+    if (!this.pointers.delete(id)) return null;
+    if (this.canvas.hasPointerCapture(id)) this.canvas.releasePointerCapture(id);
+    const gesture = this.gesture;
+    if (this.pointers.size === 0) this.gesture = null;
+    return gesture;
+  }
+
+  private dropPointers(): void {
+    for (const id of this.pointers.keys()) {
+      if (this.canvas.hasPointerCapture(id)) this.canvas.releasePointerCapture(id);
+    }
+    this.pointers.clear();
+    this.gesture = null;
+  }
+
+  private readonly onWheel = (event: WheelEvent): void => {
+    event.preventDefault();
+    if (this.gizmo.dragging || this.render !== null) return;
+    this.moveBy(along(this.look, wheelMetres(event)));
+  };
+
+  private readonly onContextMenu = (event: Event): void => {
+    event.preventDefault();
+  };
+
+  private pick(event: PointerEvent): void {
+    if (this.generated === null) return;
 
     const rect = this.canvas.getBoundingClientRect();
     this.pointer.set(
@@ -328,7 +410,21 @@ export class SandboxEngine {
     const first = hits.find((hit) => isShown(hit.object))?.object;
     const id = first?.name.includes(":") === true ? (first.name.split(":")[1] ?? null) : null;
     this.events.onSelect(id);
-  };
+  }
+
+  private applyLook(): void {
+    this.camera.rotation.set(this.look.pitch, this.look.yaw, 0, "YXZ");
+  }
+
+  private turnBy(dx: number, dy: number): void {
+    this.look = turn(this.look, dx, dy);
+    this.applyLook();
+  }
+
+  private moveBy(delta: Vec3): void {
+    const position = this.camera.position;
+    position.set(position.x + delta.x, aboveGround(position.y + delta.y), position.z + delta.z);
+  }
 
   private commitDrag(): void {
     const object = this.gizmo.object;
@@ -373,7 +469,7 @@ export class SandboxEngine {
         .join(" · "),
     });
     this.render = session;
-    this.orbit.enabled = false;
+    this.dropPointers();
     this.gizmo.getHelper().visible = false;
     this.selectionBox.visible = false;
 
@@ -403,7 +499,6 @@ export class SandboxEngine {
 
       if (owned) {
         this.renderer.setSize(viewportSize.x, viewportSize.y, false);
-        this.orbit.enabled = true;
         this.reattachSelection();
         this.events.onRenderProgress(null);
       }
@@ -434,8 +529,10 @@ export class SandboxEngine {
   }
 
   frameShot(shot: Shot): void {
-    this.orbit.target.copy(frameShot(this.camera, shot));
-    this.orbit.update();
+    const target = frameShot(this.camera, shot);
+    this.look = lookFrom(this.camera.position, target) ?? this.look;
+    this.applyLook();
+    this.camera.position.y = aboveGround(this.camera.position.y);
   }
 
   private viewportRenderCamera(settings: RenderSettings): THREE.PerspectiveCamera {
@@ -465,13 +562,7 @@ export class SandboxEngine {
 
   private fly(deltaSeconds: number): void {
     if (this.flyKeys.size === 0 || this.gizmo.dragging) return;
-    this.camera.getWorldDirection(this.flyForward);
-    const move = flyDelta(this.flyKeys, Math.atan2(-this.flyForward.x, -this.flyForward.z), deltaSeconds);
-    const before = this.camera.position.clone();
-    this.camera.position.x += move.x;
-    this.camera.position.y = aboveGround(this.camera.position.y + move.y);
-    this.camera.position.z += move.z;
-    this.orbit.target.add(this.camera.position.clone().sub(before));
+    this.moveBy(flyDelta(this.flyKeys, this.look.yaw, deltaSeconds));
   }
 
   private observeResize(): void {
@@ -502,7 +593,6 @@ export class SandboxEngine {
     }
 
     this.fly(deltaSeconds);
-    this.orbit.update();
     this.renderer.render(this.scene, this.camera);
   };
 
@@ -510,6 +600,11 @@ export class SandboxEngine {
     this.disposed = true;
     cancelAnimationFrame(this.frame);
     this.canvas.removeEventListener("pointerdown", this.onPointerDown);
+    this.canvas.removeEventListener("pointermove", this.onPointerMove);
+    this.canvas.removeEventListener("pointerup", this.onPointerUp);
+    this.canvas.removeEventListener("pointercancel", this.onPointerCancel);
+    this.canvas.removeEventListener("wheel", this.onWheel);
+    this.canvas.removeEventListener("contextmenu", this.onContextMenu);
     this.resizeObserver?.disconnect();
     this.cancelRender();
     this.viewLayer.clear();
@@ -517,7 +612,6 @@ export class SandboxEngine {
     this.geometryCache.dispose();
     this.gizmo.detach();
     this.gizmo.dispose();
-    this.orbit.dispose();
 
     this.sky.geometry.dispose();
     (this.sky.material as THREE.Material).dispose();
