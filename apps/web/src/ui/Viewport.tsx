@@ -325,7 +325,7 @@ export function Viewport() {
         aria-label="3D view"
         data-camera-view=""
         tabIndex={-1}
-        className="block size-full touch-none"
+        className="block size-full touch-none outline-none"
       />
 
       <Hud className="top-2.5 left-2.5">
