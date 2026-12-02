@@ -82,3 +82,14 @@ All settled. None of them is open.
 
 - Asked 2026-12-02 (owner): a help modal listing what each key does, like a manual, no narrative. The `?` key, the
   "Keys" button in the viewport corner and the Ctrl+W row are the controller's calls.
+
+## Outcome (2026-12-02)
+
+Built as specified. `?` or the "Keys" button (3D view and plan, bottom-right) opens the `Dialog` titled "Keys" (store
+`dialog` kind `keys`); rows live in `apps/web/src/ui/keys.ts`; test `apps/web/test/keys-manual.test.tsx`. Rows were
+checked against `cameraKeys.ts`, `firstPersonControls.ts`, `cameraKeyRules.ts`, the plan tools, `SceneTree.tsx`,
+`useUndoKeys.ts` and `RenderOverlay.tsx`. Walk mode lists E and Q as "No effect" because `walkDelta` ignores them.
+`?` is also ignored on a focused select, as G is. Shots in `corpus/verify/2026-12-02-keys/`; at 390 px the 3D view is
+0 px wide (status.md, Open), so its Keys button is out of reach and the manual was opened with `?`; the dialog does not
+scroll sideways there (scrollWidth equals clientWidth). Found, not fixed:
+[todos/letter-keys-on-a-focused-select-also-fly.md](../../todos/letter-keys-on-a-focused-select-also-fly.md).

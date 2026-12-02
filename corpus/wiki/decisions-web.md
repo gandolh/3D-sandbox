@@ -155,6 +155,17 @@ start, step, rebuild, stop), `ui/cameraKeyRules.ts` (`bindCameraKeys` with G, `t
 contact and no scene query, so drop to floor and `overlaps()` never meet it. The camera's place is not part of the
 scene document, and nothing is saved.
 
+## The keys manual
+
+`?` (read from `KeyboardEvent.key`, so any layout) or the "Keys" button in the bottom-right corner of the 3D view and
+of the plan opens a "Keys" dialog: one table per area (3D view, Walk mode, Plan view, Scene tree, Everywhere), each row a
+key or gesture in a `<kbd>` and what it does in a few words, no prose. The dialog is the `dialog` store state
+`{ kind: "keys" }`, so `?` is ignored while any other dialog is open, and also in a text field, on a focused select
+(`takesLetters`) and with Ctrl, Meta or Alt held. The rows live in `apps/web/src/ui/keys.ts`; a new key or gesture
+needs one row there, in the area where it works. The one fact row, Ctrl+W "Closes the browser tab", is there because
+Ctrl is a movement key. Code: `ui/KeysManual.tsx`, `ui/keys.ts`, `ui/SceneDialogs.tsx`. Shots in
+[verify/2026-12-02-keys](../verify/2026-12-02-keys/).
+
 ## The View menu
 
 Added 2026-11-30, after the owner asked for "a mode dropdown" with blueprint, rooms without roof, and the current look.

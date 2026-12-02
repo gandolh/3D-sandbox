@@ -1637,3 +1637,12 @@ the view. Code: `packages/physics` (`Walker`, `standingSpotBelow`), `engine/walk
 `ui/cameraKeyRules.ts`, `SandboxEngine`, the `Select` wrapper. Folded into [decisions-web.md](wiki/decisions-web.md),
 "Walk". Shots in [verify/2026-12-02-walk](verify/2026-12-02-walk/). Ships with `node cli.ts solstice deploy`. Brief:
 [14](briefs/done/14-g-switches-gravity-on-and-you-walk.md).
+
+## 2026-12-02: A keys manual opens with the question mark
+
+`?` or the new "Keys" button in the corner of the 3D view and the plan opens a dialog with one table per area (3D view,
+Walk mode, Plan view, Scene tree, Everywhere), key in a `<kbd>` and a few words each. Rows are in `ui/keys.ts`, the open
+state is `dialog: { kind: "keys" }`. Folded into [decisions-web.md](wiki/decisions-web.md), "The keys manual". Shots in
+[verify/2026-12-02-keys](verify/2026-12-02-keys/). Todo filed: letter keys on a focused select also fly the camera
+(`startsFly` lacks `takesLetters`). Ships with `node cli.ts solstice deploy`. Brief:
+[15](briefs/done/15-a-keys-manual-opens-with-the-question-mark.md).
