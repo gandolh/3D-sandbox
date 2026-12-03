@@ -1,5 +1,5 @@
 ---
-summary: Locked calls about a house's interior in the scene document (2026-12-03) — a room's floor finish 1 cm above the slab, the ten kinds of fitted fixture drawn from the document rather than sourced, their sizes, level, lint, colliders, and why fronts are blocks. Read before changing Room.floor, Fixture or packages/geometry/src/subject/fixtures.ts.
+summary: Locked calls about a house's interior in the scene document (2026-12-03) — a room's floor finish 1 cm above the slab, the ten kinds of fitted fixture drawn from the document rather than sourced, their sizes, level, lint, colliders, and why fronts are blocks; and the rules a furnished room keeps (routes, door swings, windows, walls) and how they are measured. Read before changing Room.floor, Fixture or packages/geometry/src/subject/fixtures.ts, or before furnishing a room.
 updated: 2026-12-03
 ---
 
@@ -42,3 +42,18 @@ optional, so `schemaVersion` stays at 1 and a document without them is written b
 - *Consequence*: `Material` has no transparency, so a shower's glass is an opaque pane until a material can say so.
 - *Consequence*: the plan sheet draws no fixtures, as it draws no placements or runs; the editor picks, moves and
   inspects them from task 23.
+
+## Furnishing a room: the rules and how they are measured (2026-12-03)
+
+Greenhollow's day rooms were furnished by these rules, and the bedrooms follow them.
+
+- **Routes:** a 0.9 m disc passes between every pair of a room's doors, measured from 0.6 m in front of each door.
+- **Door swings:** nothing stands, or lies, in a swing as the plan draws it (`openingMark`: hinge at the opening's
+  start, radius its width, on the wall's left).
+- **Windows:** nothing taller than the sill stands within 0.6 m of the wall face across the window's width.
+- **Walls and floors:** a piece against a wall sits 2 cm off it; models and fixtures stand on the finish at y 0.01, and
+  on a rug at 0.02.
+- Lint checks a fixture against rooms and walls only, not against another fixture or a placement, so the rest was
+  measured by a scratch script on the built scene (2 cm grid, placements as their measured boxes).
+- *Consequence*: a placement turns about y only, so a model built flat, like `carved_wooden_plate`, cannot hang on a
+  wall; the plates lie on the dresser's counter.

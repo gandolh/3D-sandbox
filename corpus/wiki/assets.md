@@ -138,6 +138,10 @@ roses, no fountain and no vegetable bed**.
 | fountain | *dropped* | None exists. The pond reads better alone than with a proxy box in the middle of it. |
 | prispă oak posts, beam, braces | ambientCG `Wood049` | Dark oak, `wood-oak-dark`; listed by the API on 2026-12-02. |
 | prispă boards and deck | `brown_planks_09` | Raw planks tagged deck, one set of maps for `porch-boards` and `porch-deck` (2026-12-02). Its planks run across the image, so both materials take `textureRotation: 90` (2026-12-03): the boards stand upright and the deck's planks run along the porch. |
+| sobă, laviță, blidar, chairs | `scandinavian_masonry_heater`, `painted_wooden_sofa`, `painted_wooden_cabinet_02`, `painted_wooden_chair_02` | No tiled stove exists CC0 site-wide; the round masonry heater reads closest. Poly Haven's painted farmhouse pieces stand in for Romanian painted furniture (2026-12-03). |
+| plates on the wall | `carved_wooden_plate`, on the dresser's counter | Modelled flat, and a placement turns about y only, so it cannot hang (2026-12-03). |
+| scoarță (woven rug) | ambientCG `Fabric085` | `floral_jacquard` read as a flat charcoal sheet at room scale, and a mapped material ignores `baseColor` (2026-12-03). |
+| fitted kitchen, oak floor, tiles | fixtures; `oak_wood_planks`; `brown_floor_tiles` | No units exist CC0 ([decisions-interiors.md](decisions-interiors.md)). The oak's boards run across its image, so `oak-planks` takes 90. |
 
 ## Assets on the live site
 

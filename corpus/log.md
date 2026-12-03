@@ -1755,3 +1755,23 @@ carcass and the thin rug and glass cast no shadow. Folded into a new
 [verify/2026-12-02-fixtures](verify/2026-12-02-fixtures/). Ships with the next `node cli.ts solstice deploy`; nothing
 visible changes until task 21 furnishes Greenhollow. Brief:
 [20](briefs/done/20-rooms-take-a-floor-finish-and-fitted-fixtures.md).
+
+## 2026-12-03: The living room, the hall and the kitchen are furnished
+
+Greenhollow's day side is a Romanian country house lived in today. Oak planks (`oak-planks`, Poly Haven
+`oak_wood_planks`, turned 90 so the boards run north to south) in the living room and the hall, terracotta tiles
+(`brown_floor_tiles`) in the kitchen. In the living room a round masonry heater stands in front of the chimney breast;
+the painted bench sofa faces it across a brick-red wool rug (ambientCG `Fabric085`: `floral_jacquard` read as a flat
+charcoal sheet, and a mapped material cannot be tinted) with the long low table on it and a rocking chair at the side;
+the gingham farmhouse table and six painted chairs stand by the garden window, two steps from the kitchen door; the
+painted dresser stands between the hearth and the hall door, with three carved plates on its counter, because a
+placement turns about y only and cannot hang them. The hall has the shoe bench and a runner; the kitchen one sage run
+along the east wall (fridge, base units under the window, the cooker in a gap, more base units, wall units, an oak
+worktop) and a breakfast table for two under the end window. Ten new models, 60,422 triangles as placed; three new
+textured materials. A scratch script measured the rules on the built scene: every route between doors at least
+1.20 m wide, no door swing touched, nothing taller than a sill within 0.6 m of a window. `renderer.info`: 62 to 91
+geometries, 49 to 83 textures, 87,986 to 167,322 triangles at the Overview shot; the web build ships 33.2 MB. Three
+tests that pinned Greenhollow's old contents were updated. Folded into [assets.md](wiki/assets.md),
+[decisions-interiors.md](wiki/decisions-interiors.md) and [status.md](wiki/status.md). Shots in
+[verify/2026-12-02-day-rooms](verify/2026-12-02-day-rooms/). Ships with the next `node cli.ts solstice deploy`, after
+`bash assets-src/download.sh`. Brief: [21](briefs/done/21-the-living-room-hall-and-kitchen-are-furnished.md).
