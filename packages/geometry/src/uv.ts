@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-export function boxProjectUv(geometry: THREE.BufferGeometry, tile: number): THREE.BufferGeometry {
+export function boxProjectUv(geometry: THREE.BufferGeometry, tile: number, quarterTurns = 0): THREE.BufferGeometry {
   const position = geometry.getAttribute("position");
   const normal = geometry.getAttribute("normal");
   if (position === undefined || normal === undefined || tile <= 0) return geometry;
@@ -9,6 +9,7 @@ export function boxProjectUv(geometry: THREE.BufferGeometry, tile: number): THRE
   const p = source.getAttribute("position");
   const n = source.getAttribute("normal");
   const uvs = new Float32Array(p.count * 2);
+  const turns = ((Math.round(quarterTurns) % 4) + 4) % 4;
 
   for (let i = 0; i < p.count; i += 3) {
     let nx = 0;
@@ -39,8 +40,22 @@ export function boxProjectUv(geometry: THREE.BufferGeometry, tile: number): THRE
         u = x;
         v = y;
       }
-      uvs[(i + k) * 2] = u / tile;
-      uvs[(i + k) * 2 + 1] = v / tile;
+      const a = u / tile;
+      const b = v / tile;
+      const at = (i + k) * 2;
+      if (turns === 1) {
+        uvs[at] = b;
+        uvs[at + 1] = -a;
+      } else if (turns === 2) {
+        uvs[at] = -a;
+        uvs[at + 1] = -b;
+      } else if (turns === 3) {
+        uvs[at] = -b;
+        uvs[at + 1] = a;
+      } else {
+        uvs[at] = a;
+        uvs[at + 1] = b;
+      }
     }
   }
 

@@ -43,3 +43,84 @@ describe("boxProjectUv", () => {
     expect(uvsOf(boxProjectUv(box, 0))).toEqual(before);
   });
 });
+
+interface Corner {
+  x: number;
+  y: number;
+  z: number;
+  normal: string;
+  u: number;
+  v: number;
+}
+
+const cornersOf = (g: THREE.BufferGeometry): Corner[] => {
+  const p = g.getAttribute("position");
+  const n = g.getAttribute("normal");
+  const t = g.getAttribute("uv");
+  return Array.from({ length: p.count }, (_, i) => ({
+    x: p.getX(i),
+    y: p.getY(i),
+    z: p.getZ(i),
+    normal: [n.getX(i), n.getY(i), n.getZ(i)].join(","),
+    u: t.getX(i),
+    v: t.getY(i),
+  }));
+};
+
+const TILE = 2;
+const block = () => new THREE.BoxGeometry(2, 3, 4).translate(1, 1.5, -2);
+const f = (n: number) => Math.fround(n) + 0;
+const facing = (corners: Corner[], normal: string) => corners.filter((c) => c.normal === normal);
+
+describe("boxProjectUv turned a quarter turn at a time", () => {
+  it("gives today's UVs with no turn: a wall face's u along the wall and v up, the top's u along x and v along z", () => {
+    const today = cornersOf(boxProjectUv(block(), TILE));
+    expect(cornersOf(boxProjectUv(block(), TILE, 0))).toEqual(today);
+
+    const east = facing(today, "1,0,0");
+    expect(east).toHaveLength(6);
+    for (const c of east) expect([c.u, c.v]).toEqual([f(c.z / TILE), f(c.y / TILE)]);
+
+    const top = facing(today, "0,1,0");
+    expect(top).toHaveLength(6);
+    for (const c of top) expect([c.u, c.v]).toEqual([f(c.x / TILE), f(c.z / TILE)]);
+  });
+
+  it("stands the image's width up a wall face and lays it along z on the top at one quarter turn", () => {
+    const turned = cornersOf(boxProjectUv(block(), TILE, 1));
+
+    const east = facing(turned, "1,0,0");
+    expect(east).toHaveLength(6);
+    for (const c of east) expect([c.u + 0, c.v + 0]).toEqual([f(c.y / TILE), f(-c.z / TILE)]);
+
+    const top = facing(turned, "0,1,0");
+    expect(top).toHaveLength(6);
+    for (const c of top) expect([c.u + 0, c.v + 0]).toEqual([f(c.z / TILE), f(-c.x / TILE)]);
+  });
+
+  it.each([
+    [1, (u: number, v: number) => [v, -u]],
+    [2, (u: number, v: number) => [-u, -v]],
+    [3, (u: number, v: number) => [-v, u]],
+    [4, (u: number, v: number) => [u, v]],
+    [-1, (u: number, v: number) => [-v, u]],
+  ])("turns every face's (u, v) by %i quarter turns", (turns, turn) => {
+    const today = cornersOf(boxProjectUv(block(), TILE));
+    const turned = cornersOf(boxProjectUv(block(), TILE, turns));
+    expect(turned.map((c) => [c.u + 0, c.v + 0])).toEqual(today.map((c) => turn(c.u, c.v).map((n) => n + 0)));
+  });
+
+  it("turns the image without mirroring it", () => {
+    const winding = (g: THREE.BufferGeometry) => {
+      const uv = uvsOf(g);
+      const signs: number[] = [];
+      for (let i = 0; i < uv.length; i += 6) {
+        const [u0, v0, u1, v1, u2, v2] = uv.slice(i, i + 6) as [number, number, number, number, number, number];
+        signs.push(Math.sign((u1 - u0) * (v2 - v0) - (u2 - u0) * (v1 - v0)));
+      }
+      return signs;
+    };
+    const today = winding(boxProjectUv(block(), TILE));
+    for (const turns of [1, 2, 3]) expect(winding(boxProjectUv(block(), TILE, turns))).toEqual(today);
+  });
+});
