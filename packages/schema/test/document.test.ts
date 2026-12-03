@@ -1,9 +1,16 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { safeEncode } from "zod";
 import {
   area,
   degToRad,
+  FIXTURE_KINDS,
+  FIXTURE_SIZES,
+  type FixtureInput,
+  fixtureFootprint,
+  fixtureLevel,
   intervalsOverlap,
+  Level,
   lintScene,
   loadScene,
   SCHEMA_VERSION,
@@ -216,6 +223,158 @@ describe("a material's texture rotation", () => {
     const parsed = SceneDocument.parse(baseScene());
     expect("textureRotation" in parsed.materials.wall!).toBe(false);
     expect(serializeScene(parsed)).not.toMatch(/textureRotation/);
+  });
+});
+
+describe("a room's floor finish and the fitted fixtures", () => {
+  const withFixtures = (fixtures: FixtureInput[], floor?: string): ReturnType<typeof baseScene> => {
+    const doc = baseScene();
+    doc.materials = { ...doc.materials, oak: { label: "Oak", source: "procedural", baseColor: "#A8784A" } };
+    const level = doc.subject!.levels![0]!;
+    level.rooms = [
+      {
+        id: "kitchen",
+        name: "Kitchen",
+        use: "kitchen",
+        polygon: [
+          [0.12, 0.12],
+          [5.88, 0.12],
+          [5.88, 7.88],
+          [0.12, 7.88],
+        ],
+        ...(floor === undefined ? {} : { floor }),
+      },
+    ];
+    doc.subject = { ...doc.subject, fixtures };
+    return doc;
+  };
+
+  it.each(["villa-carpathia", "elmsgate", "greenhollow"])("writes no fixtures and no floor into %s", (id) => {
+    const text = readFileSync(new URL(`../../../scenes/${id}.scene.json`, import.meta.url), "utf8");
+    const parsed = SceneDocument.parse(JSON.parse(text));
+    expect("fixtures" in parsed.subject).toBe(false);
+    expect(serializeScene(parsed)).toBe(text);
+    expect(text).not.toMatch(/"fixtures"|"floor"/);
+  });
+
+  it("keeps a room's floor and writes it back unchanged", () => {
+    const parsed = SceneDocument.parse(withFixtures([], "oak"));
+    expect(parsed.subject.levels[0]!.rooms[0]!.floor).toBe("oak");
+    expect(SceneDocument.parse(JSON.parse(serializeScene(parsed)))).toEqual(parsed);
+  });
+
+  it("adds no floor to a room that does not declare one", () => {
+    const parsed = SceneDocument.parse(withFixtures([]));
+    expect("floor" in parsed.subject.levels[0]!.rooms[0]!).toBe(false);
+  });
+
+  it.each(FIXTURE_KINDS)("fills a %s's width, depth and height from its kind", (kind) => {
+    const parsed = SceneDocument.parse(withFixtures([{ id: "f", kind, position: [3, 0, 4], material: "oak" }]));
+    const fixture = parsed.subject.fixtures![0]!;
+    expect({ width: fixture.width, depth: fixture.depth, height: fixture.height }).toEqual(FIXTURE_SIZES[kind]);
+    expect(fixture.rotationY).toBe(0);
+    expect("finish" in fixture).toBe(false);
+  });
+
+  it("keeps the sizes and the finish a fixture states", () => {
+    const parsed = SceneDocument.parse(
+      withFixtures([
+        {
+          id: "run",
+          kind: "base-units",
+          position: [3, 0, 0.42],
+          width: 2.4,
+          rotationY: 180,
+          material: "wall",
+          finish: "oak",
+        },
+      ]),
+    );
+    expect(parsed.subject.fixtures![0]).toEqual({
+      id: "run",
+      kind: "base-units",
+      position: [3, 0, 0.42],
+      rotationY: 180,
+      width: 2.4,
+      depth: 0.6,
+      height: 0.9,
+      material: "wall",
+      finish: "oak",
+    });
+  });
+
+  it("writes a fixture's filled sizes back and reads them unchanged", () => {
+    const parsed = SceneDocument.parse(
+      withFixtures([{ id: "bed", kind: "bed", position: [3, 0, 4], material: "oak" }]),
+    );
+    const json = serializeScene(parsed);
+    expect(json).toMatch(/"width": 1.6,\n\s+"depth": 2.05,\n\s+"height": 0.5/);
+    expect(SceneDocument.parse(JSON.parse(json))).toEqual(parsed);
+  });
+
+  it("encodes a document with fixtures, as the API's response serializer does", () => {
+    const parsed = SceneDocument.parse(
+      withFixtures([{ id: "wc", kind: "wc", position: [1, 0, 1], material: "wall" }], "oak"),
+    );
+    const encoded = safeEncode(SceneDocument, parsed);
+    expect(encoded.success).toBe(true);
+    expect(encoded.data).toEqual(parsed);
+  });
+
+  it.each([0.005, 6.5, 0, -1])("rejects a size of %d m, naming the range", (size) => {
+    const result = SceneDocument.safeParse(
+      withFixtures([{ id: "wc", kind: "wc", position: [1, 0, 1], depth: size, material: "wall" }]),
+    );
+    expect(result.success).toBe(false);
+    expect(result.error!.issues).toHaveLength(1);
+    expect(result.error!.issues[0]!.path).toEqual(["subject", "fixtures", 0, "depth"]);
+    expect(result.error!.issues[0]!.message).toBe("fixture size: 0.01 to 6 m");
+  });
+
+  it.each([0.01, 6])("accepts a size of %d m", (size) => {
+    const fixtures: FixtureInput[] = [
+      { id: "rug", kind: "rug", position: [3, 0, 4], width: size, depth: size, height: size, material: "wall" },
+    ];
+    expect(() => SceneDocument.parse(withFixtures(fixtures))).not.toThrow();
+  });
+
+  it("rejects a kind it does not know, and a key a fixture does not have", () => {
+    const sofa = SceneDocument.safeParse(
+      withFixtures([{ id: "s", kind: "sofa", position: [3, 0, 4], material: "wall" } as never]),
+    );
+    expect(sofa.success).toBe(false);
+    expect(sofa.error!.issues[0]!.path).toEqual(["subject", "fixtures", 0, "kind"]);
+
+    const typo = SceneDocument.safeParse(
+      withFixtures([{ id: "b", kind: "bath", position: [3, 0, 4], material: "wall", lenght: 1.7 } as never]),
+    );
+    expect(typo.success).toBe(false);
+  });
+
+  it("turns a footprint the way a mesh is turned: rotationY 90 brings the front from +Z to +X", () => {
+    const plan = fixtureFootprint({ position: [2, 0, 3], rotationY: 90, width: 1.2, depth: 0.6 });
+    const xs = plan.map(([x]) => x);
+    const zs = plan.map(([, z]) => z);
+    expect(Math.min(...xs)).toBeCloseTo(1.7);
+    expect(Math.max(...xs)).toBeCloseTo(2.3);
+    expect(Math.min(...zs)).toBeCloseTo(2.4);
+    expect(Math.max(...zs)).toBeCloseTo(3.6);
+    const front = fixtureFootprint({ position: [0, 0, 0], rotationY: 90, width: 0, depth: 2 })[2]!;
+    expect(front[0]).toBeCloseTo(1);
+    expect(front[1]).toBeCloseTo(0);
+  });
+
+  it("finds the level a fixture stands on from the height of its underside", () => {
+    const ground = Level.parse({ id: "L0", name: "Ground", elevation: 0, height: 2.7 });
+    const upper = Level.parse({ id: "L1", name: "Upper", elevation: 2.95, height: 2.6 });
+    const at = (y: number) => fixtureLevel([ground, upper], { position: [0, y, 0] })?.id;
+    expect(at(0)).toBe("L0");
+    expect(at(0.01)).toBe("L0");
+    expect(at(1.45)).toBe("L0");
+    expect(at(2.95)).toBe("L1");
+    expect(at(2.92)).toBe("L1");
+    expect(at(2.8)).toBeUndefined();
+    expect(at(-0.2)).toBeUndefined();
   });
 });
 

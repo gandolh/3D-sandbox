@@ -1,5 +1,6 @@
 export * from "./constants.js";
 export * from "./counts.js";
+export * from "./fixtures.js";
 export * from "./materials.js";
 export * from "./random.js";
 export * from "./scatter.js";

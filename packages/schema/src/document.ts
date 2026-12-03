@@ -65,6 +65,7 @@ export const Room = z.strictObject({
   name: z.string().min(1),
   use: z.enum(["living", "bed", "kitchen", "bath", "hall", "store", "utility"]),
   polygon: PolygonSchema,
+  floor: MaterialId.optional(),
 });
 
 export const Level = z.strictObject({
@@ -108,11 +109,88 @@ export const Run = z.strictObject({
   climber: MaterialId.optional(),
 });
 
+export const FIXTURE_KINDS = [
+  "base-units",
+  "wall-units",
+  "tall-unit",
+  "wardrobe",
+  "bed",
+  "bath",
+  "shower",
+  "wc",
+  "basin",
+  "rug",
+] as const;
+
+export type FixtureKind = (typeof FIXTURE_KINDS)[number];
+
+export interface FixtureSize {
+  width: number;
+  depth: number;
+  height: number;
+}
+
+export const FIXTURE_SIZES: Readonly<Record<FixtureKind, Readonly<FixtureSize>>> = {
+  "base-units": { width: 0.6, depth: 0.6, height: 0.9 },
+  "wall-units": { width: 0.6, depth: 0.35, height: 0.7 },
+  "tall-unit": { width: 0.6, depth: 0.6, height: 2.2 },
+  wardrobe: { width: 1.2, depth: 0.6, height: 2.3 },
+  bed: { width: 1.6, depth: 2.05, height: 0.5 },
+  bath: { width: 1.7, depth: 0.75, height: 0.55 },
+  shower: { width: 0.9, depth: 0.9, height: 2 },
+  wc: { width: 0.38, depth: 0.65, height: 0.8 },
+  basin: { width: 0.6, depth: 0.46, height: 0.85 },
+  rug: { width: 2, depth: 1.4, height: 0.01 },
+};
+
+export const FIXTURE_FINISH: Readonly<Partial<Record<FixtureKind, string>>> = {
+  "base-units": "the worktop",
+  bed: "the duvet",
+  shower: "the glass",
+  basin: "the cabinet",
+};
+
+export const FIXTURE_SIZE_MIN = 0.01;
+export const FIXTURE_SIZE_MAX = 6;
+
+const FixtureMeters = z
+  .number()
+  .finite()
+  .min(FIXTURE_SIZE_MIN, "fixture size: 0.01 to 6 m")
+  .max(FIXTURE_SIZE_MAX, "fixture size: 0.01 to 6 m");
+
+const fixtureOf = <K extends FixtureKind>(kind: K) =>
+  z.strictObject({
+    id: Id,
+    kind: z.literal(kind),
+    position: WorldSchema,
+    rotationY: Degrees.default(0),
+    width: FixtureMeters.default(FIXTURE_SIZES[kind].width),
+    depth: FixtureMeters.default(FIXTURE_SIZES[kind].depth),
+    height: FixtureMeters.default(FIXTURE_SIZES[kind].height),
+    material: MaterialId,
+    finish: MaterialId.optional(),
+  });
+
+export const Fixture = z.discriminatedUnion("kind", [
+  fixtureOf("base-units"),
+  fixtureOf("wall-units"),
+  fixtureOf("tall-unit"),
+  fixtureOf("wardrobe"),
+  fixtureOf("bed"),
+  fixtureOf("bath"),
+  fixtureOf("shower"),
+  fixtureOf("wc"),
+  fixtureOf("basin"),
+  fixtureOf("rug"),
+]);
+
 export const Subject = z.strictObject({
   levels: Level.array().default([]),
   roofs: Roof.array().default([]),
   placements: Placement.array().default([]),
   runs: Run.array().default([]),
+  fixtures: Fixture.array().optional(),
 });
 
 export const ScatterField = z.strictObject({
@@ -241,6 +319,8 @@ export type Slab = z.infer<typeof Slab>;
 export type Level = z.infer<typeof Level>;
 export type Roof = z.infer<typeof Roof>;
 export type Placement = z.infer<typeof Placement>;
+export type Fixture = z.infer<typeof Fixture>;
+export type FixtureInput = z.input<typeof Fixture>;
 export type Subject = z.infer<typeof Subject>;
 export type ScatterField = z.infer<typeof ScatterField>;
 export type BuildingMass = z.infer<typeof BuildingMass>;
