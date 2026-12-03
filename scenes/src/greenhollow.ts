@@ -274,9 +274,12 @@ const SOFA_Z = SOFA_FRONT - 0.787 / 2;
 
 const DRESSER_X = -1.2;
 const DRESSER_Z = NIGHT_N - OFF_WALL - 0.729 / 2;
-const DRESSER_COUNTER = ON_FLOOR + 1.172;
-const PLATE_Z = DRESSER_Z - 0.18;
+const DRESSER_WEST = DRESSER_X - 0.997 / 2;
+const PLATES_X = (CHIMNEY_E + DRESSER_WEST) / 2;
+const PLATE_CENTRE = 1.6;
+const PLATE_Z = NIGHT_N - OFF_WALL;
 const PLATE_SPACING = 0.31;
+const FACE_OUT = 90;
 
 const DINING_X = 0.4;
 const DINING_Z = -29.43;
@@ -377,8 +380,10 @@ const placed = (id: string, model: string, position: Spot, rotationY = 0) => ({
 const chair = (id: string, x: number, z: number, rotationY: number) =>
   placed(id, "painted_wooden_chair_02", [x, ON_FLOOR, z], rotationY);
 
-const plate = (id: string, dx: number, rotationY: number) =>
-  placed(id, "carved_wooden_plate", [DRESSER_X + dx, DRESSER_COUNTER, PLATE_Z], rotationY);
+const plate = (id: string, dx: number) => ({
+  ...placed(id, "carved_wooden_plate", [PLATES_X + dx, PLATE_CENTRE, PLATE_Z], FACES_NORTH),
+  rotationX: FACE_OUT,
+});
 
 const DINING_W = DINING_X - DINING_HALF_WIDTH - CHAIR_OUT;
 const DINING_E = DINING_X + DINING_HALF_WIDTH + CHAIR_OUT;
@@ -389,9 +394,9 @@ const dayRooms = [
   placed("sofa-hearth", "painted_wooden_sofa", [HEARTH_X, ON_FLOOR, SOFA_Z]),
   placed("rocker-hearth", "Rockingchair_01", [-1.9, ON_FLOOR, -26.9], -45),
   placed("dresser", "painted_wooden_cabinet_02", [DRESSER_X, ON_FLOOR, DRESSER_Z], FACES_NORTH),
-  plate("plate-1", -PLATE_SPACING, 20),
-  plate("plate-2", 0, -10),
-  plate("plate-3", PLATE_SPACING, 35),
+  plate("plate-1", -PLATE_SPACING),
+  plate("plate-2", 0),
+  plate("plate-3", PLATE_SPACING),
   placed("table-dining", "dining_table", [DINING_X, ON_FLOOR, DINING_Z], FACES_EAST),
   chair("chair-dining-w1", DINING_W, DINING_Z + SIDE_CHAIR_Z, FACES_EAST),
   chair("chair-dining-w2", DINING_W, DINING_Z - SIDE_CHAIR_Z, FACES_EAST),

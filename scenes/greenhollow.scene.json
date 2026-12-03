@@ -1235,33 +1235,36 @@
         "id": "plate-1",
         "asset": "polyhaven/carved_wooden_plate",
         "position": [
-          -1.51,
-          1.182,
-          -25.024499999999996
+          -2.63425,
+          1.6,
+          -24.479999999999997
         ],
-        "rotationY": 20,
+        "rotationY": 180,
+        "rotationX": 90,
         "scale": 1
       },
       {
         "id": "plate-2",
         "asset": "polyhaven/carved_wooden_plate",
         "position": [
-          -1.2,
-          1.182,
-          -25.024499999999996
+          -2.32425,
+          1.6,
+          -24.479999999999997
         ],
-        "rotationY": -10,
+        "rotationY": 180,
+        "rotationX": 90,
         "scale": 1
       },
       {
         "id": "plate-3",
         "asset": "polyhaven/carved_wooden_plate",
         "position": [
-          -0.8899999999999999,
-          1.182,
-          -25.024499999999996
+          -2.01425,
+          1.6,
+          -24.479999999999997
         ],
-        "rotationY": 35,
+        "rotationY": 180,
+        "rotationX": 90,
         "scale": 1
       },
       {
