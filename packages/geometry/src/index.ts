@@ -221,10 +221,11 @@ export function generateScene(doc: SceneDocument, options: GenerateOptions = {})
     const group = new THREE.Group();
     group.name = `fixture:${fixture.id}`;
     subject.add(group);
-    const { body, finish } = buildFixture(fixture);
-    attach(group, stats.subject, body, fixture.material, `fixture:${fixture.id}:body`);
+    const { body, finish, casts } = buildFixture(fixture);
+    attach(group, stats.subject, body, fixture.material, `fixture:${fixture.id}:body`).castShadow = casts.body;
     if (finish !== null) {
-      attach(group, stats.subject, finish, fixture.finish ?? fixture.material, `fixture:${fixture.id}:finish`);
+      const name = `fixture:${fixture.id}:finish`;
+      attach(group, stats.subject, finish, fixture.finish ?? fixture.material, name).castShadow = casts.finish;
     }
   }
 

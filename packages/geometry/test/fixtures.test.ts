@@ -153,7 +153,7 @@ describe("a fixture's fronts and finish", () => {
   it("splits a tall unit at the worktop line, 0.9 m", () => {
     const f = fixture("tall-unit", { position: [0, 0, 0] });
     const lows = faces(buildFixture(f).body)
-      .filter((face) => face.normal.y < -0.99 && face.centroid.z > 0.28)
+      .filter((face) => face.normal.y < -0.99)
       .map((face) => face.centroid.y);
     expect(lows.some((y) => Math.abs(y - 0.9015) < 1e-4)).toBe(true);
   });
@@ -173,12 +173,31 @@ describe("a fixture's fronts and finish", () => {
     expect(buildFixture(fixture(kind)).finish !== null).toBe(has);
   });
 
-  it("sinks the basin's bowl below its top, facing up into the room", () => {
+  it("sinks the basin's bowl 0.14 m into a 0.16 m ceramic top, facing up into the room, above the cabinet", () => {
     const f = fixture("basin", { position: [0, 0, 0] });
-    const bowl = faces(buildFixture(f).body).filter((face) => face.centroid.y < f.height - 0.051);
+    const built = buildFixture(f);
+    const opening = (p: THREE.Vector3) => (p.x / 0.21) ** 2 + ((p.z - 0.03) / 0.15) ** 2 < 0.95;
+    const bowl = faces(built.body).filter((face) => opening(face.centroid) && face.centroid.y < f.height - 1e-4);
     expect(bowl.length).toBeGreaterThan(0);
     for (const face of bowl) expect(face.normal.y).toBeGreaterThan(0);
     expect(Math.min(...bowl.map((face) => face.centroid.y))).toBeLessThan(f.height - 0.1);
+    const cabinetTop = Math.max(...points(built.finish!).map((p) => p.y));
+    expect(cabinetTop).toBeCloseTo(f.height - 0.16, 4);
+    expect(Math.min(...points(built.body).map((p) => p.y))).toBeCloseTo(f.height - 0.16, 4);
+  });
+
+  it("builds each front as a block reaching back into the carcass, not an 18 mm skin", () => {
+    const f = fixture("wardrobe", { position: [0, 0, 0] });
+    const backs = faces(buildFixture(f).body).filter(
+      (face) => face.normal.z < -0.99 && Math.abs(face.centroid.z - (-f.depth / 2 + 0.01)) < 1e-4,
+    );
+    expect(backs).toHaveLength(2 * 2);
+  });
+
+  it("casts no shadow from the two thin parts, a rug and a shower's glass", () => {
+    expect(buildFixture(fixture("rug")).casts).toEqual({ body: false, finish: true });
+    expect(buildFixture(fixture("shower")).casts).toEqual({ body: true, finish: false });
+    expect(buildFixture(fixture("bed")).casts).toEqual({ body: true, finish: true });
   });
 
   it("leaves the bath's basin open 0.06 m in from its rim", () => {
@@ -341,6 +360,8 @@ describe("floors and fixtures in a generated scene", () => {
     const bed = scene.root.getObjectByName("fixture:bed")!;
     expect(bed.children.map((c) => ((c as THREE.Mesh).material as THREE.Material).name)).toEqual(["oak", "oak"]);
     expect(scene.root.getObjectByName("fixture:mat")!.children).toHaveLength(1);
+    expect(scene.root.getObjectByName("fixture:mat:body")!.castShadow).toBe(false);
+    expect(scene.root.getObjectByName("fixture:run:body")!.castShadow).toBe(true);
     done();
   });
 

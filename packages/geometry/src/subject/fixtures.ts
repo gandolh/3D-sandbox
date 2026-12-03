@@ -5,13 +5,13 @@ import { mergeSimple } from "../context/scatter.js";
 
 const GROOVE = 0.003;
 const FRONT = 0.018;
-const PANEL = 0.018;
 const PLINTH = 0.1;
 const PLINTH_SET_BACK = 0.06;
 const WORKTOP = 0.04;
 const OVERHANG = 0.02;
 const DOOR_WIDEST = 0.6;
 const WORKTOP_LINE = 0.9;
+const BASIN_TOP = 0.16;
 
 export const BED_HEADBOARD = 1;
 
@@ -25,6 +25,7 @@ interface Parts {
 export interface FixtureGeometry {
   body: THREE.BufferGeometry;
   finish: THREE.BufferGeometry | null;
+  casts: { body: boolean; finish: boolean };
 }
 
 function box(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number): Part {
@@ -88,7 +89,7 @@ function lathe(profile: readonly (readonly [number, number])[], segments: number
   );
 }
 
-function doors(width: number, face: number, front: number, rows: readonly number[]): Part[] {
+function doors(width: number, rear: number, front: number, rows: readonly number[]): Part[] {
   const columns = Math.max(1, Math.ceil(width / DOOR_WIDEST - 1e-9));
   const cell = width / columns;
   const gap = Math.min(GROOVE, cell / 4);
@@ -97,7 +98,7 @@ function doors(width: number, face: number, front: number, rows: readonly number
     for (let k = 1; k < rows.length; k++) {
       const low = itemAt(rows, k - 1) + (k > 1 ? gap / 2 : 0);
       const high = itemAt(rows, k) - (k < rows.length - 1 ? gap / 2 : 0);
-      out.push(box(-width / 2 + i * cell + gap / 2, -width / 2 + (i + 1) * cell - gap / 2, low, high, face, front));
+      out.push(box(-width / 2 + i * cell + gap / 2, -width / 2 + (i + 1) * cell - gap / 2, low, high, rear, front));
     }
   }
   return out;
@@ -110,26 +111,15 @@ interface Carcass {
   plinth: number;
   top: number;
   rows: readonly number[];
-  open?: boolean;
 }
 
-function carcass({ width, depth, front, plinth, top, rows, open = false }: Carcass): Part[] {
+function carcass({ width, depth, front, plinth, top, rows }: Carcass): Part[] {
   const back = -depth / 2;
   const face = front - Math.min(FRONT, (front - back) / 4);
   const out: Part[] = [];
   if (plinth > 0) out.push(box(-width / 2, width / 2, 0, plinth, back, face - Math.min(PLINTH_SET_BACK, depth / 5)));
-  if (open) {
-    const panel = Math.min(PANEL, width / 6, depth / 6);
-    out.push(
-      box(-width / 2, -width / 2 + panel, plinth, top, back, face),
-      box(width / 2 - panel, width / 2, plinth, top, back, face),
-      box(-width / 2 + panel, width / 2 - panel, plinth, top, back, back + panel),
-      box(-width / 2 + panel, width / 2 - panel, plinth, plinth + panel, back + panel, face),
-    );
-  } else {
-    out.push(box(-width / 2, width / 2, plinth, top, back, face));
-  }
-  out.push(...doors(width, face, front, rows));
+  out.push(box(-width / 2, width / 2, plinth, top, back, face));
+  out.push(...doors(width, back + Math.min(0.01, depth / 10), front, rows));
   return out;
 }
 
@@ -247,7 +237,7 @@ function wc({ width: w, depth: d, height: h }: Fixture): Parts {
 }
 
 function basin({ width: w, depth: d, height: h }: Fixture): Parts {
-  const top = Math.min(0.05, h / 10);
+  const top = Math.min(BASIN_TOP, h / 4);
   const plinth = Math.min(PLINTH, h / 5);
   const front = d / 2 - Math.min(OVERHANG, d / 10);
   const under = h - top;
@@ -258,7 +248,6 @@ function basin({ width: w, depth: d, height: h }: Fixture): Parts {
     plinth,
     top: under,
     rows: [plinth, under - Math.min(GROOVE, under / 10)],
-    open: true,
   });
 
   const outline = new THREE.Shape();
@@ -270,11 +259,13 @@ function basin({ width: w, depth: d, height: h }: Fixture): Parts {
 
   const ax = Math.min(0.21, w / 2 - 0.07);
   const az = Math.min(0.15, d / 2 - 0.06);
-  if (ax < 0.01 || az < 0.01) return { body: [box(-w / 2, w / 2, under, h, -d / 2, d / 2)], finish: cabinet };
+  const depth = Math.min(0.14, top - 0.015);
+  if (ax < 0.01 || az < 0.01 || depth < 0.01) {
+    return { body: [box(-w / 2, w / 2, under, h, -d / 2, d / 2)], finish: cabinet };
+  }
 
   const centre = Math.min(0.03, d / 2 - az - 0.03);
   outline.holes.push(new THREE.Path().absellipse(0, centre, ax, az, 0, Math.PI * 2, false, 0));
-  const depth = Math.min(0.14, under * 0.5);
   const bowl = lathe(
     [
       [1, 0],
@@ -315,7 +306,11 @@ export function buildFixture(fixture: Fixture): FixtureGeometry {
     merged.rotateY(degToRad(fixture.rotationY));
     return merged.translate(...fixture.position);
   };
-  return { body: place(parts.body), finish: parts.finish.length === 0 ? null : place(parts.finish) };
+  return {
+    body: place(parts.body),
+    finish: parts.finish.length === 0 ? null : place(parts.finish),
+    casts: { body: fixture.kind !== "rug", finish: fixture.kind !== "shower" },
+  };
 }
 
 export function buildFloor(room: Room, level: Level): THREE.BufferGeometry {
