@@ -1,5 +1,5 @@
 ---
-summary: Locked calls about a house's interior in the scene document (2026-12-03) — a room's floor finish 1 cm above the slab, the ten kinds of fitted fixture drawn from the document rather than sourced, their sizes, level, lint, colliders, and why fronts are blocks; and the rules a furnished room keeps (routes, door swings, windows, walls) and how they are measured. Read before changing Room.floor, Fixture or packages/geometry/src/subject/fixtures.ts, or before furnishing a room.
+summary: Locked calls about a house's interior in the scene document (2026-12-03) — a room's floor finish 1 cm above the slab, the ten kinds of fitted fixture drawn from the document rather than sourced, their sizes, level, lint, colliders, and why fronts are blocks; the rules a furnished room keeps (routes, door swings, windows, walls) and how they are measured; and how a placement tilts to hang a flat model on a wall. Read before changing Room.floor, Fixture or packages/geometry/src/subject/fixtures.ts, or before furnishing a room.
 updated: 2026-12-03
 ---
 
@@ -55,5 +55,10 @@ Greenhollow's day rooms were furnished by these rules, and the bedrooms follow t
   on a rug at 0.02.
 - Lint checks a fixture against rooms and walls only, not against another fixture or a placement, so the rest was
   measured by a scratch script on the built scene (2 cm grid, placements as their measured boxes).
-- *Consequence*: a placement turns about y only, so a model built flat, like `carved_wooden_plate`, cannot hang on a
-  wall; the plates lie on the dresser's counter.
+- *Consequence* (superseded the same day by the tilt below): a placement turned about y only, so the plates first lay
+  on the dresser's counter.
+- **A placement can tilt** (`rotationX`, -90 to 90 degrees, optional; 2026-12-03): the model tilts about its own x axis
+  through its bottom centre, then turns by `rotationY` (Euler `YXZ`), and its collider is a yaw-only box on the tilted
+  bounds. To hang a flat model face-out on a wall: `rotationX` 90, `rotationY` facing into the room, `position` at the
+  wall face plus `OFF_WALL` along that facing, its y the model's centre height. A turn about y on a hung model swings an
+  edge into the wall, so hung models face the wall square.

@@ -1775,3 +1775,20 @@ tests that pinned Greenhollow's old contents were updated. Folded into [assets.m
 [decisions-interiors.md](wiki/decisions-interiors.md) and [status.md](wiki/status.md). Shots in
 [verify/2026-12-02-day-rooms](verify/2026-12-02-day-rooms/). Ships with the next `node cli.ts solstice deploy`, after
 `bash assets-src/download.sh`. Brief: [21](briefs/done/21-the-living-room-hall-and-kitchen-are-furnished.md).
+
+## 2026-12-03: A placement can tilt, and the carved plates hang on the wall
+
+Placements gain `rotationX`, in degrees from -90 to 90, optional: the model tilts about its own x axis through its
+bottom centre, then turns by `rotationY` (Euler `YXZ`), so a tilt of 90 stands a model built flat face-out toward its
+facing. The mesh takes the tilt between its scale and its turn, only when it is not 0, so untilted placements build
+exactly as before, and picking, the selection box, the gizmo and the path tracer follow the baked meshes unchanged. A
+placement's collider stays a box turned about y, sized and centred on the tilted bounds (`placementBox`), so a hung
+plate is a thin slab on the wall. The Inspector shows Tilt under Rotation, and Drop to floor uses the same box.
+Greenhollow's three `carved_wooden_plate` leave the dresser's counter and hang upright at 1.6 m, 0.02 m off the wall,
+0.31 m apart, on the stretch between the chimney breast and the dresser: not over the dresser, which stands 2.57 m tall
+with a full back panel, so a row at 1.6 m within its width would hide behind it. Their small y turns are gone, since
+any past about 8 degrees cuts into the wall; the owner is asked on the board where the plates should hang. A scratch
+frame at tilt -90 shows the plain back where 90 shows the carved face. `greenhollow.scene.json` changed only in the
+three plates. Folded into [decisions-interiors.md](wiki/decisions-interiors.md) and [status.md](wiki/status.md). Shots
+in [verify/2026-12-03-plates](verify/2026-12-03-plates/). Ships with the next `node cli.ts solstice deploy`. Brief:
+[26](briefs/done/26-a-placement-can-tilt.md).
