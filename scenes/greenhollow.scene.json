@@ -95,6 +95,40 @@
       "baseColor": "#7D8F86",
       "roughness": 0.55
     },
+    "bath-tiles": {
+      "label": "Small Ceramic Floor Tile",
+      "source": "polyhaven",
+      "slug": "floor_tiles_08",
+      "baseColor": "#E2DBCD",
+      "roughness": 0.35,
+      "textureScale": 0.75
+    },
+    "rug-wool": {
+      "label": "Cream Wool Rug",
+      "source": "ambientcg",
+      "slug": "Carpet016",
+      "baseColor": "#DCD4C2",
+      "roughness": 0.97,
+      "textureScale": 0.6
+    },
+    "linen-white": {
+      "label": "White Linen",
+      "source": "procedural",
+      "baseColor": "#EDE7DC",
+      "roughness": 0.9
+    },
+    "wardrobe-white": {
+      "label": "Painted White-Grey",
+      "source": "procedural",
+      "baseColor": "#D7D5CD",
+      "roughness": 0.6
+    },
+    "ceramic-white": {
+      "label": "White Ceramic",
+      "source": "procedural",
+      "baseColor": "#F2F0EB",
+      "roughness": 0.15
+    },
     "slab-concrete": {
       "label": "Board-formed Concrete",
       "source": "ambientcg",
@@ -934,7 +968,8 @@
                 -1.94,
                 -22.94
               ]
-            ]
+            ],
+            "floor": "bath-tiles"
           },
           {
             "id": "r-bed-1",
@@ -973,7 +1008,8 @@
                 -5.35,
                 -24.34
               ]
-            ]
+            ],
+            "floor": "oak-planks"
           },
           {
             "id": "r-bed-2",
@@ -996,7 +1032,8 @@
                 2.12,
                 -24.34
               ]
-            ]
+            ],
+            "floor": "oak-planks"
           },
           {
             "id": "r-living",
@@ -1400,6 +1437,121 @@
         "scale": 1
       },
       {
+        "id": "nightstand",
+        "asset": "polyhaven/painted_wooden_nightstand",
+        "position": [
+          -4.862500000000001,
+          0.01,
+          -24.0655
+        ],
+        "rotationY": 0,
+        "scale": 1
+      },
+      {
+        "id": "plate-bed-1",
+        "asset": "polyhaven/carved_wooden_plate",
+        "position": [
+          -4.09,
+          1.45,
+          -24.029999999999998
+        ],
+        "rotationY": 0,
+        "rotationX": 90,
+        "scale": 1
+      },
+      {
+        "id": "plate-bed-2",
+        "asset": "polyhaven/carved_wooden_plate",
+        "position": [
+          -3.7800000000000002,
+          1.45,
+          -24.029999999999998
+        ],
+        "rotationY": 0,
+        "rotationX": 90,
+        "scale": 1
+      },
+      {
+        "id": "plate-bed-3",
+        "asset": "polyhaven/carved_wooden_plate",
+        "position": [
+          -3.47,
+          1.45,
+          -24.029999999999998
+        ],
+        "rotationY": 0,
+        "rotationX": 90,
+        "scale": 1
+      },
+      {
+        "id": "day-bed",
+        "asset": "polyhaven/vintage_day_bed",
+        "position": [
+          4.1565,
+          0.01,
+          -23.892500000000002
+        ],
+        "rotationY": 0,
+        "scale": 1
+      },
+      {
+        "id": "plate-day-bed-1",
+        "asset": "polyhaven/carved_wooden_plate",
+        "position": [
+          3.9565,
+          1.6,
+          -24.32
+        ],
+        "rotationY": 0,
+        "rotationX": 90,
+        "scale": 1
+      },
+      {
+        "id": "plate-day-bed-2",
+        "asset": "polyhaven/carved_wooden_plate",
+        "position": [
+          4.3565000000000005,
+          1.6,
+          -24.32
+        ],
+        "rotationY": 0,
+        "rotationX": 90,
+        "scale": 1
+      },
+      {
+        "id": "desk",
+        "asset": "polyhaven/small_wooden_table_01",
+        "position": [
+          5.0154,
+          0.01,
+          -22.19006
+        ],
+        "rotationY": -90,
+        "scale": 1.43
+      },
+      {
+        "id": "chair-desk",
+        "asset": "polyhaven/painted_wooden_chair_02",
+        "position": [
+          4.359799999999999,
+          0.01,
+          -22.19006
+        ],
+        "rotationY": 90,
+        "scale": 1
+      },
+      {
+        "id": "bookcase",
+        "asset": "polyhaven/painted_wooden_cabinet_02",
+        "position": [
+          4.9655000000000005,
+          0.01,
+          -20.668499999999998
+        ],
+        "rotationY": -90,
+        "scale": 1
+      },
+      {
         "id": "bench-vine",
         "asset": "polyhaven/painted_wooden_bench",
         "position": [
@@ -1594,6 +1746,120 @@
         "depth": 0.35,
         "height": 0.7,
         "material": "kitchen-sage"
+      },
+      {
+        "id": "bed-1",
+        "kind": "bed",
+        "position": [
+          -3.7800000000000002,
+          0.01,
+          -23.005
+        ],
+        "rotationY": 0,
+        "width": 1.6,
+        "depth": 2.05,
+        "height": 0.5,
+        "material": "oak-planks",
+        "finish": "linen-white"
+      },
+      {
+        "id": "rug-bed-1",
+        "kind": "rug",
+        "position": [
+          -4.96,
+          0.01,
+          -22.951
+        ],
+        "rotationY": 0,
+        "width": 0.7,
+        "depth": 1.6,
+        "height": 0.01,
+        "material": "rug-wool"
+      },
+      {
+        "id": "wardrobe-1",
+        "kind": "wardrobe",
+        "position": [
+          -2.38,
+          0.01,
+          -20.619999999999997
+        ],
+        "rotationY": -90,
+        "width": 0.9,
+        "depth": 0.6,
+        "height": 2.3,
+        "material": "wardrobe-white"
+      },
+      {
+        "id": "wardrobe-2",
+        "kind": "wardrobe",
+        "position": [
+          2.44,
+          0.01,
+          -20.77
+        ],
+        "rotationY": 90,
+        "width": 1.2,
+        "depth": 0.6,
+        "height": 2.3,
+        "material": "wardrobe-white"
+      },
+      {
+        "id": "rug-bed-2",
+        "kind": "rug",
+        "position": [
+          3.4000000000000004,
+          0.01,
+          -22
+        ],
+        "rotationY": 0,
+        "width": 1.2,
+        "depth": 2,
+        "height": 0.01,
+        "material": "rug-wool"
+      },
+      {
+        "id": "bath",
+        "kind": "bath",
+        "position": [
+          -1.0699999999999998,
+          0.01,
+          -22.545
+        ],
+        "rotationY": 0,
+        "width": 1.7,
+        "depth": 0.75,
+        "height": 0.55,
+        "material": "ceramic-white"
+      },
+      {
+        "id": "wc",
+        "kind": "wc",
+        "position": [
+          -1.595,
+          0.01,
+          -21.4
+        ],
+        "rotationY": 90,
+        "width": 0.38,
+        "depth": 0.65,
+        "height": 0.8,
+        "material": "ceramic-white"
+      },
+      {
+        "id": "basin",
+        "kind": "basin",
+        "position": [
+          -1.1,
+          0.01,
+          -20.4
+        ],
+        "rotationY": 180,
+        "width": 0.6,
+        "depth": 0.46,
+        "height": 0.85,
+        "material": "ceramic-white",
+        "finish": "oak-planks"
       }
     ]
   },

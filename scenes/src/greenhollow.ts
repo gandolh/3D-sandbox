@@ -203,28 +203,46 @@ const houseRooms = [
     ],
     "oak-planks",
   ),
-  room("r-bath", "Bathroom", "bath", [
-    [BATH_FACE_W, IN_S_FACE],
-    [BATH_FACE_E, IN_S_FACE],
-    [BATH_FACE_E, BATH_FACE_N],
-    [BATH_FACE_W, BATH_FACE_N],
-  ]),
-  room("r-bed-1", "Bedroom 1", "bed", [
-    [IN_W_FACE, IN_S_FACE],
-    [BED_1_E, IN_S_FACE],
-    [BED_1_E, NIGHT_S],
-    [CHIMNEY_E, NIGHT_S],
-    [CHIMNEY_E, NIGHT + 0.35],
-    [CHIMNEY_W, NIGHT + 0.35],
-    [CHIMNEY_W, NIGHT_S],
-    [IN_W_FACE, NIGHT_S],
-  ]),
-  room("r-bed-2", "Bedroom 2", "bed", [
-    [EAST_PART + PART_FACE, IN_S_FACE],
-    [IN_E_FACE, IN_S_FACE],
-    [IN_E_FACE, NIGHT_S],
-    [EAST_PART + PART_FACE, NIGHT_S],
-  ]),
+  room(
+    "r-bath",
+    "Bathroom",
+    "bath",
+    [
+      [BATH_FACE_W, IN_S_FACE],
+      [BATH_FACE_E, IN_S_FACE],
+      [BATH_FACE_E, BATH_FACE_N],
+      [BATH_FACE_W, BATH_FACE_N],
+    ],
+    "bath-tiles",
+  ),
+  room(
+    "r-bed-1",
+    "Bedroom 1",
+    "bed",
+    [
+      [IN_W_FACE, IN_S_FACE],
+      [BED_1_E, IN_S_FACE],
+      [BED_1_E, NIGHT_S],
+      [CHIMNEY_E, NIGHT_S],
+      [CHIMNEY_E, NIGHT + 0.35],
+      [CHIMNEY_W, NIGHT + 0.35],
+      [CHIMNEY_W, NIGHT_S],
+      [IN_W_FACE, NIGHT_S],
+    ],
+    "oak-planks",
+  ),
+  room(
+    "r-bed-2",
+    "Bedroom 2",
+    "bed",
+    [
+      [EAST_PART + PART_FACE, IN_S_FACE],
+      [IN_E_FACE, IN_S_FACE],
+      [IN_E_FACE, NIGHT_S],
+      [EAST_PART + PART_FACE, NIGHT_S],
+    ],
+    "oak-planks",
+  ),
   room(
     "r-living",
     "Living Room",
@@ -261,6 +279,7 @@ const OFF_WALL = 0.02;
 const FACES_NORTH = 180;
 const FACES_EAST = 90;
 const FACES_WEST = -90;
+const FACES_SOUTH = 0;
 
 const HEARTH_X = -3.7;
 const CHIMNEY_FACE = NIGHT - 0.35;
@@ -311,6 +330,57 @@ const BREAKFAST_DEPTH = 0.706;
 const BREAKFAST_X = RUN_BACK - BREAKFAST_LENGTH / 2;
 const BREAKFAST_Z = -29.75;
 const BREAKFAST_CHAIR_X = 4.4;
+
+const BED_1_BREAST = NIGHT + 0.35;
+const BED_1_WIDTH = 1.6;
+const BED_1_LENGTH = 2.05;
+const BED_1_DOOR_SIDE = 0.92;
+const BED_1_X = BED_1_E - BED_1_DOOR_SIDE - BED_1_WIDTH / 2;
+const BED_1_Z = BED_1_BREAST + OFF_WALL + BED_1_LENGTH / 2;
+const BED_1_WEST = BED_1_X - BED_1_WIDTH / 2;
+const BESIDE_BED = 0.03;
+const NIGHTSTAND_WIDTH = 0.505;
+const NIGHTSTAND_DEPTH = 0.509;
+const NIGHTSTAND_X = BED_1_WEST - BESIDE_BED - NIGHTSTAND_WIDTH / 2;
+const NIGHTSTAND_Z = NIGHT_S + OFF_WALL + NIGHTSTAND_DEPTH / 2;
+const NIGHTSTAND_FRONT = NIGHTSTAND_Z + NIGHTSTAND_DEPTH / 2;
+const BEDSIDE_RUG_WIDTH = 0.7;
+const BEDSIDE_RUG_LENGTH = 1.6;
+const BEDSIDE_RUG_NORTH = NIGHTSTAND_FRONT + 0.06;
+const BED_PLATE_CENTRE = 1.45;
+const WARDROBE_DEPTH = 0.6;
+const WARDROBE_1_WIDTH = 0.9;
+
+const BED_2_W = EAST_PART + PART_FACE;
+const DAY_BED_LENGTH = 1.973;
+const DAY_BED_DEPTH = 0.855;
+const DAY_BED_WEST = BED_2_W + 1.05;
+const DAY_BED_X = DAY_BED_WEST + DAY_BED_LENGTH / 2;
+const DAY_BED_Z = NIGHT_S + OFF_WALL + DAY_BED_DEPTH / 2;
+const DAY_BED_FRONT = NIGHT_S + OFF_WALL + DAY_BED_DEPTH;
+const BED_CLEAR = 0.6;
+const DAY_BED_PLATE_SPACING = 0.4;
+const DESK_SCALE = 1.43;
+const DESK_LENGTH = 0.916 * DESK_SCALE;
+const DESK_DEPTH = 0.44 * DESK_SCALE;
+const DESK_X = IN_E_FACE - OFF_WALL - DESK_DEPTH / 2;
+const DESK_Z = DAY_BED_FRONT + BED_CLEAR + 0.02 + DESK_LENGTH / 2;
+const DESK_CHAIR_X = DESK_X - DESK_DEPTH / 2 - 0.01 - CHAIR_DEPTH / 2;
+const BOOKCASE_WIDTH = 0.997;
+const BOOKCASE_DEPTH = 0.729;
+const WARDROBE_2_WIDTH = 1.2;
+const ROOM_RUG_WIDTH = 1.2;
+const ROOM_RUG_LENGTH = 2.0;
+const ROOM_RUG_X = BED_2_W + OFF_WALL + WARDROBE_DEPTH + 0.06 + ROOM_RUG_WIDTH / 2;
+const ROOM_RUG_Z = -22.0;
+
+const BATH_LENGTH = 1.7;
+const BATH_DEPTH = 0.75;
+const BATH_SOUTH = BATH_FACE_N + OFF_WALL + BATH_DEPTH;
+const WC_DEPTH = 0.65;
+const BASIN_DEPTH = 0.46;
+const BASIN_X = -1.1;
+const BASIN_NORTH = IN_S_FACE - OFF_WALL - BASIN_DEPTH;
 
 const span = (south: number, north: number) => ({ z: (south + north) / 2, width: south - north });
 
@@ -366,6 +436,72 @@ const fixtures: FixtureInput[] = [
     depth: WALL_UNIT_DEPTH,
     material: "kitchen-sage",
   },
+  {
+    id: "bed-1",
+    kind: "bed",
+    position: [BED_1_X, ON_FLOOR, BED_1_Z],
+    width: BED_1_WIDTH,
+    depth: BED_1_LENGTH,
+    material: "oak-planks",
+    finish: "linen-white",
+  },
+  {
+    id: "rug-bed-1",
+    kind: "rug",
+    position: [BED_1_WEST - BESIDE_BED - BEDSIDE_RUG_WIDTH / 2, ON_FLOOR, BEDSIDE_RUG_NORTH + BEDSIDE_RUG_LENGTH / 2],
+    width: BEDSIDE_RUG_WIDTH,
+    depth: BEDSIDE_RUG_LENGTH,
+    material: "rug-wool",
+  },
+  {
+    id: "wardrobe-1",
+    kind: "wardrobe",
+    position: [BED_1_E - OFF_WALL - WARDROBE_DEPTH / 2, ON_FLOOR, IN_S_FACE - OFF_WALL - WARDROBE_1_WIDTH / 2],
+    rotationY: FACES_WEST,
+    width: WARDROBE_1_WIDTH,
+    depth: WARDROBE_DEPTH,
+    material: "wardrobe-white",
+  },
+  {
+    id: "wardrobe-2",
+    kind: "wardrobe",
+    position: [BED_2_W + OFF_WALL + WARDROBE_DEPTH / 2, ON_FLOOR, IN_S_FACE - OFF_WALL - WARDROBE_2_WIDTH / 2],
+    rotationY: FACES_EAST,
+    width: WARDROBE_2_WIDTH,
+    depth: WARDROBE_DEPTH,
+    material: "wardrobe-white",
+  },
+  {
+    id: "rug-bed-2",
+    kind: "rug",
+    position: [ROOM_RUG_X, ON_FLOOR, ROOM_RUG_Z],
+    width: ROOM_RUG_WIDTH,
+    depth: ROOM_RUG_LENGTH,
+    material: "rug-wool",
+  },
+  {
+    id: "bath",
+    kind: "bath",
+    position: [BATH_FACE_W + OFF_WALL + BATH_LENGTH / 2, ON_FLOOR, BATH_FACE_N + OFF_WALL + BATH_DEPTH / 2],
+    width: BATH_LENGTH,
+    depth: BATH_DEPTH,
+    material: "ceramic-white",
+  },
+  {
+    id: "wc",
+    kind: "wc",
+    position: [BATH_FACE_W + OFF_WALL + WC_DEPTH / 2, ON_FLOOR, (BATH_SOUTH + BASIN_NORTH) / 2],
+    rotationY: FACES_EAST,
+    material: "ceramic-white",
+  },
+  {
+    id: "basin",
+    kind: "basin",
+    position: [BASIN_X, ON_FLOOR, BASIN_NORTH + BASIN_DEPTH / 2],
+    rotationY: FACES_NORTH,
+    material: "ceramic-white",
+    finish: "oak-planks",
+  },
 ];
 
 type Spot = [number, number, number];
@@ -380,10 +516,19 @@ const placed = (id: string, model: string, position: Spot, rotationY = 0) => ({
 const chair = (id: string, x: number, z: number, rotationY: number) =>
   placed(id, "painted_wooden_chair_02", [x, ON_FLOOR, z], rotationY);
 
-const plate = (id: string, dx: number) => ({
-  ...placed(id, "carved_wooden_plate", [PLATES_X + dx, PLATE_CENTRE, PLATE_Z], FACES_NORTH),
+const hung = (id: string, model: string, position: Spot, rotationY: number) => ({
+  ...placed(id, model, position, rotationY),
   rotationX: FACE_OUT,
 });
+
+const plate = (id: string, dx: number) =>
+  hung(id, "carved_wooden_plate", [PLATES_X + dx, PLATE_CENTRE, PLATE_Z], FACES_NORTH);
+
+const bedPlate = (id: string, dx: number) =>
+  hung(id, "carved_wooden_plate", [BED_1_X + dx, BED_PLATE_CENTRE, BED_1_BREAST + OFF_WALL], FACES_SOUTH);
+
+const dayBedPlate = (id: string, dx: number) =>
+  hung(id, "carved_wooden_plate", [DAY_BED_X + dx, PLATE_CENTRE, NIGHT_S + OFF_WALL], FACES_SOUTH);
 
 const DINING_W = DINING_X - DINING_HALF_WIDTH - CHAIR_OUT;
 const DINING_E = DINING_X + DINING_HALF_WIDTH + CHAIR_OUT;
@@ -419,6 +564,24 @@ const dayRooms = [
   placed("table-breakfast", "wooden_table_02", [BREAKFAST_X, ON_FLOOR, BREAKFAST_Z]),
   chair("chair-breakfast-s", BREAKFAST_CHAIR_X, BREAKFAST_Z + BREAKFAST_DEPTH / 2 + CHAIR_OUT, FACES_NORTH),
   chair("chair-breakfast-n", BREAKFAST_CHAIR_X, BREAKFAST_Z - BREAKFAST_DEPTH / 2 - CHAIR_OUT, 0),
+];
+
+const nightRooms = [
+  placed("nightstand", "painted_wooden_nightstand", [NIGHTSTAND_X, ON_FLOOR, NIGHTSTAND_Z]),
+  bedPlate("plate-bed-1", -PLATE_SPACING),
+  bedPlate("plate-bed-2", 0),
+  bedPlate("plate-bed-3", PLATE_SPACING),
+  placed("day-bed", "vintage_day_bed", [DAY_BED_X, ON_FLOOR, DAY_BED_Z]),
+  dayBedPlate("plate-day-bed-1", -DAY_BED_PLATE_SPACING / 2),
+  dayBedPlate("plate-day-bed-2", DAY_BED_PLATE_SPACING / 2),
+  { ...placed("desk", "small_wooden_table_01", [DESK_X, ON_FLOOR, DESK_Z], FACES_WEST), scale: DESK_SCALE },
+  chair("chair-desk", DESK_CHAIR_X, DESK_Z, FACES_EAST),
+  placed(
+    "bookcase",
+    "painted_wooden_cabinet_02",
+    [IN_E_FACE - OFF_WALL - BOOKCASE_DEPTH / 2, ON_FLOOR, IN_S_FACE - OFF_WALL - BOOKCASE_WIDTH / 2],
+    FACES_WEST,
+  ),
 ];
 
 const COURT_W = -0.8;
@@ -543,6 +706,40 @@ const greenhollow: SceneDocumentInput = {
       source: "procedural",
       baseColor: "#7D8F86",
       roughness: 0.55,
+    },
+    "bath-tiles": {
+      label: "Small Ceramic Floor Tile",
+      source: "polyhaven",
+      slug: "floor_tiles_08",
+      baseColor: "#E2DBCD",
+      textureScale: 0.75,
+      roughness: 0.35,
+    },
+    "rug-wool": {
+      label: "Cream Wool Rug",
+      source: "ambientcg",
+      slug: "Carpet016",
+      baseColor: "#DCD4C2",
+      textureScale: 0.6,
+      roughness: 0.97,
+    },
+    "linen-white": {
+      label: "White Linen",
+      source: "procedural",
+      baseColor: "#EDE7DC",
+      roughness: 0.9,
+    },
+    "wardrobe-white": {
+      label: "Painted White-Grey",
+      source: "procedural",
+      baseColor: "#D7D5CD",
+      roughness: 0.6,
+    },
+    "ceramic-white": {
+      label: "White Ceramic",
+      source: "procedural",
+      baseColor: "#F2F0EB",
+      roughness: 0.15,
     },
     "slab-concrete": {
       label: "Board-formed Concrete",
@@ -780,6 +977,7 @@ const greenhollow: SceneDocumentInput = {
 
     placements: [
       ...dayRooms,
+      ...nightRooms,
       { id: "bench-vine", asset: "polyhaven/painted_wooden_bench", position: [0, 0.5, -12.0], rotationY: 90 },
       { id: "bench-porch", asset: "polyhaven/painted_wooden_bench", position: [-5.95, 0, -24.1], rotationY: -90 },
       {

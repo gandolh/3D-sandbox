@@ -11,6 +11,7 @@
     "polyhaven/painted_wooden_bench",
     "polyhaven/painted_wooden_cabinet_02",
     "polyhaven/painted_wooden_chair_02",
+    "polyhaven/painted_wooden_nightstand",
     "polyhaven/painted_wooden_sofa",
     "polyhaven/planter_box_01",
     "polyhaven/planter_box_02",
@@ -21,12 +22,15 @@
     "polyhaven/shrub_02",
     "polyhaven/shrub_03",
     "polyhaven/shrub_04",
+    "polyhaven/small_wooden_table_01",
     "polyhaven/tree_small_02",
+    "polyhaven/vintage_day_bed",
     "polyhaven/wooden_table_02",
     "polyhaven/WoodenTable_01"
   ],
   "materials": [
     "ambientcg/Asphalt026A",
+    "ambientcg/Carpet016",
     "ambientcg/Concrete034",
     "ambientcg/Fabric085",
     "ambientcg/Gravel023",
@@ -35,6 +39,7 @@
     "polyhaven/brown_floor_tiles",
     "polyhaven/brown_planks_09",
     "polyhaven/clay_plaster",
+    "polyhaven/floor_tiles_08",
     "polyhaven/leafy_grass",
     "polyhaven/oak_wood_planks",
     "polyhaven/roof_tiles_14"

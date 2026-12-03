@@ -12,6 +12,7 @@ Run `bash assets-src/download.sh` to fetch everything into place.
 | Asset | Kind | Files | Used by |
 |---|---|---|---|
 | `ambientcg/Asphalt026A` | material | 1 file(s), 32.2 MB | elmsgate, greenhollow, villa-carpathia |
+| `ambientcg/Carpet016` | material | 1 file(s), 29.8 MB | greenhollow |
 | `ambientcg/Concrete034` | material | 1 file(s), 10.1 MB | elmsgate, greenhollow, villa-carpathia |
 | `ambientcg/Fabric085` | material | 1 file(s), 30.9 MB | greenhollow |
 | `ambientcg/Gravel023` | material | 1 file(s), 29.9 MB | elmsgate, greenhollow |
@@ -25,12 +26,14 @@ Run `bash assets-src/download.sh` to fetch everything into place.
 | `polyhaven/CoffeeTable_01` | model | 5 file(s), 2.1 MB | villa-carpathia |
 | `polyhaven/dining_table` | model | 5 file(s), 8.6 MB | greenhollow |
 | `polyhaven/electric_stove` | model | 5 file(s), 5.9 MB | greenhollow |
+| `polyhaven/floor_tiles_08` | material | 4 file(s), 4.0 MB | greenhollow |
 | `polyhaven/leafy_grass` | material | 4 file(s), 16.7 MB | greenhollow, villa-carpathia |
 | `polyhaven/oak_wood_planks` | material | 4 file(s), 9.2 MB | greenhollow |
 | `polyhaven/outdoor_table_chair_set_01` | model | 8 file(s), 3.1 MB | elmsgate, greenhollow |
 | `polyhaven/painted_wooden_bench` | model | 5 file(s), 7.6 MB | elmsgate, greenhollow |
 | `polyhaven/painted_wooden_cabinet_02` | model | 5 file(s), 5.9 MB | greenhollow |
 | `polyhaven/painted_wooden_chair_02` | model | 5 file(s), 8.9 MB | greenhollow |
+| `polyhaven/painted_wooden_nightstand` | model | 5 file(s), 7.8 MB | greenhollow |
 | `polyhaven/painted_wooden_sofa` | model | 5 file(s), 6.8 MB | greenhollow |
 | `polyhaven/planter_box_01` | model | 5 file(s), 7.6 MB | elmsgate, greenhollow |
 | `polyhaven/planter_box_02` | model | 5 file(s), 7.7 MB | greenhollow |
@@ -42,7 +45,9 @@ Run `bash assets-src/download.sh` to fetch everything into place.
 | `polyhaven/shrub_02` | model | 5 file(s), 4.6 MB | elmsgate, greenhollow |
 | `polyhaven/shrub_03` | model | 5 file(s), 4.3 MB | greenhollow |
 | `polyhaven/shrub_04` | model | 5 file(s), 4.2 MB | elmsgate, greenhollow |
+| `polyhaven/small_wooden_table_01` | model | 5 file(s), 1.3 MB | greenhollow |
 | `polyhaven/tree_small_02` | model | **too heavy** — 110.0 MB | elmsgate, greenhollow, villa-carpathia |
+| `polyhaven/vintage_day_bed` | model | 5 file(s), 8.4 MB | greenhollow |
 | `polyhaven/wooden_table_02` | model | 5 file(s), 1.9 MB | greenhollow |
 | `polyhaven/WoodenTable_01` | model | 5 file(s), 1.7 MB | greenhollow |
 
@@ -61,4 +66,4 @@ times, and a BVH has to be built over it either way. These want decimating to a
 scatter LOD first. `download.sh` skips them; `download-heavy.sh` fetches them
 if you want the originals to decimate from.
 
-Fetched by `download.sh`: **320.6 MB** across 33 assets.
+Fetched by `download.sh`: **371.9 MB** across 38 assets.

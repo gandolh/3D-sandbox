@@ -38,6 +38,12 @@ fetch_one 'https://ambientcg.com/get?file=Asphalt026A_2K-JPG.zip' 'ambientcg/Asp
 unzip -oq 'ambientcg/Asphalt026A/Asphalt026A_2K-JPG.zip' -d 'ambientcg/Asphalt026A' && rm 'ambientcg/Asphalt026A/Asphalt026A_2K-JPG.zip'
 find 'ambientcg/Asphalt026A' -type f \( -name '*.blend' -o -name '*.usdc' -o -name '*.mtlx' -o -name '*.tres' -o -name '*NormalDX*' -o -name 'Asphalt026A.png' \) -delete
 
+echo '→ ambientcg/Carpet016'
+mkdir -p 'ambientcg/Carpet016'
+fetch_one 'https://ambientcg.com/get?file=Carpet016_2K-JPG.zip' 'ambientcg/Carpet016/Carpet016_2K-JPG.zip' 31205527
+unzip -oq 'ambientcg/Carpet016/Carpet016_2K-JPG.zip' -d 'ambientcg/Carpet016' && rm 'ambientcg/Carpet016/Carpet016_2K-JPG.zip'
+find 'ambientcg/Carpet016' -type f \( -name '*.blend' -o -name '*.usdc' -o -name '*.mtlx' -o -name '*.tres' -o -name '*NormalDX*' -o -name 'Carpet016.png' \) -delete
+
 echo '→ ambientcg/Concrete034'
 mkdir -p 'ambientcg/Concrete034'
 fetch_one 'https://ambientcg.com/get?file=Concrete034_2K-JPG.zip' 'ambientcg/Concrete034/Concrete034_2K-JPG.zip' 10598720
@@ -144,6 +150,13 @@ mkdir -p 'polyhaven/electric_stove/textures'
 fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/electric_stove/electric_stove_arm_2k.jpg' 'polyhaven/electric_stove/textures/electric_stove_arm_2k.jpg' 2440092
 fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/electric_stove/electric_stove.bin' 'polyhaven/electric_stove/electric_stove.bin' 462956
 
+echo '→ polyhaven/floor_tiles_08'
+mkdir -p 'polyhaven/floor_tiles_08'
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/floor_tiles_08/floor_tiles_08_diff_2k.jpg' 'polyhaven/floor_tiles_08/floor_tiles_08_diff_2k.jpg' 1781345
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/floor_tiles_08/floor_tiles_08_nor_gl_2k.jpg' 'polyhaven/floor_tiles_08/floor_tiles_08_nor_gl_2k.jpg' 1606014
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/floor_tiles_08/floor_tiles_08_arm_2k.jpg' 'polyhaven/floor_tiles_08/floor_tiles_08_arm_2k.jpg' 368629
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/floor_tiles_08/floor_tiles_08_disp_2k.jpg' 'polyhaven/floor_tiles_08/floor_tiles_08_disp_2k.jpg' 427589
+
 echo '→ polyhaven/leafy_grass'
 mkdir -p 'polyhaven/leafy_grass'
 fetch_one 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leafy_grass/leafy_grass_diff_2k.jpg' 'polyhaven/leafy_grass/leafy_grass_diff_2k.jpg' 4766204
@@ -207,6 +220,17 @@ mkdir -p 'polyhaven/painted_wooden_chair_02/textures'
 fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/painted_wooden_chair_02/painted_wooden_chair_02_nor_gl_2k.jpg' 'polyhaven/painted_wooden_chair_02/textures/painted_wooden_chair_02_nor_gl_2k.jpg' 4182238
 mkdir -p 'polyhaven/painted_wooden_chair_02/textures'
 fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/painted_wooden_chair_02/painted_wooden_chair_02_diff_2k.jpg' 'polyhaven/painted_wooden_chair_02/textures/painted_wooden_chair_02_diff_2k.jpg' 2537428
+
+echo '→ polyhaven/painted_wooden_nightstand'
+mkdir -p 'polyhaven/painted_wooden_nightstand'
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/painted_wooden_nightstand/painted_wooden_nightstand_2k.gltf' 'polyhaven/painted_wooden_nightstand/painted_wooden_nightstand_2k.gltf' 4427
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/painted_wooden_nightstand/painted_wooden_nightstand.bin' 'polyhaven/painted_wooden_nightstand/painted_wooden_nightstand.bin' 18916
+mkdir -p 'polyhaven/painted_wooden_nightstand/textures'
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/painted_wooden_nightstand/painted_wooden_nightstand_nor_gl_2k.jpg' 'polyhaven/painted_wooden_nightstand/textures/painted_wooden_nightstand_nor_gl_2k.jpg' 3102456
+mkdir -p 'polyhaven/painted_wooden_nightstand/textures'
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/painted_wooden_nightstand/painted_wooden_nightstand_diff_2k.jpg' 'polyhaven/painted_wooden_nightstand/textures/painted_wooden_nightstand_diff_2k.jpg' 2270076
+mkdir -p 'polyhaven/painted_wooden_nightstand/textures'
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/painted_wooden_nightstand/painted_wooden_nightstand_arm_2k.jpg' 'polyhaven/painted_wooden_nightstand/textures/painted_wooden_nightstand_arm_2k.jpg' 2821002
 
 echo '→ polyhaven/painted_wooden_sofa'
 mkdir -p 'polyhaven/painted_wooden_sofa'
@@ -324,6 +348,28 @@ mkdir -p 'polyhaven/shrub_04/textures'
 fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_04/shrub_04_nor_gl_2k.jpg' 'polyhaven/shrub_04/textures/shrub_04_nor_gl_2k.jpg' 1428577
 mkdir -p 'polyhaven/shrub_04/textures'
 fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_04/shrub_04_diff_2k.jpg' 'polyhaven/shrub_04/textures/shrub_04_diff_2k.jpg' 1202317
+
+echo '→ polyhaven/small_wooden_table_01'
+mkdir -p 'polyhaven/small_wooden_table_01'
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/small_wooden_table_01/small_wooden_table_01_2k.gltf' 'polyhaven/small_wooden_table_01/small_wooden_table_01_2k.gltf' 2764
+mkdir -p 'polyhaven/small_wooden_table_01/textures'
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/small_wooden_table_01/small_wooden_table_01_diff_2k.jpg' 'polyhaven/small_wooden_table_01/textures/small_wooden_table_01_diff_2k.jpg' 616699
+mkdir -p 'polyhaven/small_wooden_table_01/textures'
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/small_wooden_table_01/small_wooden_table_01_nor_gl_2k.jpg' 'polyhaven/small_wooden_table_01/textures/small_wooden_table_01_nor_gl_2k.jpg' 132706
+mkdir -p 'polyhaven/small_wooden_table_01/textures'
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/small_wooden_table_01/small_wooden_table_01_arm_2k.jpg' 'polyhaven/small_wooden_table_01/textures/small_wooden_table_01_arm_2k.jpg' 539664
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/small_wooden_table_01/small_wooden_table_01.bin' 'polyhaven/small_wooden_table_01/small_wooden_table_01.bin' 92428
+
+echo '→ polyhaven/vintage_day_bed'
+mkdir -p 'polyhaven/vintage_day_bed'
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/vintage_day_bed/vintage_day_bed_2k.gltf' 'polyhaven/vintage_day_bed/vintage_day_bed_2k.gltf' 2791
+mkdir -p 'polyhaven/vintage_day_bed/textures'
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/vintage_day_bed/vintage_day_bed_nor_gl_2k.jpg' 'polyhaven/vintage_day_bed/textures/vintage_day_bed_nor_gl_2k.jpg' 3298837
+mkdir -p 'polyhaven/vintage_day_bed/textures'
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/vintage_day_bed/vintage_day_bed_diff_2k.jpg' 'polyhaven/vintage_day_bed/textures/vintage_day_bed_diff_2k.jpg' 2915898
+mkdir -p 'polyhaven/vintage_day_bed/textures'
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/vintage_day_bed/vintage_day_bed_arm_2k.jpg' 'polyhaven/vintage_day_bed/textures/vintage_day_bed_arm_2k.jpg' 2509885
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/vintage_day_bed/vintage_day_bed.bin' 'polyhaven/vintage_day_bed/vintage_day_bed.bin' 80292
 
 echo '→ polyhaven/wooden_table_02'
 mkdir -p 'polyhaven/wooden_table_02'
