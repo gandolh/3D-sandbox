@@ -187,6 +187,38 @@ describe("the veranda run and the shed roof", () => {
   });
 });
 
+describe("a material's texture rotation", () => {
+  const withRotation = (textureRotation: unknown): ReturnType<typeof baseScene> => {
+    const doc = baseScene();
+    doc.materials = {
+      ...doc.materials,
+      boards: { label: "Boards", source: "polyhaven", slug: "brown_planks_09", textureRotation } as never,
+    };
+    return doc;
+  };
+
+  it.each([0, 90, 180, 270])("accepts a quarter turn of %i degrees and writes it back unchanged", (degrees) => {
+    const parsed = SceneDocument.parse(withRotation(degrees));
+    expect(parsed.materials.boards!.textureRotation).toBe(degrees);
+    expect(SceneDocument.parse(JSON.parse(serializeScene(parsed)))).toEqual(parsed);
+  });
+
+  it.each([45, -90, 360, 90.5, "90", null])("rejects %j, naming the four values it takes", (degrees) => {
+    const result = SceneDocument.safeParse(withRotation(degrees));
+    expect(result.success).toBe(false);
+    expect(result.error!.issues).toHaveLength(1);
+    expect(result.error!.issues[0]!.path).toEqual(["materials", "boards", "textureRotation"]);
+    expect(result.error!.issues[0]!.message).toBe("texture rotation: 0, 90, 180 or 270 degrees");
+    expect(() => loadScene(withRotation(degrees))).toThrow(/textureRotation.*0, 90, 180 or 270 degrees/);
+  });
+
+  it("adds no rotation to a material that does not declare one", () => {
+    const parsed = SceneDocument.parse(baseScene());
+    expect("textureRotation" in parsed.materials.wall!).toBe(false);
+    expect(serializeScene(parsed)).not.toMatch(/textureRotation/);
+  });
+});
+
 describe("geometry helpers", () => {
   it("computes polygon area regardless of winding", () => {
     const cw = [

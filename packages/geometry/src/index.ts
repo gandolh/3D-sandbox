@@ -133,8 +133,11 @@ export function generateScene(doc: SceneDocument, options: GenerateOptions = {})
     const shared = resolveMaterial(materials, materialId);
     const material =
       options.twoSided !== true ? shared : Object.assign(shared.clone(), { side: THREE.DoubleSide, name: shared.name });
+    const definition = doc.materials[materialId];
     const placed =
-      material.map === null ? geometry : boxProjectUv(geometry, doc.materials[materialId]?.textureScale ?? 2);
+      material.map === null
+        ? geometry
+        : boxProjectUv(geometry, definition?.textureScale ?? 2, (definition?.textureRotation ?? 0) / 90);
     return adopt(group, tier, placed, material, name);
   };
 

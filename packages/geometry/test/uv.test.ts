@@ -1,5 +1,7 @@
+import { SceneDocument } from "@solstice/schema";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { generateScene } from "../src/index.js";
 import { boxProjectUv } from "../src/uv.js";
 
 const uvsOf = (g: THREE.BufferGeometry) => [...g.getAttribute("uv").array];
@@ -122,5 +124,66 @@ describe("boxProjectUv turned a quarter turn at a time", () => {
     };
     const today = winding(boxProjectUv(block(), TILE));
     for (const turns of [1, 2, 3]) expect(winding(boxProjectUv(block(), TILE, turns))).toEqual(today);
+  });
+});
+
+describe("a material's textureRotation in a generated scene", () => {
+  const wallFaces = (textureRotation?: 0 | 90 | 180 | 270): Corner[] => {
+    const doc = SceneDocument.parse({
+      schemaVersion: 1,
+      id: "boards",
+      title: "Boards",
+      site: {
+        latitude: 45.75,
+        longitude: 21.23,
+        timezone: "Europe/Bucharest",
+        terrain: { kind: "flat", material: "m" },
+      },
+      solar: { date: "2026-06-21", time: "12:00" },
+      materials: {
+        m: { label: "M", source: "procedural" },
+        boards: { label: "Boards", source: "polyhaven", slug: "brown_planks_09", textureScale: 1, textureRotation },
+      },
+      subject: {
+        levels: [
+          {
+            id: "L1",
+            name: "Ground",
+            elevation: 0,
+            height: 0.9,
+            walls: [{ id: "W-01", start: [0, 0], end: [4, 0], thickness: 0.08, material: "boards" }],
+          },
+        ],
+      },
+    });
+    const map = new THREE.Texture();
+    const scene = generateScene(doc, {
+      includeContext: false,
+      includeTerrain: false,
+      materials: { maps: (id) => (id === "boards" ? { map } : undefined) },
+    });
+    const wall = scene.root.getObjectByName("wall:W-01") as THREE.Mesh;
+    const corners = cornersOf(wall.geometry).filter((c) => Math.abs(Number(c.normal.split(",")[2])) > 0.99);
+    scene.dispose();
+    map.dispose();
+    return corners;
+  };
+
+  it("keeps the image's width along a wall with no rotation", () => {
+    const faces = wallFaces();
+    expect(faces.length).toBeGreaterThan(0);
+    for (const c of faces) {
+      expect(c.u).toBeCloseTo(c.x, 5);
+      expect(c.v).toBeCloseTo(c.y, 5);
+    }
+  });
+
+  it("stands the image's width up the wall at 90 degrees", () => {
+    const faces = wallFaces(90);
+    expect(faces.length).toBeGreaterThan(0);
+    for (const c of faces) {
+      expect(c.u).toBeCloseTo(c.y, 5);
+      expect(c.v).toBeCloseTo(-c.x, 5);
+    }
   });
 });

@@ -30,6 +30,7 @@ export const Material = z.strictObject({
   roughness: z.number().min(0).max(1).optional(),
   metalness: z.number().min(0).max(1).optional(),
   textureScale: PositiveMetersOrUndefined,
+  textureRotation: z.literal([0, 90, 180, 270], "texture rotation: 0, 90, 180 or 270 degrees").optional(),
 });
 
 export const Opening = z.strictObject({
