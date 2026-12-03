@@ -10,6 +10,7 @@ import { buildScatterMesh, mergeSimple, type ScatterInstance, scatterInstances }
 import { buildTerrain, groundSlabs } from "./context/terrain.js";
 import { buildMaterials, resolveMaterial } from "./materials.js";
 import { extrudePolygon } from "./polygon.js";
+import { buildFixture, buildFloor } from "./subject/fixtures.js";
 import { buildRoof, UnsupportedRoofError } from "./subject/roofs.js";
 import { buildRun } from "./subject/runs.js";
 import { buildWall } from "./subject/walls.js";
@@ -25,6 +26,7 @@ export * from "./context/terrain.js";
 export * from "./materials.js";
 export * from "./polygon.js";
 export * from "./random.js";
+export * from "./subject/fixtures.js";
 export * from "./subject/roofs.js";
 export * from "./subject/runs.js";
 export * from "./subject/walls.js";
@@ -158,6 +160,11 @@ export function generateScene(doc: SceneDocument, options: GenerateOptions = {})
       const geometry = extrudePolygon(slab.polygon, level.elevation - slab.thickness, slab.thickness);
       attach(levelGroup, stats.subject, geometry, slab.material, `slab:${slab.id}`);
     }
+    for (const room of level.rooms) {
+      if (room.floor === undefined) continue;
+      const floor = attach(levelGroup, stats.subject, buildFloor(room, level), room.floor, `floor:${room.id}`);
+      floor.castShadow = false;
+    }
   }
 
   for (const placement of doc.subject.placements) {
@@ -207,6 +214,17 @@ export function generateScene(doc: SceneDocument, options: GenerateOptions = {})
       subject.add(mesh);
       stats.subject.meshes++;
       stats.subject.triangles += triangleCount(climber.geometry) * climber.transforms.length;
+    }
+  }
+
+  for (const fixture of doc.subject.fixtures ?? []) {
+    const group = new THREE.Group();
+    group.name = `fixture:${fixture.id}`;
+    subject.add(group);
+    const { body, finish } = buildFixture(fixture);
+    attach(group, stats.subject, body, fixture.material, `fixture:${fixture.id}:body`);
+    if (finish !== null) {
+      attach(group, stats.subject, finish, fixture.finish ?? fixture.material, `fixture:${fixture.id}:finish`);
     }
   }
 
