@@ -52,7 +52,8 @@
       "slug": "brown_planks_09",
       "baseColor": "#8A6A4A",
       "roughness": 0.86,
-      "textureScale": 1
+      "textureScale": 1,
+      "textureRotation": 90
     },
     "porch-deck": {
       "label": "Plank Deck",
@@ -60,7 +61,8 @@
       "slug": "brown_planks_09",
       "baseColor": "#8A6A4A",
       "roughness": 0.82,
-      "textureScale": 1
+      "textureScale": 1,
+      "textureRotation": 90
     },
     "slab-concrete": {
       "label": "Board-formed Concrete",

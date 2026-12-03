@@ -315,6 +315,7 @@ const greenhollow: SceneDocumentInput = {
       slug: "brown_planks_09",
       baseColor: "#8A6A4A",
       textureScale: 1.0,
+      textureRotation: 90,
       roughness: 0.86,
     },
     "porch-deck": {
@@ -323,6 +324,7 @@ const greenhollow: SceneDocumentInput = {
       slug: "brown_planks_09",
       baseColor: "#8A6A4A",
       textureScale: 1.0,
+      textureRotation: 90,
       roughness: 0.82,
     },
     "slab-concrete": {
