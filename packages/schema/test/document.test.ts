@@ -227,6 +227,47 @@ describe("a material's texture rotation", () => {
   });
 });
 
+describe("a placement's tilt", () => {
+  const withTilt = (rotationX: unknown): ReturnType<typeof baseScene> => {
+    const doc = baseScene();
+    doc.subject.placements = [
+      {
+        id: "plate",
+        asset: "polyhaven/carved_wooden_plate",
+        position: [1, 1.6, 2],
+        rotationY: 180,
+        rotationX,
+      } as never,
+    ];
+    return doc;
+  };
+
+  it.each([-90, -12.5, 0, 45, 90])("accepts a tilt of %d degrees and writes it back unchanged", (degrees) => {
+    const parsed = SceneDocument.parse(withTilt(degrees));
+    expect(parsed.subject.placements[0]!.rotationX).toBe(degrees);
+    expect(SceneDocument.parse(JSON.parse(serializeScene(parsed)))).toEqual(parsed);
+  });
+
+  it.each([-90.5, 91, 180, -360])("rejects %d degrees, naming the range", (degrees) => {
+    const result = SceneDocument.safeParse(withTilt(degrees));
+    expect(result.success).toBe(false);
+    expect(result.error!.issues).toHaveLength(1);
+    expect(result.error!.issues[0]!.path).toEqual(["subject", "placements", 0, "rotationX"]);
+    expect(result.error!.issues[0]!.message).toBe("tilt: -90 to 90 degrees");
+    expect(() => loadScene(withTilt(degrees))).toThrow(/rotationX.*-90 to 90 degrees/);
+  });
+
+  it("writes the tilt after the turn, and nothing for a placement that has none", () => {
+    const tilted = serializeScene(SceneDocument.parse(withTilt(90)));
+    expect(tilted).toMatch(/"rotationY": 180,\n\s+"rotationX": 90,\n\s+"scale": 1/);
+    const doc = baseScene();
+    doc.subject.placements = [{ id: "plate", asset: "polyhaven/carved_wooden_plate", position: [1, 1.6, 2] }];
+    const level = SceneDocument.parse(doc);
+    expect("rotationX" in level.subject.placements[0]!).toBe(false);
+    expect(serializeScene(level)).not.toMatch(/rotationX/);
+  });
+});
+
 describe("a room's floor finish and the fitted fixtures", () => {
   const withFixtures = (fixtures: FixtureInput[], floor?: string): ReturnType<typeof baseScene> => {
     const doc = baseScene();

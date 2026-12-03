@@ -2,6 +2,7 @@ import {
   bounds,
   degToRad,
   type Level,
+  type Placement,
   type SceneDocument,
   squareEnds,
   type Wall,
@@ -46,15 +47,11 @@ export function deriveColliders(doc: SceneDocument, sizes?: PlacementSizes): Cub
     for (const placement of doc.subject.placements) {
       const size = sizes.get(placement.asset);
       if (size === undefined) continue;
-      const [sx, sy, sz] = size;
-      const scale = placement.scale;
       out.push({
         id: `placement:${placement.id}`,
         source: "placement",
         entity: placement.id,
-        halfExtents: [(sx * scale) / 2, (sy * scale) / 2, (sz * scale) / 2],
-        position: [placement.position[0], placement.position[1] + (sy * scale) / 2, placement.position[2]],
-        rotationY: degToRad(placement.rotationY),
+        ...placementBox(placement, size),
       });
     }
   }
@@ -100,6 +97,65 @@ export function deriveColliders(doc: SceneDocument, sizes?: PlacementSizes): Cub
   }
 
   return out;
+}
+
+export type PlacementBox = Pick<CuboidCollider, "halfExtents" | "position" | "rotationY">;
+
+type PlacementPose = Pick<Placement, "position" | "rotationY" | "rotationX" | "scale">;
+
+export function placementBox(placement: PlacementPose, size: readonly [number, number, number]): PlacementBox {
+  const [sx, sy, sz] = size;
+  const scale = placement.scale;
+  const rotationY = degToRad(placement.rotationY);
+  if ((placement.rotationX ?? 0) === 0) {
+    return {
+      halfExtents: [(sx * scale) / 2, (sy * scale) / 2, (sz * scale) / 2],
+      position: [placement.position[0], placement.position[1] + (sy * scale) / 2, placement.position[2]],
+      rotationY,
+    };
+  }
+  const { half, centre } = tiltedBounds(placement, size);
+  return {
+    halfExtents: half,
+    position: [placement.position[0] + centre[0], placement.position[1] + centre[1], placement.position[2] + centre[2]],
+    rotationY,
+  };
+}
+
+export function placementCentre(
+  placement: PlacementPose,
+  size: readonly [number, number, number],
+): [number, number, number] {
+  if ((placement.rotationX ?? 0) === 0) return [0, (size[1] * placement.scale) / 2, 0];
+  return tiltedBounds(placement, size).centre;
+}
+
+function tiltedBounds(
+  placement: PlacementPose,
+  size: readonly [number, number, number],
+): { half: [number, number, number]; centre: [number, number, number] } {
+  const [sx, sy, sz] = size;
+  const scale = placement.scale;
+  const tilt = degToRad(placement.rotationX ?? 0);
+  const yaw = degToRad(placement.rotationY);
+  const cos = Math.cos(tilt);
+  const sin = Math.sin(tilt);
+  const halfDepth = (sz * scale) / 2;
+  const ys: number[] = [];
+  const zs: number[] = [];
+  for (const y of [0, sy * scale]) {
+    for (const z of [-halfDepth, halfDepth]) {
+      ys.push(y * cos - z * sin);
+      zs.push(y * sin + z * cos);
+    }
+  }
+  const [minY, maxY] = [Math.min(...ys), Math.max(...ys)];
+  const [minZ, maxZ] = [Math.min(...zs), Math.max(...zs)];
+  const forward = (minZ + maxZ) / 2;
+  return {
+    half: [(sx * scale) / 2, (maxY - minY) / 2, (maxZ - minZ) / 2],
+    centre: [forward * Math.sin(yaw), (minY + maxY) / 2, forward * Math.cos(yaw)],
+  };
 }
 
 export function wallColliders(wall: Wall, level: Level, ends: WallEnds = squareEnds(wall)): CuboidCollider[] {

@@ -266,6 +266,27 @@ describe("placement colliders", () => {
     expect(table?.halfExtents).toEqual([1.2, 0.75, 0.8]);
     expect(table?.position[1]).toBe(0.75);
   });
+  it("stands a box tilted 90 degrees on its back edge, a thin slab in front of the stated position", () => {
+    const doc = withPlacements();
+    const tilted = {
+      ...doc,
+      subject: {
+        ...doc.subject,
+        placements: [
+          { id: "table-01", asset: "a/table", position: [2, 1.5, 3], rotationY: 90, rotationX: 90, scale: 1 },
+        ],
+      },
+    } as SceneDocument;
+    const table = deriveColliders(tilted, sizes).find((c) => c.entity === "table-01")!;
+
+    expect(table.halfExtents[0]).toBeCloseTo(0.6);
+    expect(table.halfExtents[1]).toBeCloseTo(0.4);
+    expect(table.halfExtents[2]).toBeCloseTo(0.375);
+    expect(table.position[0]).toBeCloseTo(2 + 0.375);
+    expect(table.position[1]).toBeCloseTo(1.5);
+    expect(table.position[2]).toBeCloseTo(3);
+    expect(table.rotationY).toBeCloseTo(degToRad(90));
+  });
 });
 
 describe("fixture colliders", () => {

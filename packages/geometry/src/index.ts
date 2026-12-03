@@ -170,6 +170,8 @@ export function generateScene(doc: SceneDocument, options: GenerateOptions = {})
   for (const placement of doc.subject.placements) {
     const place = (geometry: THREE.BufferGeometry): THREE.BufferGeometry => {
       geometry.scale(placement.scale, placement.scale, placement.scale);
+      const tilt = placement.rotationX ?? 0;
+      if (tilt !== 0) geometry.rotateX(THREE.MathUtils.degToRad(tilt));
       geometry.rotateY(THREE.MathUtils.degToRad(placement.rotationY));
       return geometry.translate(...placement.position);
     };

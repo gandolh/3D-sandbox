@@ -1,6 +1,6 @@
-import { area, degToRad, mmToM, mToMm, type Opening, type Wall, wallBearing, wallLength } from "@solstice/schema";
+import { area, mmToM, mToMm, type Opening, type Wall, wallBearing, wallLength } from "@solstice/schema";
 import { findEntity, setWallBearing, setWallLength } from "../lib/entities.js";
-import { physicsFor, physicsReady } from "../lib/physics.js";
+import { physicsFor, physicsReady, placementBox, placementCentre } from "../lib/physics.js";
 import { editDocument, getState, setStatus, useStore } from "../state/store.js";
 import { Divider, Field, PanelTitle } from "./primitives.jsx";
 import { Scroll } from "../components/ui/Scroll.jsx";
@@ -224,6 +224,8 @@ function WallInspector({ id, levelIndex, wallIndex }: { id: string; levelIndex: 
   );
 }
 
+const PROXY_SIZE = [0.6, 0.9, 0.6] as const;
+
 function PlacementInspector({ index }: { index: number }) {
   const doc = useStore((s) => s.document);
   const revision = useStore((s) => s.revision);
@@ -257,26 +259,25 @@ function PlacementInspector({ index }: { index: number }) {
       return;
     }
     setStatus(`Dropping ${placement.id}…`);
-    const size = getState().assetSizes.get(placement.asset);
-    const half: [number, number, number] =
-      size === undefined
-        ? [0.3 * placement.scale, 0.45 * placement.scale, 0.3 * placement.scale]
-        : [(size[0] * placement.scale) / 2, (size[1] * placement.scale) / 2, (size[2] * placement.scale) / 2];
+    const size = getState().assetSizes.get(placement.asset) ?? PROXY_SIZE;
+    const box = placementBox(placement, size);
+    const half = box.halfExtents;
+    const [dx, dy, dz] = placementCentre(placement, size);
     const from: [number, number, number] = [
-      placement.position[0],
-      Math.max(placement.position[1], half[1] + 0.05) + 2,
-      placement.position[2],
+      placement.position[0] + dx,
+      Math.max(placement.position[1] + (dy - half[1]), half[1] + 0.05) + 2,
+      placement.position[2] + dz,
     ];
     const result = world.dropToRest(from, {
       halfExtents: half,
-      rotationY: degToRad(placement.rotationY),
+      rotationY: box.rotationY,
       ignoreEntity: placement.id,
     });
 
     edit(
       "Drop",
       (p) => {
-        p.position = [result.position[0], result.position[1] - half[1], result.position[2]];
+        p.position = [result.position[0] - dx, result.position[1] - dy, result.position[2] - dz];
       },
       false,
     );
@@ -328,6 +329,20 @@ function PlacementInspector({ index }: { index: number }) {
         onCommit={(v) =>
           edit("rotation", (p) => {
             p.rotationY = v;
+          })
+        }
+      />
+      <Field
+        label="Tilt"
+        unit="°"
+        step={5}
+        value={placement.rotationX ?? 0}
+        onCommit={(v) =>
+          v >= -90 &&
+          v <= 90 &&
+          edit("tilt", (p) => {
+            if (v === 0) delete p.rotationX;
+            else p.rotationX = v;
           })
         }
       />

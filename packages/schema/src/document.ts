@@ -14,6 +14,7 @@ const PositiveMeters = z.number().finite().positive();
 const PositiveMetersOrUndefined = z.number().finite().positive().optional();
 const PositiveSeconds = z.number().finite().positive();
 const Degrees = z.number().finite();
+const TILT_RANGE = "tilt: -90 to 90 degrees";
 
 export const Material = z.strictObject({
   label: z.string().min(1),
@@ -95,6 +96,7 @@ export const Placement = z.strictObject({
   asset: AssetId,
   position: WorldSchema,
   rotationY: Degrees.default(0),
+  rotationX: Degrees.min(-90, TILT_RANGE).max(90, TILT_RANGE).optional(),
   scale: z.number().finite().positive().default(1),
 });
 

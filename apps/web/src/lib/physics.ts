@@ -1,5 +1,7 @@
 import type { PhysicsWorld } from "@solstice/physics";
 import { type CuboidCollider, deriveColliders, type PlacementSizes } from "@solstice/physics/colliders";
+
+export { placementBox, placementCentre } from "@solstice/physics/colliders";
 import type { SceneDocument } from "@solstice/schema";
 
 export interface PhysicsInputs {
