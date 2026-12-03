@@ -1,5 +1,6 @@
 import {
   doorOpening,
+  type FixtureInput,
   rect,
   type SceneDocumentInput,
   type WallSpec,
@@ -172,7 +173,8 @@ const room = (
   name: string,
   use: "living" | "bed" | "kitchen" | "bath" | "hall" | "store" | "utility",
   polygon: [number, number][],
-) => ({ id, name, use, polygon });
+  floor?: string,
+) => ({ id, name, use, polygon, ...(floor === undefined ? {} : { floor }) });
 
 const HALL_E = EAST_PART - PART_FACE;
 const HALL_W = BATH_E + PART_FACE;
@@ -187,14 +189,20 @@ const CHIMNEY_W = -4.4 - 0.05;
 const CHIMNEY_E = -3.0 + 0.05;
 
 const houseRooms = [
-  room("r-hall", "Hall", "hall", [
-    [HALL_W, IN_S_FACE],
-    [HALL_E, IN_S_FACE],
-    [HALL_E, NIGHT_S],
-    [BATH_FACE_W, NIGHT_S],
-    [BATH_FACE_W, HALL_LEG_N],
-    [HALL_W, HALL_LEG_N],
-  ]),
+  room(
+    "r-hall",
+    "Hall",
+    "hall",
+    [
+      [HALL_W, IN_S_FACE],
+      [HALL_E, IN_S_FACE],
+      [HALL_E, NIGHT_S],
+      [BATH_FACE_W, NIGHT_S],
+      [BATH_FACE_W, HALL_LEG_N],
+      [HALL_W, HALL_LEG_N],
+    ],
+    "oak-planks",
+  ),
   room("r-bath", "Bathroom", "bath", [
     [BATH_FACE_W, IN_S_FACE],
     [BATH_FACE_E, IN_S_FACE],
@@ -217,22 +225,195 @@ const houseRooms = [
     [IN_E_FACE, NIGHT_S],
     [EAST_PART + PART_FACE, NIGHT_S],
   ]),
-  room("r-living", "Living Room", "living", [
-    [IN_W_FACE, NIGHT_N],
-    [CHIMNEY_W, NIGHT_N],
-    [CHIMNEY_W, NIGHT - 0.35],
-    [CHIMNEY_E, NIGHT - 0.35],
-    [CHIMNEY_E, NIGHT_N],
-    [HALL_E, NIGHT_N],
-    [HALL_E, IN_N_FACE],
-    [IN_W_FACE, IN_N_FACE],
-  ]),
-  room("r-kitchen", "Kitchen", "kitchen", [
-    [EAST_PART + PART_FACE, NIGHT_N],
-    [IN_E_FACE, NIGHT_N],
-    [IN_E_FACE, IN_N_FACE],
-    [EAST_PART + PART_FACE, IN_N_FACE],
-  ]),
+  room(
+    "r-living",
+    "Living Room",
+    "living",
+    [
+      [IN_W_FACE, NIGHT_N],
+      [CHIMNEY_W, NIGHT_N],
+      [CHIMNEY_W, NIGHT - 0.35],
+      [CHIMNEY_E, NIGHT - 0.35],
+      [CHIMNEY_E, NIGHT_N],
+      [HALL_E, NIGHT_N],
+      [HALL_E, IN_N_FACE],
+      [IN_W_FACE, IN_N_FACE],
+    ],
+    "oak-planks",
+  ),
+  room(
+    "r-kitchen",
+    "Kitchen",
+    "kitchen",
+    [
+      [EAST_PART + PART_FACE, NIGHT_N],
+      [IN_E_FACE, NIGHT_N],
+      [IN_E_FACE, IN_N_FACE],
+      [EAST_PART + PART_FACE, IN_N_FACE],
+    ],
+    "kitchen-tiles",
+  ),
+];
+
+const ON_FLOOR = 0.01;
+const ON_RUG = 0.02;
+const OFF_WALL = 0.02;
+const FACES_NORTH = 180;
+const FACES_EAST = 90;
+const FACES_WEST = -90;
+
+const HEARTH_X = -3.7;
+const CHIMNEY_FACE = NIGHT - 0.35;
+const STOVE_HALF_DEPTH = 1.335 / 2;
+const STOVE_BODY_OFFSET = 0.11;
+const STOVE_Z = CHIMNEY_FACE - OFF_WALL - STOVE_HALF_DEPTH;
+const RUG_Z = -27.15;
+const LOW_TABLE_Z = -27.3;
+const SOFA_FRONT = -28.0;
+const SOFA_Z = SOFA_FRONT - 0.787 / 2;
+
+const DRESSER_X = -1.2;
+const DRESSER_Z = NIGHT_N - OFF_WALL - 0.729 / 2;
+const DRESSER_COUNTER = ON_FLOOR + 1.172;
+const PLATE_Z = DRESSER_Z - 0.18;
+const PLATE_SPACING = 0.31;
+
+const DINING_X = 0.4;
+const DINING_Z = -29.43;
+const DINING_HALF_LENGTH = 2.256 / 2;
+const DINING_HALF_WIDTH = 1.39 / 2;
+const CHAIR_DEPTH = 0.662;
+const TUCK = 0.12;
+const CHAIR_OUT = CHAIR_DEPTH / 2 - TUCK;
+const SIDE_CHAIR_Z = 0.45;
+
+const HALL_BENCH_DEPTH = 0.497;
+
+const RUN_BACK = IN_E_FACE - OFF_WALL;
+const RUN_DEPTH = 0.6;
+const RUN_X = RUN_BACK - RUN_DEPTH / 2;
+const RUN_SOUTH = NIGHT_N - OFF_WALL;
+const W_E2_SOUTH = -25.0;
+const W_E2_NORTH = -26.4;
+const COOKER_SOUTH = -26.8;
+const COOKER_SLOT = 0.52;
+const COOKER_DEPTH = 0.648;
+const RUN_NORTH = -28.52;
+const WALL_UNIT_SOUTH = W_E2_NORTH - 0.05;
+const WALL_UNIT_DEPTH = 0.35;
+const WALL_UNIT_UNDERSIDE = 1.45 + ON_FLOOR;
+
+const BREAKFAST_LENGTH = 1.134;
+const BREAKFAST_DEPTH = 0.706;
+const BREAKFAST_X = RUN_BACK - BREAKFAST_LENGTH / 2;
+const BREAKFAST_Z = -29.75;
+const BREAKFAST_CHAIR_X = 4.4;
+
+const span = (south: number, north: number) => ({ z: (south + north) / 2, width: south - north });
+
+const fixtures: FixtureInput[] = [
+  {
+    id: "rug-hearth",
+    kind: "rug",
+    position: [HEARTH_X, ON_FLOOR, RUG_Z],
+    width: 2.4,
+    depth: 1.6,
+    material: "rug-woven",
+  },
+  {
+    id: "rug-hall",
+    kind: "rug",
+    position: [0.75, ON_FLOOR, -22.55],
+    width: 0.75,
+    depth: 2.6,
+    material: "rug-woven",
+  },
+  {
+    id: "k-fridge",
+    kind: "tall-unit",
+    position: [RUN_X, ON_FLOOR, span(RUN_SOUTH, W_E2_SOUTH).z],
+    rotationY: FACES_WEST,
+    width: span(RUN_SOUTH, W_E2_SOUTH).width,
+    material: "kitchen-sage",
+  },
+  {
+    id: "k-base-window",
+    kind: "base-units",
+    position: [RUN_X, ON_FLOOR, span(W_E2_SOUTH, COOKER_SOUTH).z],
+    rotationY: FACES_WEST,
+    width: span(W_E2_SOUTH, COOKER_SOUTH).width,
+    material: "kitchen-sage",
+    finish: "oak-planks",
+  },
+  {
+    id: "k-base-end",
+    kind: "base-units",
+    position: [RUN_X, ON_FLOOR, span(COOKER_SOUTH - COOKER_SLOT, RUN_NORTH).z],
+    rotationY: FACES_WEST,
+    width: span(COOKER_SOUTH - COOKER_SLOT, RUN_NORTH).width,
+    material: "kitchen-sage",
+    finish: "oak-planks",
+  },
+  {
+    id: "k-wall",
+    kind: "wall-units",
+    position: [RUN_BACK - WALL_UNIT_DEPTH / 2, WALL_UNIT_UNDERSIDE, span(WALL_UNIT_SOUTH, RUN_NORTH).z],
+    rotationY: FACES_WEST,
+    width: span(WALL_UNIT_SOUTH, RUN_NORTH).width,
+    depth: WALL_UNIT_DEPTH,
+    material: "kitchen-sage",
+  },
+];
+
+type Spot = [number, number, number];
+
+const placed = (id: string, model: string, position: Spot, rotationY = 0) => ({
+  id,
+  asset: `polyhaven/${model}`,
+  position,
+  rotationY,
+});
+
+const chair = (id: string, x: number, z: number, rotationY: number) =>
+  placed(id, "painted_wooden_chair_02", [x, ON_FLOOR, z], rotationY);
+
+const plate = (id: string, dx: number, rotationY: number) =>
+  placed(id, "carved_wooden_plate", [DRESSER_X + dx, DRESSER_COUNTER, PLATE_Z], rotationY);
+
+const DINING_W = DINING_X - DINING_HALF_WIDTH - CHAIR_OUT;
+const DINING_E = DINING_X + DINING_HALF_WIDTH + CHAIR_OUT;
+
+const dayRooms = [
+  placed("stove-hearth", "scandinavian_masonry_heater", [HEARTH_X + STOVE_BODY_OFFSET, ON_FLOOR, STOVE_Z], FACES_NORTH),
+  placed("table-low", "WoodenTable_01", [HEARTH_X, ON_RUG, LOW_TABLE_Z]),
+  placed("sofa-hearth", "painted_wooden_sofa", [HEARTH_X, ON_FLOOR, SOFA_Z]),
+  placed("rocker-hearth", "Rockingchair_01", [-1.9, ON_FLOOR, -26.9], -45),
+  placed("dresser", "painted_wooden_cabinet_02", [DRESSER_X, ON_FLOOR, DRESSER_Z], FACES_NORTH),
+  plate("plate-1", -PLATE_SPACING, 20),
+  plate("plate-2", 0, -10),
+  plate("plate-3", PLATE_SPACING, 35),
+  placed("table-dining", "dining_table", [DINING_X, ON_FLOOR, DINING_Z], FACES_EAST),
+  chair("chair-dining-w1", DINING_W, DINING_Z + SIDE_CHAIR_Z, FACES_EAST),
+  chair("chair-dining-w2", DINING_W, DINING_Z - SIDE_CHAIR_Z, FACES_EAST),
+  chair("chair-dining-e1", DINING_E, DINING_Z + SIDE_CHAIR_Z, FACES_WEST),
+  chair("chair-dining-e2", DINING_E, DINING_Z - SIDE_CHAIR_Z, FACES_WEST),
+  chair("chair-dining-s", DINING_X, DINING_Z + DINING_HALF_LENGTH + CHAIR_OUT, FACES_NORTH),
+  chair("chair-dining-n", DINING_X, DINING_Z - DINING_HALF_LENGTH - CHAIR_OUT, 0),
+  placed(
+    "bench-hall",
+    "painted_wooden_bench",
+    [HALL_E - OFF_WALL - HALL_BENCH_DEPTH / 2, ON_FLOOR, -21.85],
+    FACES_WEST,
+  ),
+  placed(
+    "cooker",
+    "electric_stove",
+    [RUN_BACK - COOKER_DEPTH / 2, ON_FLOOR, COOKER_SOUTH - COOKER_SLOT / 2],
+    FACES_WEST,
+  ),
+  placed("table-breakfast", "wooden_table_02", [BREAKFAST_X, ON_FLOOR, BREAKFAST_Z]),
+  chair("chair-breakfast-s", BREAKFAST_CHAIR_X, BREAKFAST_Z + BREAKFAST_DEPTH / 2 + CHAIR_OUT, FACES_NORTH),
+  chair("chair-breakfast-n", BREAKFAST_CHAIR_X, BREAKFAST_Z - BREAKFAST_DEPTH / 2 - CHAIR_OUT, 0),
 ];
 
 const COURT_W = -0.8;
@@ -326,6 +507,37 @@ const greenhollow: SceneDocumentInput = {
       textureScale: 1.0,
       textureRotation: 90,
       roughness: 0.82,
+    },
+    "oak-planks": {
+      label: "Oak Planks",
+      source: "polyhaven",
+      slug: "oak_wood_planks",
+      baseColor: "#A47448",
+      textureScale: 1.2,
+      textureRotation: 90,
+      roughness: 0.55,
+    },
+    "kitchen-tiles": {
+      label: "Ceramic Floor Tile",
+      source: "polyhaven",
+      slug: "brown_floor_tiles",
+      baseColor: "#9A7652",
+      textureScale: 1.7,
+      roughness: 0.6,
+    },
+    "rug-woven": {
+      label: "Woven Wool Rug",
+      source: "ambientcg",
+      slug: "Fabric085",
+      baseColor: "#A2452D",
+      textureScale: 0.3,
+      roughness: 0.95,
+    },
+    "kitchen-sage": {
+      label: "Sage Kitchen Front",
+      source: "procedural",
+      baseColor: "#7D8F86",
+      roughness: 0.55,
     },
     "slab-concrete": {
       label: "Board-formed Concrete",
@@ -509,6 +721,8 @@ const greenhollow: SceneDocumentInput = {
       },
     ],
 
+    fixtures,
+
     runs: [
       {
         id: "pergola-vine",
@@ -560,9 +774,7 @@ const greenhollow: SceneDocumentInput = {
     ],
 
     placements: [
-      { id: "chair-hearth-w", asset: "polyhaven/ArmChair_01", position: [-4.35, 0, -29.5], rotationY: 28 },
-      { id: "chair-hearth-e", asset: "polyhaven/ArmChair_01", position: [-1.45, 0, -29.5], rotationY: -28 },
-      { id: "table-hearth", asset: "polyhaven/CoffeeTable_01", position: [-2.9, 0, -29.1], rotationY: 180 },
+      ...dayRooms,
       { id: "bench-vine", asset: "polyhaven/painted_wooden_bench", position: [0, 0.5, -12.0], rotationY: 90 },
       { id: "bench-porch", asset: "polyhaven/painted_wooden_bench", position: [-5.95, 0, -24.1], rotationY: -90 },
       {

@@ -144,7 +144,7 @@ describe("one scene's assets", () => {
     const theirs = [...greenhollow.models, ...greenhollow.materials].filter(
       (id) => ![...elmsgate.models, ...elmsgate.impostors, ...elmsgate.materials].includes(id),
     );
-    expect(theirs).toContain("polyhaven/ArmChair_01");
+    expect(theirs).toContain("polyhaven/painted_wooden_sofa");
     expect(theirs).toContain("polyhaven/leafy_grass");
 
     const loaded = await new AssetLoader().load(elmsgate);

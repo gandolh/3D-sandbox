@@ -172,8 +172,8 @@ describe("unique-ids claims every entity kind there is", () => {
   const all = entities(reference);
   const kinds = [...new Set(all.map((e) => e.path.replace(/\[\d+\]/g, "[]")))];
 
-  it("finds all fourteen kinds in the reference scene", () => {
-    expect(kinds).toHaveLength(14);
+  it("finds all fifteen kinds in the reference scene", () => {
+    expect(kinds).toHaveLength(15);
   });
 
   it.each(kinds)("reports a duplicate %s", (kind) => {

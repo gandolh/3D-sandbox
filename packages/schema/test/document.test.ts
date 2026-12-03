@@ -15,6 +15,7 @@ import {
   loadScene,
   SCHEMA_VERSION,
   SceneDocument,
+  type SceneDocumentInput,
   serializeScene,
 } from "../src/index.js";
 import { baseScene } from "./fixtures.js";
@@ -249,12 +250,24 @@ describe("a room's floor finish and the fitted fixtures", () => {
     return doc;
   };
 
-  it.each(["villa-carpathia", "elmsgate", "greenhollow"])("writes no fixtures and no floor into %s", (id) => {
+  it.each(["villa-carpathia", "elmsgate"])("writes no fixtures and no floor into %s", (id) => {
     const text = readFileSync(new URL(`../../../scenes/${id}.scene.json`, import.meta.url), "utf8");
     const parsed = SceneDocument.parse(JSON.parse(text));
     expect("fixtures" in parsed.subject).toBe(false);
     expect(serializeScene(parsed)).toBe(text);
     expect(text).not.toMatch(/"fixtures"|"floor"/);
+  });
+
+  it("writes greenhollow's fixtures and floors back unchanged, every size filled", () => {
+    const text = readFileSync(new URL("../../../scenes/greenhollow.scene.json", import.meta.url), "utf8");
+    const parsed = SceneDocument.parse(JSON.parse(text));
+    expect(serializeScene(parsed)).toBe(text);
+    expect(parsed.subject.fixtures?.length).toBeGreaterThan(0);
+    for (const fixture of (JSON.parse(text) as SceneDocumentInput).subject?.fixtures ?? []) {
+      expect(fixture, fixture.id).toHaveProperty("width");
+      expect(fixture, fixture.id).toHaveProperty("depth");
+      expect(fixture, fixture.id).toHaveProperty("height");
+    }
   });
 
   it("keeps a room's floor and writes it back unchanged", () => {
