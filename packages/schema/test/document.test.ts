@@ -230,7 +230,7 @@ describe("a material's texture rotation", () => {
 describe("a placement's tilt", () => {
   const withTilt = (rotationX: unknown): ReturnType<typeof baseScene> => {
     const doc = baseScene();
-    doc.subject.placements = [
+    doc.subject!.placements = [
       {
         id: "plate",
         asset: "polyhaven/carved_wooden_plate",
@@ -261,7 +261,7 @@ describe("a placement's tilt", () => {
     const tilted = serializeScene(SceneDocument.parse(withTilt(90)));
     expect(tilted).toMatch(/"rotationY": 180,\n\s+"rotationX": 90,\n\s+"scale": 1/);
     const doc = baseScene();
-    doc.subject.placements = [{ id: "plate", asset: "polyhaven/carved_wooden_plate", position: [1, 1.6, 2] }];
+    doc.subject!.placements = [{ id: "plate", asset: "polyhaven/carved_wooden_plate", position: [1, 1.6, 2] }];
     const level = SceneDocument.parse(doc);
     expect("rotationX" in level.subject.placements[0]!).toBe(false);
     expect(serializeScene(level)).not.toMatch(/rotationX/);
