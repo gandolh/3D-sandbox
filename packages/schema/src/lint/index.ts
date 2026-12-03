@@ -1,6 +1,7 @@
 import type { SceneDocument } from "../document.js";
 import { resolveEntities } from "./entities.js";
 import { polygonsHaveArea, scatterDensityIsSane, shotCameraIsValid } from "./rules/context.js";
+import { fixtureClearOfWalls, fixtureFinishIsDrawn, fixtureInARoom } from "./rules/fixtures.js";
 import { uniqueIds } from "./rules/identity.js";
 import { assetResolves, materialResolves, materialSlugResolves, materialsAreUsed } from "./rules/references.js";
 import { roofCoversWalls } from "./rules/roofs.js";
@@ -20,6 +21,9 @@ export const RULES: readonly Rule[] = [
   openingsDoNotOverlap,
   roofCoversWalls,
   roomsAreHabitable,
+  fixtureInARoom,
+  fixtureClearOfWalls,
+  fixtureFinishIsDrawn,
   runIsWellFormed,
   polygonsHaveArea,
   materialResolves,

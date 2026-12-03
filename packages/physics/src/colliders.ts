@@ -15,7 +15,7 @@ import {
 
 export interface CuboidCollider {
   id: string;
-  source: "wall" | "slab" | "terrain" | "mass" | "placement";
+  source: "wall" | "slab" | "terrain" | "mass" | "placement" | "fixture";
   entity: string;
   halfExtents: [number, number, number];
   position: [number, number, number];
@@ -57,6 +57,18 @@ export function deriveColliders(doc: SceneDocument, sizes?: PlacementSizes): Cub
         rotationY: degToRad(placement.rotationY),
       });
     }
+  }
+
+  for (const fixture of doc.subject.fixtures ?? []) {
+    if (fixture.kind === "rug") continue;
+    out.push({
+      id: `fixture:${fixture.id}`,
+      source: "fixture",
+      entity: fixture.id,
+      halfExtents: [fixture.width / 2, fixture.height / 2, fixture.depth / 2],
+      position: [fixture.position[0], fixture.position[1] + fixture.height / 2, fixture.position[2]],
+      rotationY: degToRad(fixture.rotationY),
+    });
   }
 
   for (const level of doc.subject.levels) {

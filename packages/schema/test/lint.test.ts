@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   estimateScatterInstances,
+  type FixtureInput,
   hasErrors,
   type LintFinding,
   lintScene,
@@ -1010,6 +1011,158 @@ describe("shot-camera-is-valid", () => {
   });
 });
 
+const fitted = (fixtures: FixtureInput[], rooms?: unknown[]): SceneDocumentInput => {
+  const doc = baseScene();
+  doc.materials = { ...doc.materials, oak: { label: "Oak", source: "procedural", baseColor: "#A8784A" } };
+  doc.subject!.levels![0]!.rooms = (rooms ?? [
+    {
+      id: "kitchen",
+      name: "Kitchen",
+      use: "kitchen",
+      floor: "oak",
+      polygon: [
+        [0.12, 0.12],
+        [5.88, 0.12],
+        [5.88, 3],
+        [2, 3],
+        [2, 7.88],
+        [0.12, 7.88],
+      ],
+    },
+  ]) as never;
+  doc.subject = { ...doc.subject, fixtures };
+  return doc;
+};
+
+const fixtureFindings = (doc: SceneDocumentInput) => lint(doc).filter((f) => f.rule.startsWith("fixture-"));
+
+describe("fixture-in-a-room", () => {
+  const found = (doc: SceneDocumentInput) => lint(doc).filter((f) => f.rule === "fixture-in-a-room");
+
+  it("accepts a run of units flush to two walls, a runner down the L's leg and a bed turned 30 degrees", () => {
+    const doc = fitted([
+      { id: "run", kind: "base-units", position: [1.32, 0, 0.42], width: 2.4, material: "wall", finish: "oak" },
+      { id: "high", kind: "wall-units", position: [1.32, 1.45, 0.295], width: 2.4, material: "wall" },
+      {
+        id: "runner",
+        kind: "rug",
+        position: [1.06, 0.01, 5.4],
+        width: 2.6,
+        depth: 0.8,
+        rotationY: 90,
+        material: "oak",
+      },
+      { id: "bed", kind: "bed", position: [3.6, 0.01, 1.6], width: 0.9, depth: 1.2, rotationY: 30, material: "oak" },
+    ]);
+    expect(fixtureFindings(doc)).toEqual([]);
+  });
+
+  it("warns about a rug laid across the L's inner corner, though its four corners are in the room", () => {
+    const doc = fitted([
+      { id: "rug", kind: "rug", position: [3, 0.01, 3.75], width: 5.41, depth: 0.2, rotationY: 56.31, material: "oak" },
+    ]);
+    const f = found(doc);
+    expect(f).toHaveLength(1);
+    expect(f[0]!.severity).toBe("warning");
+    expect(f[0]!.path).toBe("subject.fixtures[0]");
+    expect(f[0]!.entities).toEqual(["rug"]);
+    expect(f[0]!.message).toBe(
+      'rug "rug" is not inside any room on level "L1" — a fixture is fitted to a room, so its footprint stays within one',
+    );
+  });
+
+  it("warns about a fixture standing where no room is", () => {
+    expect(found(fitted([{ id: "w", kind: "wardrobe", position: [4, 0, 6], material: "wall" }]))).toHaveLength(1);
+  });
+
+  it("says so when the level it stands on has no rooms", () => {
+    const f = found(fitted([{ id: "w", kind: "wardrobe", position: [1, 0, 1], material: "wall" }], []));
+    expect(f[0]!.message).toBe('wardrobe "w" stands on level "L1", which has no rooms — a fixture is fitted to a room');
+  });
+
+  it("says so when it stands on no level", () => {
+    const f = found(fitted([{ id: "w", kind: "wc", position: [1, -1, 1], material: "wall" }]));
+    expect(f[0]!.message).toBe(
+      'wc "w" stands at y = -1.00 m, on no level — a fixture is fitted to a room on the level it stands on',
+    );
+  });
+});
+
+describe("fixture-clear-of-walls", () => {
+  const found = (doc: SceneDocumentInput) => lint(doc).filter((f) => f.rule === "fixture-clear-of-walls");
+
+  it("warns about a wardrobe pushed into a wall, naming the wall and the overlap", () => {
+    const f = found(fitted([{ id: "w", kind: "wardrobe", position: [1.06, 0, 7.7], rotationY: 90, material: "wall" }]));
+    expect(f.map((x) => x.message)).toEqual([
+      'wardrobe "w" overlaps wall "W-03" by 0.14 m² in plan — a fitted fixture stands against a wall, not in it',
+    ]);
+    expect(f[0]!.severity).toBe("warning");
+  });
+
+  it("ignores a fixture hung above a low wall, and warns about one beside it", () => {
+    const low = (y: number) => {
+      const doc = fitted([{ id: "high", kind: "wall-units", position: [3, y, 0.1], material: "wall" }]);
+      doc.subject!.levels![0]!.walls![0]!.height = 0.9;
+      return doc;
+    };
+    expect(found(low(1.45))).toEqual([]);
+    expect(found(low(0.5))).toHaveLength(1);
+  });
+});
+
+describe("fixture-finish-is-drawn", () => {
+  const found = (doc: SceneDocumentInput) => lint(doc).filter((f) => f.rule === "fixture-finish-is-drawn");
+
+  it("warns about a finish on a kind drawn in one material", () => {
+    const f = found(fitted([{ id: "w", kind: "wc", position: [1, 0, 1], material: "wall", finish: "oak" }]));
+    expect(f).toHaveLength(1);
+    expect(f[0]!.path).toBe("subject.fixtures[0].finish");
+    expect(f[0]!.message).toBe('wc "w" has a finish, but a wc is drawn in one material — it will not be used');
+  });
+
+  it.each(["base-units", "bed", "shower", "basin"] as const)("takes a finish on a %s", (kind) => {
+    expect(found(fitted([{ id: "f", kind, position: [1, 0, 1], material: "wall", finish: "oak" }]))).toEqual([]);
+  });
+});
+
+describe("floors and fixtures name materials that exist", () => {
+  it("rejects a floor naming no material", () => {
+    const doc = fitted([]);
+    (doc.subject!.levels![0]!.rooms![0] as { floor: string }).floor = "nope";
+    const f = lint(doc).filter((x) => x.rule === "material-resolves");
+    expect(f.map((x) => [x.path, x.message])).toEqual([
+      [
+        "subject.levels[0].rooms[0]",
+        'floor of room "Kitchen" references material "nope", which is not in the document\'s materials table',
+      ],
+    ]);
+  });
+
+  it("rejects a fixture's material or finish naming no material", () => {
+    const doc = fitted([{ id: "run", kind: "base-units", position: [1, 0, 1], material: "nope", finish: "gone" }]);
+    const f = lint(doc).filter((x) => x.rule === "material-resolves");
+    expect(f.map((x) => x.path)).toEqual(["subject.fixtures[0]", "subject.fixtures[0].finish"]);
+    expect(hasErrors(f)).toBe(true);
+  });
+
+  it("counts a material used only by a floor or a finish as used", () => {
+    const doc = fitted([
+      { id: "run", kind: "base-units", position: [1.32, 0, 0.42], material: "wall", finish: "tile" },
+    ]);
+    doc.materials.tile = { label: "Tile", source: "procedural", baseColor: "#B5A48E" };
+    expect(lint(doc).filter((x) => x.rule === "materials-are-used")).toEqual([]);
+  });
+
+  it("claims a fixture's id like any other entity's", () => {
+    const doc = fitted([{ id: "W-01", kind: "rug", position: [1, 0.01, 1], material: "oak" }]);
+    expect(
+      lint(doc)
+        .filter((x) => x.rule === "unique-ids")
+        .map((x) => x.path),
+    ).toEqual(["subject.fixtures[0]"]);
+  });
+});
+
 const FIRES: Record<string, () => LintFinding[]> = {
   "unique-ids": () => lint(withRun({ id: "W-01" })),
   "wall-not-degenerate": () => {
@@ -1145,6 +1298,11 @@ const FIRES: Record<string, () => LintFinding[]> = {
     };
     return lint(doc);
   },
+  "fixture-in-a-room": () => lint(fitted([{ id: "w", kind: "wardrobe", position: [4, 0, 6], material: "wall" }])),
+  "fixture-clear-of-walls": () =>
+    lint(fitted([{ id: "w", kind: "wardrobe", position: [1.06, 0, 7.7], rotationY: 90, material: "wall" }])),
+  "fixture-finish-is-drawn": () =>
+    lint(fitted([{ id: "w", kind: "wc", position: [1, 0, 1], material: "wall", finish: "oak" }])),
 };
 
 describe("every registered rule is armed", () => {

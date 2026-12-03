@@ -30,6 +30,19 @@ export function* materialReferences(doc: SceneDocument): Generator<MaterialRefer
         owner: `slab "${slab.id}"`,
       };
     }
+    for (const [ri, room] of level.rooms.entries()) {
+      if (room.floor !== undefined) {
+        yield { id: room.floor, path: `subject.levels[${li}].rooms[${ri}]`, owner: `floor of room "${room.name}"` };
+      }
+    }
+  }
+
+  for (const [i, fixture] of (doc.subject.fixtures ?? []).entries()) {
+    const path = `subject.fixtures[${i}]`;
+    yield { id: fixture.material, path, owner: `${fixture.kind} "${fixture.id}"` };
+    if (fixture.finish !== undefined) {
+      yield { id: fixture.finish, path: `${path}.finish`, owner: `finish on ${fixture.kind} "${fixture.id}"` };
+    }
   }
 
   for (const [i, roof] of doc.subject.roofs.entries()) {

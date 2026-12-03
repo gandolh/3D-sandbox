@@ -1,6 +1,18 @@
-import { area, Level, type SceneDocument, Wall, wallEnds, wallOutline, wallPoint } from "@solstice/schema";
-import { describe, expect, it } from "vitest";
+import {
+  area,
+  FIXTURE_KINDS,
+  type FixtureInput,
+  fixtureFootprint,
+  Level,
+  SceneDocument,
+  Wall,
+  wallEnds,
+  wallOutline,
+  wallPoint,
+} from "@solstice/schema";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type CuboidCollider, degToRad, deriveColliders, wallColliders } from "../src/colliders.js";
+import { initPhysics, PhysicsWorld, type Walker } from "../src/world.js";
 import { baseScene } from "./fixtures.js";
 
 const level = Level.parse({ id: "L1", name: "Ground", elevation: 0, height: 2.7 });
@@ -253,5 +265,95 @@ describe("placement colliders", () => {
     const table = deriveColliders(withPlacements(2), sizes).find((c) => c.entity === "table-01");
     expect(table?.halfExtents).toEqual([1.2, 0.75, 0.8]);
     expect(table?.position[1]).toBe(0.75);
+  });
+});
+
+describe("fixture colliders", () => {
+  const withFixtures = (fixtures: FixtureInput[]): SceneDocument => {
+    const doc = baseScene();
+    return SceneDocument.parse({ ...doc, subject: { ...doc.subject, fixtures } });
+  };
+
+  const corners = (c: CuboidCollider): [number, number][] => {
+    const [hx, , hz] = c.halfExtents;
+    const cos = Math.cos(c.rotationY);
+    const sin = Math.sin(c.rotationY);
+    return (
+      [
+        [-hx, -hz],
+        [hx, -hz],
+        [hx, hz],
+        [-hx, hz],
+      ] as const
+    ).map(([lx, lz]) => [c.position[0] + lx * cos + lz * sin, c.position[2] - lx * sin + lz * cos]);
+  };
+
+  it.each(FIXTURE_KINDS.filter((kind) => kind !== "rug"))("gives a %s a box of its footprint and height", (kind) => {
+    const doc = withFixtures([{ id: "f", kind, position: [2, 0.01, 3], rotationY: 30, material: "m" }]);
+    const fixture = doc.subject.fixtures![0]!;
+    const found = deriveColliders(doc).filter((c) => c.source === "fixture");
+    expect(found).toHaveLength(1);
+    const box = found[0]!;
+    expect(box.id).toBe("fixture:f");
+    expect(box.entity).toBe("f");
+    expect(box.halfExtents).toEqual([fixture.width / 2, fixture.height / 2, fixture.depth / 2]);
+    expect(box.position[1] - box.halfExtents[1]).toBeCloseTo(0.01);
+    expect(box.position[1] + box.halfExtents[1]).toBeCloseTo(0.01 + fixture.height);
+    expect(box.rotationY).toBeCloseTo(degToRad(30));
+    const expected = fixtureFootprint(fixture);
+    corners(box).forEach(([x, z], i) => {
+      expect(x).toBeCloseTo(expected[i]![0], 6);
+      expect(z).toBeCloseTo(expected[i]![1], 6);
+    });
+  });
+
+  it("gives a rug none: it is walked over", () => {
+    const doc = withFixtures([{ id: "rug", kind: "rug", position: [2, 0.01, 3], material: "m" }]);
+    expect(deriveColliders(doc).filter((c) => c.source === "fixture")).toEqual([]);
+  });
+
+  it("adds nothing to a document without fixtures", () => {
+    expect(deriveColliders(baseScene()).filter((c) => c.source === "fixture")).toEqual([]);
+  });
+
+  describe("walking into them", () => {
+    let world: PhysicsWorld;
+    const STEP = 1 / 60;
+    beforeAll(async () => {
+      await initPhysics();
+      world = await PhysicsWorld.create(
+        withFixtures([
+          { id: "run", kind: "base-units", position: [1.5, 0, 2.5], width: 2.4, rotationY: 90, material: "m" },
+          { id: "bed", kind: "bed", position: [4.5, 0, 2.5], width: 1.2, depth: 2, material: "m" },
+          { id: "rug", kind: "rug", position: [3, 0, 4], material: "m" },
+        ]),
+      );
+    });
+    afterAll(() => world.dispose());
+
+    const walkEast = (from: [number, number, number], seconds: number): Walker => {
+      const walker = world.createWalker(from);
+      for (let t = 0; t < seconds; t += STEP) walker.move({ x: 2 * STEP, z: 0 }, STEP);
+      return walker;
+    };
+
+    it("stops at a worktop", () => {
+      const walker = walkEast([0.2, 0, 2.5], 2);
+      expect(walker.feet[0]).toBeLessThan(1.2);
+      walker.dispose();
+    });
+
+    it("stops at a bed", () => {
+      const walker = walkEast([2.6, 0, 2.5], 2);
+      expect(walker.feet[0]).toBeLessThan(3.9);
+      walker.dispose();
+    });
+
+    it("walks over a rug", () => {
+      const walker = walkEast([1.5, 0, 4.2], 1.2);
+      expect(walker.feet[0]).toBeGreaterThan(3.5);
+      expect(walker.grounded).toBe(true);
+      walker.dispose();
+    });
   });
 });
