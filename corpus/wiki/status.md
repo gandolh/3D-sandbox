@@ -27,6 +27,7 @@ A material can turn its texture a quarter turn, `textureRotation` 0, 90, 180 or 
 A room can take a floor finish (`Room.floor`, a face 1 cm above the slab) and the subject fitted fixtures in ten kinds drawn from the document, from kitchen units to a wc, with colliders and lint (brief 20, 2026-12-03); see [decisions-interiors.md](decisions-interiors.md). Ships with the next `node cli.ts solstice deploy`.
 Greenhollow's living room, hall and kitchen are furnished: oak and tile floors, a masonry heater, the painted sofa, dresser and chairs, a brick-red rug and a sage kitchen run, ten new models (brief 21, 2026-12-03); see [assets.md](assets.md). Ships with the next `node cli.ts solstice deploy` after `bash assets-src/download.sh`.
 A placement can tilt, `rotationX` -90 to 90 about its own x axis before its turn, with colliders on the tilted bounds and a Tilt field in the Inspector; Greenhollow's three carved plates hang face-out at 1.6 m on the wall between the chimney breast and the dresser (brief 26, 2026-12-03); see [decisions-interiors.md](decisions-interiors.md). Ships with the next `node cli.ts solstice deploy`.
+Greenhollow's two bedrooms and the bathroom are furnished: oak and small-tile floors, a linen bed on the chimney breast with a nightstand and a wardrobe, the carved day bed with a desk and a bookcase, a bath, WC and basin, carved plates over both beds, three new models (brief 22, 2026-12-03); see [assets.md](assets.md). Ships with the next `node cli.ts solstice deploy` after `bash assets-src/download.sh`.
 
 ## Where things stand
 

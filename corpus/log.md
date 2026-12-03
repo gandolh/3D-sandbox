@@ -1792,3 +1792,25 @@ frame at tilt -90 shows the plain back where 90 shows the carved face. `greenhol
 three plates. Folded into [decisions-interiors.md](wiki/decisions-interiors.md) and [status.md](wiki/status.md). Shots
 in [verify/2026-12-03-plates](verify/2026-12-03-plates/). Ships with the next `node cli.ts solstice deploy`. Brief:
 [26](briefs/done/26-a-placement-can-tilt.md).
+
+## 2026-12-03: The bedrooms and the bathroom are furnished
+
+Greenhollow's night side, quieter than the day rooms. Oak planks in both bedrooms, 15 cm ceramic tiles
+(`floor_tiles_08`) in the bathroom. Bedroom 1: the bed with its headboard on the chimney breast, an oak base and a
+white linen duvet, shifted 0.08 m west so the door's swing clears it; a painted nightstand at its head on the window
+side, a cream wool rug (ambientCG `Carpet016`) beside it, a 0.9 m white-grey wardrobe at the street corner of the east
+wall, and three carved plates hung over the headboard. Bedroom 2: the carved day bed along the north wall with two
+plates over it at 1.6 m, the small table as a desk under the east window (scaled 1.43 to a 0.76 m top, since the
+painted chair's seat is at 0.59 m) with its chair, the painted dresser as the bookcase, a 1.2 m wardrobe and a rug.
+Bathroom: a bath, a WC and a basin on an oak cabinet, in a white ceramic. Three new models (6,595 triangles), two new
+textured materials. One nightstand, not two: the door's swing covers the head of the bed's east side. The first
+wardrobe is 0.9 m, not 1.8: a longer one closes the way round the bed's foot. `hanging_picture_frame_02` was placed
+and taken out again: its blended glass has no alpha and draws as a black panel; the owner is asked on the board what
+the free model slot should take. No laundry basket, since all four named models resolved. A scratch script measured
+the rules on the built scene: no door swing touched, both beds 0.6 m clear on their open sides, every way from a door
+at least 0.92 m except the 0.80 m bedside strip and the bathroom's 0.8 m door. `renderer.info`: 91 to 114 geometries,
+83 to 99 textures, 167,322 to 210,410 triangles at the Overview shot; the web build ships 37.9 MB. Two todos filed:
+the front roses' scatter grows a shrub inside Bedroom 1, and blended glass with no alpha draws opaque. Folded into
+[assets.md](wiki/assets.md) and [status.md](wiki/status.md). Shots in
+[verify/2026-12-02-night-rooms](verify/2026-12-02-night-rooms/). Ships with the next `node cli.ts solstice deploy`,
+after `bash assets-src/download.sh`. Brief: [22](briefs/done/22-the-bedrooms-and-the-bathroom-are-furnished.md).
