@@ -24,6 +24,7 @@ Placed models draw in their own glTF materials, one mesh per part, and the build
 A scene document can say `veranda` (one row of square posts, a beam and knee braces) and `shed` (a lean-to roof sloping toward its `fall`), checked by lint (brief 18, 2026-12-02); see [decisions-scene.md](decisions-scene.md). Ships with the next `node cli.ts solstice deploy`.
 Greenhollow's porch is a Banat prispă: 0.9 m plank walls on three sides with two gaps, five oak posts with braces under a clay-tile lean-to, a plank deck and a bench (brief 19, 2026-12-03). Ships with the next `node cli.ts solstice deploy` after `bash assets-src/download.sh`.
 A material can turn its texture a quarter turn, `textureRotation` 0, 90, 180 or 270, in the box-projected UVs that both renderers read; the porch's boards turn 90 and stand upright, and its deck's planks run along the porch (brief 25, 2026-12-03); see [decisions-geometry.md](decisions-geometry.md). Ships with brief 19 in the same `node cli.ts solstice deploy`.
+A room can take a floor finish (`Room.floor`, a face 1 cm above the slab) and the subject fitted fixtures in ten kinds drawn from the document, from kitchen units to a wc, with colliders and lint (brief 20, 2026-12-03); see [decisions-interiors.md](decisions-interiors.md). Ships with the next `node cli.ts solstice deploy`; nothing shows until brief 21 furnishes Greenhollow.
 
 ## Where things stand
 

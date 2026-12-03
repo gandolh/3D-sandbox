@@ -1737,3 +1737,21 @@ porch; the scene file gained those two lines only. Folded into [decisions-geomet
 [verify/2026-12-03-porch-boards](verify/2026-12-03-porch-boards/). Ships with brief 19 in the next
 `node cli.ts solstice deploy`, after `bash assets-src/download.sh`. Brief:
 [25](briefs/done/25-a-material-turns-its-texture-a-quarter-turn.md).
+
+## 2026-12-03: Rooms take a floor finish, and kitchens and bathrooms get fitted fixtures
+
+A room may name a `floor` material: the generator draws its polygon as one upward face 0.01 m above the level,
+`floor:<room id>`, so it never sits coplanar with the slab, and its UVs go through `boxProjectUv`, so the material's
+`textureRotation` turns its planks. The subject may hold `fixtures`, drawn from the document because no CC0 library
+has fitted kitchens, wardrobes or sanitary ware: ten kinds (base-units, wall-units, tall-unit, wardrobe, bed, bath,
+shower, wc, basin, rug), each sized by kind unless it says otherwise, built from boxes, bevels and lathes under 1,000
+triangles, as a group `fixture:<id>` with a finish mesh where the kind has a second material. Every fixture but a rug
+stops a walker; lint warns about a fixture outside every room, one overlapping a wall and a finish a kind never draws;
+a size outside 0.01 to 6 m fails validation. Both fields are optional, so the three scene files and the plan
+snapshots are unchanged. The first shots showed shadow acne on 18 mm fronts, so fronts are blocks reaching into the
+carcass and the thin rug and glass cast no shadow. Folded into a new
+[decisions-interiors.md](wiki/decisions-interiors.md), split from a full decisions-scene.md,
+[glossary.md](wiki/glossary.md) and [status.md](wiki/status.md). Shots in
+[verify/2026-12-02-fixtures](verify/2026-12-02-fixtures/). Ships with the next `node cli.ts solstice deploy`; nothing
+visible changes until task 21 furnishes Greenhollow. Brief:
+[20](briefs/done/20-rooms-take-a-floor-finish-and-fitted-fixtures.md).

@@ -1,6 +1,6 @@
 ---
-summary: Locked calls about how a scene is modelled and authored — roof association, material colour, plot orientation, the asset manifest, what counts as a schema bump, and the veranda run and shed roof (2026-12-02).
-updated: 2026-12-02
+summary: Locked calls about how a scene is modelled and authored — roof association, material colour, plot orientation, the asset manifest, what counts as a schema bump, the veranda run and shed roof (2026-12-02), and where the floor finish and the fitted fixtures are decided (2026-12-03).
+updated: 2026-12-03
 ---
 
 # Scene modelling decisions
@@ -199,5 +199,5 @@ roof would change what `width` or `pitch` means on a kind the scenes already use
 
 ---
 
-Decisions about **how much geometry a document may ask for** — the placement
-triangle budget and the scatter ceiling — live in [budgets.md](budgets.md).
+Decisions about **how much geometry a document may ask for** — the placement triangle budget and the scatter ceiling —
+live in [budgets.md](budgets.md); the floor finish and the fitted fixtures, in [decisions-interiors.md](decisions-interiors.md).

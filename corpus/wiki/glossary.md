@@ -1,6 +1,6 @@
 ---
 summary: Canonical vocabulary — the terms Solstice uses in a specific way, and the synonyms they displace.
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # Glossary
@@ -81,6 +81,20 @@ A roof of one plane that leans on a wall at its high edge and slopes down toward
 its `fall`, a bearing. Its `baseElevation` is the underside at the low eave, as
 a flat roof's is its underside.
 _Avoid_: lean-to in the document (the kind is `shed`), mono-pitch, skillion
+
+**Fixture**:
+A fitted thing drawn from the document to the room: kitchen units, a wardrobe, a
+bed, sanitary ware or a rug, one of ten kinds in `subject.fixtures`, sized by
+kind. Not a model: a placement puts a downloaded asset somewhere; a fixture is
+built from its numbers, the way a run is. In tests, `fixtures.ts` is still the
+test document.
+_Avoid_: fitting, furniture (loose furniture is placements), unit (one kind of
+fixture)
+
+**Floor finish**:
+A room's own floor, named by `Room.floor`: one face 1 cm above the level's
+slab, in its own material. A room without one shows the slab.
+_Avoid_: floor slab, flooring, floor covering (a rug is a fixture)
 
 **Structure**:
 A connected group of walls — walls that share an endpoint. What distinguishes
