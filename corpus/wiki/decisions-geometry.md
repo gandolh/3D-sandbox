@@ -1,6 +1,6 @@
 ---
-summary: Locked calls about how wall geometry is built and cached — the per-wall geometry cache and its whole-value key, mitred wall ends where walls meet (2026-11-03) — and the terrain cut under every slab that reaches the ground (2026-12-02) and the impostor quad that letterboxes into its atlas cell (2026-09-12). Read before changing walls.ts, the cache, the collider, the terrain or the impostor quad.
-updated: 2026-12-02
+summary: Locked calls about how wall geometry is built and cached — the per-wall geometry cache and its whole-value key, mitred wall ends where walls meet (2026-11-03) — and the terrain cut under every slab that reaches the ground (2026-12-02), a material's texture turned a quarter turn in the box-projected UVs (2026-12-03) and the impostor quad that letterboxes into its atlas cell (2026-09-12). Read before changing walls.ts, the cache, the collider, the terrain, uv.ts or the impostor quad.
+updated: 2026-12-03
 ---
 
 # Decisions: wall geometry
@@ -87,6 +87,14 @@ not change.
   through every ground slab of the three scenes and fails if one meets the
   terrain at the slab's top; it also checks the terrain's upward area against
   `polygonNetArea` of the site less the cut slabs.
+
+## A material turns its texture in the UVs, a quarter turn at a time
+_2026-12-03_ — `textureRotation` (0, 90, 180 or 270, absent meaning 0) is turned in `boxProjectUv`
+(`packages/geometry/src/uv.ts`), which `generateScene` calls with `textureRotation / 90` quarter turns: one turn maps
+a face's projected (u, v) to (v, -u), so at 90 an image's width runs up a wall, or along z on a floor, instead of
+along the wall or along x. Rejected: `THREE.Texture.rotation`, which needs a texture per material (two materials share
+one slug's maps) and its own check in the path tracer. **Why**: the raster view and the path tracer read the same
+`uv` attribute (the tracer also derives its tangents from it), so one change turns both.
 
 ## The atlas cell is authoritative; the consumer letterboxes (2026-09-12)
 

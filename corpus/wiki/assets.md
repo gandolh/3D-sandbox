@@ -137,7 +137,7 @@ roses, no fountain and no vegetable bed**.
 | garden bench | `painted_wooden_bench` | Exists, and is the right thing. |
 | fountain | *dropped* | None exists. The pond reads better alone than with a proxy box in the middle of it. |
 | prispă oak posts, beam, braces | ambientCG `Wood049` | Dark oak, `wood-oak-dark`; listed by the API on 2026-12-02. |
-| prispă boards and deck | `brown_planks_09` | Raw planks tagged deck, one set of maps for `porch-boards` and `porch-deck` (2026-12-02). Its planks run across the image, so the wall faces show them horizontal. |
+| prispă boards and deck | `brown_planks_09` | Raw planks tagged deck, one set of maps for `porch-boards` and `porch-deck` (2026-12-02). Its planks run across the image, so both materials take `textureRotation: 90` (2026-12-03): the boards stand upright and the deck's planks run along the porch. |
 
 ## Assets on the live site
 

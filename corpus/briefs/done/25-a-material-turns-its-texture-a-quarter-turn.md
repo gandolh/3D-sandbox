@@ -80,3 +80,43 @@ All settled. None of them is open.
   plain vertical boards at about 0.9 m. This brief makes the boards vertical.
 - Controller's calls (2026-12-03): a UV-level quarter-turn field rather than a second texture slug, and the deck's
   planks running along the porch.
+
+## Outcome (2026-12-03)
+
+Built in one session: `808d495` (the test and the quarter turns in `boxProjectUv`), `fe6d086` (the schema field and
+the pass-through), `cd6bd8d` (the two porch materials), `ab4ca2c` (the shots).
+
+- **The premise held.** `attach` in `packages/geometry/src/index.ts` is the only caller of `boxProjectUv`, and every
+  surface drawn in a document material goes through it: walls, slabs, run structures, roofs, the terrain (its own UVs
+  are overwritten when its material has a map), masses, roads, paving and the proxy placement. Scatter proxies,
+  climber leaves, impostors and placed models keep their own UVs and never read `textureScale` either, so the rotation
+  does not reach them.
+- **The convention.** `boxProjectUv(geometry, tile, quarterTurns = 0)`; `generateScene` passes
+  `textureRotation / 90`. One turn maps each face's projected (u, v) to (v, -u), so the image turns a quarter turn
+  counter-clockwise in the face's own (u, v) frame; two give (-u, -v), three (-v, u), and any whole number wraps. At
+  90 the image's width, which runs along a wall (or along x on a floor), runs up the wall (or along z). With no turn
+  the code path and the UVs are today's exactly. A turn never mirrors the image (each triangle keeps its winding).
+- **The schema.** `Material.textureRotation`: `z.literal([0, 90, 180, 270], "texture rotation: 0, 90, 180 or 270
+  degrees").optional()`. No default, so a material without it serialises as before; `schemaVersion` stays 1.
+- **Both renderers.** The raster view reads the geometry's `uv` attribute. The path tracer
+  (`three-gpu-pathtracer` 0.0.24) packs the same attribute (`PathTracingSceneGenerator` attributes, sampled at
+  `ATTR_UV`) and computes tangents from it, since no builder sets a `tangent` attribute, so its normal maps follow the
+  turn too. Read in the code; not rendered.
+- **Greenhollow.** `porch-boards` and `porch-deck` take `textureRotation: 90`. `greenhollow.scene.json` gained those two
+  lines and nothing else; a second `npm run scenes` changed nothing (the three files' hashes held); the lint reports 0
+  errors and 0 warnings.
+- **Tests.** `packages/geometry/test/uv.test.ts`: today's UVs value by value on a wall face and the top, the quarter
+  turn on both, each of 1, 2, 3, 4 and -1 turns against the unturned UVs, no mirroring, and a one-wall scene through
+  `generateScene` with a stubbed map (the image's width along the wall with no rotation, up it at 90; this one fails
+  without the `index.ts` change). `packages/schema/test/document.test.ts`: the four values round-trip; 45, -90, 360,
+  90.5, `"90"` and `null` fail at `materials.boards.textureRotation` with the message; no rotation is written back.
+- **Shots** in [verify/2026-12-03-porch-boards](../../verify/2026-12-03-porch-boards/), 1280x800 light, the same three
+  as task 19. In "Porch, evening" the parapet's planks stand upright where task 19's frame shows them horizontal. The
+  from-the-path frame has the north boards in shadow, as in 19's. Two extra frames from one camera over the porch's
+  west side (No roofs), before (the routed scene module with `textureRotation` taken out) and after, show it plainly:
+  horizontal boards and deck planks running east-west toward the house, then upright boards and deck planks running
+  north-south along the porch. 19's from-the-path and from-above frames are framed closer than the shared shot script's
+  cameras give, and a fresh browser gives the script's framing, so those two pairs do not line up exactly; the deck
+  pair carries the comparison. The 390x844 dark frames were not taken: the 3D view there still measures 0 px wide.
+- **Checks.** `npm run check` exit 0 at `ab4ca2c` (70 test files, 1076 tests); only corpus files changed after it, and
+  `bash corpus/lint.sh` passed on the closeout. Not seen: a path-traced render (software GL never finishes one).

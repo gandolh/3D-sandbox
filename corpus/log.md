@@ -1721,3 +1721,19 @@ texture's planks run across the image and the schema has no texture rotation (as
 [assets.md](wiki/assets.md) and [status.md](wiki/status.md). Shots in [verify/2026-12-02-porch](verify/2026-12-02-porch/).
 Ships with `bash assets-src/download.sh` in the deploying checkout, then `node cli.ts solstice deploy`. Brief:
 [19](briefs/done/19-greenhollow-s-porch-becomes-a-wooden-prispa.md).
+
+## 2026-12-03: A material turns its texture a quarter turn, and the porch boards stand upright
+
+`Material` gains an optional `textureRotation`, 0, 90, 180 or 270 degrees (any other value fails validation with
+"texture rotation: 0, 90, 180 or 270 degrees"); it is additive, so `schemaVersion` stays at 1 and a material without it
+serialises as before. `boxProjectUv` takes a count of quarter turns, which `generateScene` passes as
+`textureRotation / 90` beside `textureScale`: one turn maps a face's projected (u, v) to (v, -u), so at 90 the image's
+width runs up a wall, or along z on a floor. With no turn the UVs are today's exactly. The raster view and the path
+tracer read the same `uv` attribute, and the tracer computes its tangents from it, so both draw the turn (read in the
+code; a path-traced render does not finish on software GL). Greenhollow's `porch-boards` and `porch-deck` take 90: the
+prispă's planks stand upright, the plain vertical boards the owner picked, and the deck's run north to south along the
+porch; the scene file gained those two lines only. Folded into [decisions-geometry.md](wiki/decisions-geometry.md),
+[assets.md](wiki/assets.md) and [status.md](wiki/status.md). Shots in
+[verify/2026-12-03-porch-boards](verify/2026-12-03-porch-boards/). Ships with brief 19 in the next
+`node cli.ts solstice deploy`, after `bash assets-src/download.sh`. Brief:
+[25](briefs/done/25-a-material-turns-its-texture-a-quarter-turn.md).
