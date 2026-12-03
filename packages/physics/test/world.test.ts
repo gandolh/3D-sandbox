@@ -469,6 +469,42 @@ describe("walking on Greenhollow", () => {
     expect(walker.grounded).toBe(true);
     walker.dispose();
   });
+
+  describe("on the porch", () => {
+    const PORCH_WEST = -9.5;
+    const PORCH_NORTH = -31;
+    const PORCH_SOUTH = -23;
+    const BOARD_HALF = 0.04;
+    const THROUGH_BOTH_GAPS = -7.65;
+    const SOLID_BOARDS = -9.0;
+
+    const stroll = (walker: Walker, east: number, south: number, seconds: number): void => {
+      for (let t = 0; t < seconds; t += STEP) walker.move({ x: east * 2 * STEP, z: south * 2 * STEP }, STEP);
+    };
+
+    it("comes in through the gap in the north boards and leaves through the gap in the south ones", () => {
+      const walker = house.createWalker([THROUGH_BOTH_GAPS, 0, -33]);
+      stroll(walker, 0, 1, 3);
+      expect(walker.feet[2]).toBeGreaterThan(PORCH_NORTH + 1);
+      expect(walker.feet[2]).toBeLessThan(PORCH_SOUTH - 1);
+      expect(walker.feet[1]).toBeCloseTo(0, 1);
+      stroll(walker, 0, 1, 3);
+      expect(walker.feet[2]).toBeGreaterThan(PORCH_SOUTH + 1);
+      expect(walker.feet[0]).toBeCloseTo(THROUGH_BOTH_GAPS, 2);
+      walker.dispose();
+    });
+
+    it.each([
+      { side: "west", east: -1, south: 0, axis: 0, stopsAt: PORCH_WEST + WALKER.radius + BOARD_HALF },
+      { side: "north", east: 0, south: -1, axis: 2, stopsAt: PORCH_NORTH + WALKER.radius + BOARD_HALF },
+      { side: "south", east: 0, south: 1, axis: 2, stopsAt: PORCH_SOUTH - WALKER.radius - BOARD_HALF },
+    ])("is stopped by the $side boards, walked into from the deck", ({ east, south, axis, stopsAt }) => {
+      const walker = house.createWalker([SOLID_BOARDS, 0, -27.8]);
+      stroll(walker, east, south, 3);
+      expect(walker.feet[axis]).toBeCloseTo(stopsAt, 1);
+      walker.dispose();
+    });
+  });
 });
 
 describe("crouching under a low ceiling", () => {
