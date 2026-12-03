@@ -1705,3 +1705,19 @@ kind is a warning, and a shed finds its level by its high edge. The scene tree d
 [decisions-geometry.md](wiki/decisions-geometry.md) to keep decisions-scene.md under 200 lines. Shots of a throwaway
 document in [verify/2026-12-02-veranda](verify/2026-12-02-veranda/). Ships with `node cli.ts solstice deploy`; nothing
 visible changes until task 19. Brief: [18](briefs/done/18-the-schema-draws-a-veranda-and-a-lean-to-roof.md).
+
+## 2026-12-03: Greenhollow's porch becomes a wooden prispă
+
+The porch along the house's west wall is the plain boarded prispă of the Banat: walls of plank boarding 0.9 m high on
+its three open sides (`porch-w`, `porch-n` with a gap to the garden path, `porch-s` with a gap to the front lawn),
+ending at the house wall's outside face; a `veranda` of five 0.16 m dark oak posts with a beam and knee braces; a `shed`
+roof in the house's clay tile falling west at 9° from 2.10 m; a plank deck in place of the brick paving; and the painted
+bench against the house, facing west. New materials `wood-oak-dark` (ambientCG `Wood049`), `porch-boards` and
+`porch-deck` (Poly Haven `brown_planks_09`); `roof-zinc` and the colonnade went. The beam meets the roof's underside
+within 14.2 mm at every post (`packages/geometry/test/greenhollow-porch.test.ts`), and the walker goes in by one gap,
+out by the other and stops at the boards (`packages/physics/test/world.test.ts`). The plan sheet is unchanged: it draws
+the house envelope only. Open: the boards render horizontal where the owner asked for vertical ones, since the
+texture's planks run across the image and the schema has no texture rotation (asked on the board). Folded into
+[assets.md](wiki/assets.md) and [status.md](wiki/status.md). Shots in [verify/2026-12-02-porch](verify/2026-12-02-porch/).
+Ships with `bash assets-src/download.sh` in the deploying checkout, then `node cli.ts solstice deploy`. Brief:
+[19](briefs/done/19-greenhollow-s-porch-becomes-a-wooden-prispa.md).

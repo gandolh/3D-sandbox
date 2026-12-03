@@ -112,3 +112,44 @@ All settled. None of them is open.
   reading, the wall height of 0.9 m, the lean-to, the wood materials and the bench are the controller's calls.
 - Asked 2026-12-02 (owner, through the controller): which regional look. Answer: Banat, the house's clay tile roof
   with plain vertical boards at about 0.9 m.
+
+## Outcome (2026-12-03)
+
+Built across two sessions: `f81f8b4` (before shots), `55a2f2b` (the post-width test's colonnade takes `steel-dark`),
+`61fc0b7` (the porch), `3c98ba4` (beam, roof and house-face test) on 2026-12-02; the second session audited every step
+against them and added `271563e` (the walk) and `5bcf829` (after shots). No `packages/*/src` file changed.
+
+- **The porch** (`scenes/src/greenhollow.ts`). Walls `porch-w`, `porch-n` (gap `gap-garden`, offset 1.2) and `porch-s`
+  (gap `gap-lawn`, offset 1.4), 0.9 m high and 0.08 m thick in `porch-boards`, mitred at the west corners and ending at
+  x -5.65. The veranda `porch-posts`: x -9.5 from z -23 to -31, 0.16 m posts at 2.0 m bays (five), `height` 2.165, in
+  `wood-oak-dark`. `roof-porch` is a `shed` in `roof-clay-tile`: footprint x -9.9 to -5.65, z -31.4 to -22.6, `fall`
+  270, pitch 9°, `baseElevation` 2.10, `overhang` 0. `slab-porch` takes `porch-deck`; `pave-porch` is gone and
+  `pave-garden-path` starts at z -31.0. `bench-porch` (`painted_wooden_bench`) at (-5.95, 0, -24.1), `rotationY` -90,
+  faces west; its model spans z -24.68 to -23.51 and x -6.19 to -5.70, so it stands between `w-p1` (ends at z -25.2)
+  and the south boards, 4.6 cm off the house wall. `w-p2` (z -22.9 to -21.7) lies just south of the porch. The
+  colonnade, `PORCH_EAVE` and `roof-zinc` went.
+- **Materials.** `wood-oak-dark` (ambientCG `Wood049`, `#4E3524`), `porch-boards` and `porch-deck` (Poly Haven
+  `brown_planks_09`, `#8A6A4A`, one set of maps). `npm run assets` resolved all 21 assets (exit 0 on 2026-12-03); it
+  rewrites `verified.json`'s date and puts two comments back into `download-heavy.sh`, and that churn was not kept.
+- **Where the beam meets the roof** (`packages/geometry/test/greenhollow-porch.test.ts`). At each of the five posts,
+  rays 1 mm inside each beam face and on its centre line: the soffit is 14.2 mm under the beam top at the outer face,
+  1.6 mm under it on the centre line and 10.9 mm over it at the inner face, the same at every post. The same file
+  checks that the boards, posts and roof stop at x -5.65 and that the boards stand 0.9 m.
+- **The walk** (`packages/physics/test/world.test.ts`, "walking on Greenhollow" › "on the porch"), with the walker the
+  walk mode drives: off the garden path through the north gap, across the deck and out through the south gap on one
+  line at x -7.65; from the deck into a solid stretch of the west, north or south boards it stops a capsule's radius
+  from their face. A gap is a door as tall as its wall, so it leaves no lintel collider. Not walked in the browser;
+  a jump over the boards was not tried.
+- **Shots** in [verify/2026-12-02-porch](../../verify/2026-12-02-porch/), before and after, at 1280x800 light ("Porch,
+  evening", along the porch from the garden path, the porch from above with No roofs) and 390x844 dark. The two
+  camera-only shots were added by the test browser to the served Greenhollow module; no repo file changed. At 390 the
+  3D view still measures 0 px wide (canvas client width 0), so those frames show only the chrome.
+- **The plan sheet is unchanged.** `subjectWalls` (`packages/drawing/src/plan.ts:153`) draws the house envelope and
+  the walls inside its box, and the boards stand outside it, so `plan-greenhollow-ground.svg` did not change and the
+  Steps' "the low walls appear on the sheet" does not hold. `packages/*/src` is outside this task.
+- **Open: the boards run horizontally.** The owner asked for plain vertical boards. `brown_planks_09`'s planks run
+  across the image and a wall face maps the image's width along the wall, so the parapet shows horizontal planking.
+  The schema has no texture rotation; asked on the board.
+- **Checks.** `npm run solstice -- lint scenes/greenhollow.scene.json`: 0 errors, 0 warnings. `npm run scenes` twice:
+  the tree stayed clean. `npm run assets`: exit 0. `npm run check`: exit 0 (70 test files, 1055 tests, `plan-unchanged`
+  among them). Not seen: a path-traced render (software GL never finishes one).

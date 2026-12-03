@@ -1,6 +1,6 @@
 ---
 summary: Where scene assets come from, what the CC0 libraries actually cover, how invented slugs are now caught, the vegetation weight that makes photoreal trees unusable without decimation, and what the live site ships and loads per scene, with its maps and the placed models' textures at 1k, and how a placed model keeps its own materials (2026-12-02).
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # Assets
@@ -136,6 +136,8 @@ roses, no fountain and no vegetable bed**.
 | vegetable beds | `planter_box_01`–`03` | Closer to a kitchen garden than anything else in the catalogue. |
 | garden bench | `painted_wooden_bench` | Exists, and is the right thing. |
 | fountain | *dropped* | None exists. The pond reads better alone than with a proxy box in the middle of it. |
+| prispă oak posts, beam, braces | ambientCG `Wood049` | Dark oak, `wood-oak-dark`; listed by the API on 2026-12-02. |
+| prispă boards and deck | `brown_planks_09` | Raw planks tagged deck, one set of maps for `porch-boards` and `porch-deck` (2026-12-02). Its planks run across the image, so the wall faces show them horizontal. |
 
 ## Assets on the live site
 

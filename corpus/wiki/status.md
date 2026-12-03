@@ -1,6 +1,6 @@
 ---
 summary: Dated snapshot (2026-11-02) of Solstice — what runs (three scenes, five packages, the API, the plan drawing), the audits of 2026-09-12 to 2026-10-01 and what they changed, the right-handed compass (2026-10-07), drawing the house in the browser (2026-10-27), the scene CLI (2026-11-06), what cannot be exercised on this machine, and what is open.
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # Status — 2026-11-02
@@ -21,7 +21,8 @@ The viewport camera is a first-person free flyer: drag to look, WASD, Space up, 
 G switches between flying and walking: the walker stands on what is below the camera, goes through doors, stops at walls, jumps on Space and crouches on Ctrl, and the corner says Fly or Walk; picking a shot hands the keys back to the view (brief 14, 2026-12-02); see [decisions-web.md](decisions-web.md). Ships with the next `node cli.ts solstice deploy`.
 The live site loads the models and textures: the web build ships what the bundled scenes use (41.8 MB, maps at 1k by sharp), and each scene loads only its own (brief 17, 2026-12-02); see [assets.md](assets.md), "Assets on the live site". Ships with the next `node cli.ts solstice deploy` from a checkout with `npm install` run and `assets-src/` downloaded.
 Placed models draw in their own glTF materials, one mesh per part, and the build ships their textures at 1k, 18.1 MB in all (brief 24, 2026-12-02); see [assets.md](assets.md), "Assets on the live site". Ships with the next `node cli.ts solstice deploy`.
-A scene document can say `veranda` (one row of square posts, a beam and knee braces) and `shed` (a lean-to roof sloping toward its `fall`), checked by lint; no scene uses them yet, so nothing visible changes (brief 18, 2026-12-02); see [decisions-scene.md](decisions-scene.md). Ships with the next `node cli.ts solstice deploy`.
+A scene document can say `veranda` (one row of square posts, a beam and knee braces) and `shed` (a lean-to roof sloping toward its `fall`), checked by lint (brief 18, 2026-12-02); see [decisions-scene.md](decisions-scene.md). Ships with the next `node cli.ts solstice deploy`.
+Greenhollow's porch is a Banat prispă: 0.9 m plank walls on three sides with two gaps, five oak posts with braces under a clay-tile lean-to, a plank deck and a bench (brief 19, 2026-12-03); the boards show horizontal where the owner asked for vertical ones, asked on the board. Ships with the next `node cli.ts solstice deploy` after `bash assets-src/download.sh`.
 
 ## Where things stand
 
