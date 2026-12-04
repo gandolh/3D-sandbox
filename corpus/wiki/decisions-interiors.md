@@ -62,3 +62,7 @@ Greenhollow's day rooms were furnished by these rules, and the bedrooms follow t
   bounds. To hang a flat model face-out on a wall: `rotationX` 90, `rotationY` facing into the room, `position` at the
   wall face plus `OFF_WALL` along that facing, its y the model's centre height. A turn about y on a hung model swings an
   edge into the wall, so hung models face the wall square.
+
+## Fixtures in the editor
+
+Since 2026-12-04 a fixture is an editor entity like a placement. `findEntity` returns a `fixture` kind and `translateEntity` moves its x and z by the drag, one undo step per drag; the engine boxes the group `fixture:<id>` and puts the gizmo at the world origin, as for a placement. The scene tree lists fixtures under a "Fixtures" group after the placements, a glyph per kind, and the Inspector shows one read-only: id, kind, size (defaults filled in), material and finish. Sizes, kind and materials are edited in the scene file. The plan view draws no fixtures. A drag can leave a fixture outside its room, and the lint warnings `fixture-in-a-room` and `fixture-clear-of-walls` then show under it in the Inspector.

@@ -62,3 +62,7 @@ All settled. None of them is open.
 
 - Not asked separately; it completes task 20 for the owner's interior ask of 2026-12-02. The read-only Inspector and the
   tree group are the controller's calls.
+
+## Outcome (2026-12-04)
+
+Built as written. The corpus note went into [decisions-interiors.md](../../wiki/decisions-interiors.md) instead of `decisions-web.md`, which is at the 200-line page limit. `Viewport.tsx` and the engine needed no change. Shots in `corpus/verify/2026-12-02-fixture-editor/`; the phone-width shot shows the tree and Inspector only, because the app has no phone layout yet (status.md).

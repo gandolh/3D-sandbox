@@ -1634,7 +1634,7 @@ Walk; edits rebuild the walker where it stood; framing a shot or loading another
 character controller sank into Greenhollow's 280 m terrain box when resting on it, so the capsule floats 0.3 m above
 the feet and a ray finds the ground. Also, from the controller's ruling on 13: picking a shot hands the keys back to
 the view. Code: `packages/physics` (`Walker`, `standingSpotBelow`), `engine/walking.ts`, `engine/cameraKeys.ts`,
-`ui/cameraKeyRules.ts`, `SandboxEngine`, the `Select` wrapper. Folded into [decisions-web.md](wiki/decisions-web.md),
+`ui/cameraKeyRules.ts`, `SandboxEngine`, the `Select` wrapper. Folded into [decisions-interiors.md](wiki/decisions-interiors.md), since decisions-web.md is at the page limit,
 "Walk". Shots in [verify/2026-12-02-walk](verify/2026-12-02-walk/). Ships with `node cli.ts solstice deploy`. Brief:
 [14](briefs/done/14-g-switches-gravity-on-and-you-walk.md).
 
@@ -1642,7 +1642,7 @@ the view. Code: `packages/physics` (`Walker`, `standingSpotBelow`), `engine/walk
 
 `?` or the new "Keys" button in the corner of the 3D view and the plan opens a dialog with one table per area (3D view,
 Walk mode, Plan view, Scene tree, Everywhere), key in a `<kbd>` and a few words each. Rows are in `ui/keys.ts`, the open
-state is `dialog: { kind: "keys" }`. Folded into [decisions-web.md](wiki/decisions-web.md), "The keys manual". Shots in
+state is `dialog: { kind: "keys" }`. Folded into [decisions-interiors.md](wiki/decisions-interiors.md), since decisions-web.md is at the page limit, "The keys manual". Shots in
 [verify/2026-12-02-keys](verify/2026-12-02-keys/). Todo filed: letter keys on a focused select also fly the camera
 (`startsFly` lacks `takesLetters`). Ships with `node cli.ts solstice deploy`. Brief:
 [15](briefs/done/15-a-keys-manual-opens-with-the-question-mark.md).
@@ -1814,3 +1814,7 @@ the front roses' scatter grows a shrub inside Bedroom 1, and blended glass with 
 [assets.md](wiki/assets.md) and [status.md](wiki/status.md). Shots in
 [verify/2026-12-02-night-rooms](verify/2026-12-02-night-rooms/). Ships with the next `node cli.ts solstice deploy`,
 after `bash assets-src/download.sh`. Brief: [22](briefs/done/22-the-bedrooms-and-the-bathroom-are-furnished.md).
+
+## 2026-12-04: Fixtures can be picked, moved and inspected
+
+`findEntity` and `translateEntity` know fixtures, so a click on a worktop selects it and the gizmo drag moves it (one `Move <id>` undo step; Viewport and the engine are unchanged). The scene tree lists them under "Fixtures" and the Inspector shows id, kind, size, material and finish read-only. Checked in the dev app on Greenhollow at 1280x800 (light): a click on `k-base-window` selected it, a gizmo drag moved it and raised the two fixture warnings, one Ctrl+Z put it back. At 390x844 (dark) the app still has no phone width (the canvas is 0 px wide), so that shot shows the tree and Inspector only. Folded into [decisions-interiors.md](wiki/decisions-interiors.md), since decisions-web.md is at the page limit. Shots in [verify/2026-12-02-fixture-editor](verify/2026-12-02-fixture-editor/). Ships with the next `node cli.ts solstice deploy`. Brief: [23](briefs/done/23-fixtures-can-be-picked-moved-and-inspected.md).
