@@ -48,6 +48,8 @@ export function Inspector() {
             <RoomInspector levelIndex={entity.levelIndex} roomIndex={entity.roomIndex} />
           ) : entity.kind === "placement" ? (
             <PlacementInspector index={entity.index} />
+          ) : entity.kind === "fixture" ? (
+            <FixtureInspector index={entity.index} />
           ) : (
             <div className="pt-2">
               <Header kind={entity.kind} id={selection ?? ""} />
@@ -145,6 +147,37 @@ function RoomInspector({ levelIndex, roomIndex }: { levelIndex: number; roomInde
         <dt className="text-muted">Area</dt>
         <dd className="text-right font-mono text-ink tabular-nums">{area(room.polygon).toFixed(2)} m²</dd>
       </dl>
+    </div>
+  );
+}
+
+function FixtureInspector({ index }: { index: number }) {
+  const doc = useStore((s) => s.document);
+  const fixture = doc?.subject.fixtures?.[index];
+  if (fixture === undefined) return null;
+  const metres = (value: number): string => String(Number(value.toFixed(3)));
+  return (
+    <div>
+      <Header kind="fixture" id={fixture.id} />
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-[11.5px]">
+        <dt className="text-muted">Kind</dt>
+        <dd className="text-right font-mono text-ink">{fixture.kind}</dd>
+        <dt className="text-muted">Size</dt>
+        <dd className="text-right font-mono text-ink tabular-nums">
+          {metres(fixture.width)} × {metres(fixture.depth)} × {metres(fixture.height)} m
+        </dd>
+        <dt className="text-muted">Material</dt>
+        <dd className="text-right font-mono break-all text-ink">{fixture.material}</dd>
+        {fixture.finish !== undefined && (
+          <>
+            <dt className="text-muted">Finish</dt>
+            <dd className="text-right font-mono break-all text-ink">{fixture.finish}</dd>
+          </>
+        )}
+      </dl>
+      <p className="mt-2.5 text-[11px] text-subtle">
+        Drag it with the gizmo to move it. Size and materials are edited in the scene file.
+      </p>
     </div>
   );
 }

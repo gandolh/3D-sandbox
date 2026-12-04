@@ -1,4 +1,5 @@
 import {
+  type Fixture,
   type Level,
   type Opening,
   type Placement,
@@ -23,6 +24,12 @@ export interface PlacementRef {
   index: number;
 }
 
+export interface FixtureRef {
+  kind: "fixture";
+  fixture: Fixture;
+  index: number;
+}
+
 export interface OpeningRef {
   kind: "opening";
   opening: Opening;
@@ -44,6 +51,7 @@ export type EntityRef =
   | OpeningRef
   | RoomRef
   | PlacementRef
+  | FixtureRef
   | { kind: "roof"; id: string; index: number }
   | { kind: "slab"; id: string }
   | { kind: "other"; id: string };
@@ -68,6 +76,9 @@ export function findEntity(doc: SceneDocument, id: string): EntityRef | null {
   }
   for (const [index, placement] of doc.subject.placements.entries()) {
     if (placement.id === id) return { kind: "placement", placement, index };
+  }
+  for (const [index, fixture] of (doc.subject.fixtures ?? []).entries()) {
+    if (fixture.id === id) return { kind: "fixture", fixture, index };
   }
   return null;
 }
@@ -97,6 +108,10 @@ export function translatePlacement(placement: Placement, dx: number, dz: number)
   placement.position = [placement.position[0] + dx, placement.position[1], placement.position[2] + dz];
 }
 
+export function translateFixture(fixture: Fixture, dx: number, dz: number): void {
+  fixture.position = [fixture.position[0] + dx, fixture.position[1], fixture.position[2] + dz];
+}
+
 export function translateEntity(doc: SceneDocument, id: string, dx: number, dz: number): boolean {
   const entity = findEntity(doc, id);
   if (entity === null) return false;
@@ -106,6 +121,9 @@ export function translateEntity(doc: SceneDocument, id: string, dx: number, dz: 
       return true;
     case "placement":
       translatePlacement(entity.placement, dx, dz);
+      return true;
+    case "fixture":
+      translateFixture(entity.fixture, dx, dz);
       return true;
     default:
       return false;

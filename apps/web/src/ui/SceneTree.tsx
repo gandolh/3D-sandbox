@@ -1,9 +1,22 @@
 import { runLength } from "@solstice/geometry";
-import type { Run } from "@solstice/schema";
+import type { Fixture, Run } from "@solstice/schema";
 import { Fragment, useRef } from "react";
 import { select, useStore } from "../state/store.js";
 import { PanelTitle } from "./primitives.jsx";
 import { Scroll } from "../components/ui/Scroll.jsx";
+
+const FIXTURE_GLYPH: Record<Fixture["kind"], string> = {
+  "base-units": "▥",
+  "wall-units": "▤",
+  "tall-unit": "▮",
+  wardrobe: "▯",
+  bed: "▭",
+  bath: "◡",
+  shower: "◫",
+  wc: "◍",
+  basin: "◠",
+  rug: "▱",
+};
 
 const RUN_GLYPH: Record<Run["kind"], string> = {
   hedge: "❖",
@@ -72,6 +85,7 @@ export function SceneTree() {
   const tree = useRef<HTMLDivElement | null>(null);
   const selection = useStore((s) => s.selection);
   if (doc === null) return null;
+  const fixtures = doc.subject.fixtures ?? [];
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
@@ -130,6 +144,11 @@ export function SceneTree() {
           )}
           {doc.subject.placements.map((placement) => (
             <Node key={placement.id} id={placement.id} label={placement.id} depth={2} glyph="◦" />
+          ))}
+
+          {fixtures.length > 0 && <Node label="Fixtures" depth={1} glyph="▥" badge={`${fixtures.length}`} />}
+          {fixtures.map((fixture) => (
+            <Node key={fixture.id} id={fixture.id} label={fixture.id} depth={2} glyph={FIXTURE_GLYPH[fixture.kind]} />
           ))}
 
           {doc.subject.runs.length > 0 && (
