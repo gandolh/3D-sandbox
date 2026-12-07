@@ -6,11 +6,12 @@ A browser editor and path-traced renderer for one house and its plot, for anyone
   <img src="docs/images/sun-path.gif" width="100%" alt="Solstice showing the Greenhollow smallholding from above while the solar clock runs from 07:30 to 19:30: shadows of the house, pergola and hedges swing round the plot as the timeline's playhead moves across the day">
 </p>
 
-**Status:** Personal project in active development. The latest work, on 2026-11-11, moved the editor's controls onto the Base UI component library, added a Light, Dark and System theme, and gave every API route a request and reply schema ([status](corpus/wiki/status.md)). It runs locally only, with no hosted copy. The editor works in any WebGL2 browser. The path tracer needs a real GPU, and a headless browser under WSL2 falls back to software and cannot finish a render.
+**Status:** Personal project in active development. The latest work, from 2026-12-02 to 2026-12-04, gave the viewport a first-person camera that flies or walks, a View menu with No roofs and Blueprint, and rooms with floor finishes and fitted fixtures, then furnished Greenhollow's six rooms ([status](corpus/wiki/status.md)). A deploy puts the editor alone on the owner's server under `/solstice/`, with Save downloading the file instead. The status page marks the work since 2026-11-26 as going out with the next deploy, and the project wiki records none that ran, so run it locally. The images show `main` on 2026-12-07. The editor works in any WebGL2 browser. The path tracer needs a real GPU, and a headless browser under WSL2 falls back to software and cannot finish a render.
 
 ## What it does
 
-- Opens a house and its plot in a WebGL2 viewport where you orbit, select and edit walls, their openings and placements, and drop furniture onto the floor below it. Three scenes come bundled: a smallholding, a two-storey town house and a test fixture.
+- Opens a house and its plot in a WebGL2 viewport. You fly through it (drag to look, WASD, Space and Ctrl for up and down) or press G to walk, stopped by walls and going through doors. You select and edit walls, their openings, placements and fitted fixtures, and drop furniture onto the floor below it. The View menu hides the roofs to look into the rooms. Three scenes come bundled: a furnished smallholding, a two-storey town house and a test fixture.
+- Builds rooms from the document: a floor finish per room, and fitted fixtures in ten kinds, from kitchen units to a WC, drawn from their sizes, with colliders and lint.
 - Puts the sun where it would be for the scene's latitude, longitude, date and time, and plays a keyframed sun-path study across the day on a timeline.
 - Path-traces a named shot, or the whole shot list unattended, at each shot's own camera, clock and resolution, and saves the stills to your machine.
 - Draws a house in the plan view: walls with snapping and typed lengths and bearings, doors and windows placed on a wall, rooms and floors filled from closed walls, with undo and redo. New house starts an empty level on a scene's site and saves it through the API.
@@ -27,7 +28,11 @@ New house, then the Wall tool with typed lengths and bearings, a door, two windo
 
 | A wall selected: its size, bearing and windows, editable in the inspector | The plan sheet, drawn from the same document |
 |---|---|
-| ![Greenhollow's garden side at 10:15 in the real-time viewport: a lime-plastered house with a tiled roof, window openings and a table with chairs on the porch. Wall W-02 is selected in the scene tree, and the inspector lists its length, height, thickness and bearing and the offset, width, height and sill of its three windows](docs/images/wall-inspector.webp) | ![Greenhollow's ground-floor plan at 1:100: living room, three bedrooms, hall, larder, bathroom and kitchen, each with its area, plus door swings, overall dimensions of 11300 by 12300 mm, a scale bar and a north arrow](docs/images/plan.webp) |
+| ![Greenhollow's garden side at 10:15 in the real-time viewport: a plastered house with a tiled roof, window openings and a table with chairs on the porch. Wall W-02 is selected in the scene tree, and the inspector lists its length, height, thickness and bearing and the offset, width, height and sill of its three windows](docs/images/wall-inspector.webp) | ![Greenhollow's ground-floor plan at 1:100: living room, kitchen, two bedrooms, bathroom and hall, each with its area, plus door swings, mitred wall corners, overall dimensions of 11300 by 12300 mm, a scale bar and a north arrow](docs/images/plan.webp) |
+
+Greenhollow's living room at 12:30 with the roofs hidden, at eye height: the masonry stove, a painted sofa, a low table and a rocking chair on a brick-red rug, and the dining table with its chairs on the oak floor:
+
+<img src="docs/images/living-room.webp" width="100%" alt="The real-time viewport inside Greenhollow's living room under the noon sun, roofs hidden: a dark cylindrical stove on the left, a grey upholstered sofa, a wooden coffee table and a rocking chair on a red rug, and on the right a dining table with a checked cloth and four ladder-back chairs, all on oak planks, with windows looking out to the garden and the neighbours' houses">
 
 ## How it works
 

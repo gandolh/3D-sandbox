@@ -1,27 +1,18 @@
 # README images
 
-How each image was made, so the next refresh is a re-run. Re-take an image when the screen it shows changes. All four use made-up content: the bundled Greenhollow scene, or a new house drawn on its site.
+How each image was made, so the next refresh is a re-run. Re-take an image when the screen it shows changes. All five use made-up content: the bundled Greenhollow scene, or a new house drawn on its site.
 
 | File | Shows | How to reach that state | Viewport | Data | Taken |
 |---|---|---|---|---|---|
-| sun-path.gif | Greenhollow from above while the solar clock runs 07:30 to 19:30 | `npm run dev`, wait for "12 model(s) loaded" in the footer, pick the Overview shot, seek the animation to 0, then set the Solar time slider from 07:30 to 19:30 in 12-minute steps, one screenshot per step | 1280×800 @1x, scaled to 960 wide | Greenhollow, CC0 assets downloaded | 2026-10-09 |
-| wall-inspector.webp | The garden side with wall W-02 selected and its fields in the inspector | same, pick the Garden three-quarter shot, set the Solar time slider to 10:15, select W-02 in the scene tree | 1440×900 @2x | Greenhollow, CC0 assets downloaded | 2026-10-09 |
-| plan.webp | The generated ground-floor plan | same, then press PLAN; cropped to the white sheet | 1440×1320 @2x | Greenhollow | 2026-10-09 |
-| draw-house.gif | New house, four typed walls, a door, two windows, a room, Save | `npm run dev` and `npm run api` against a scratch copy of `scenes/`, then the beats below, one screenshot per beat | 1280×800 @1x, GIF 960 px wide, 13 s | an empty level on Greenhollow's site, named Sample Cottage; no CC0 assets, so the first frame shows proxies | 2026-10-31 |
-
-## Out of date (checked 2026-11-16)
-
-None of the four was re-taken on 2026-11-16; the refresh kept them. They differ from the app as it is now:
-
-- sun-path.gif and wall-inspector.webp: the toolbar has no New house, Undo or Redo (added 2026-10-27).
-- All three that show the toolbar: no Light, Dark and System switch, and the pickers are native selects, not the Base UI ones (2026-11-11). The default theme is still dark, and the viewport, panels and timeline are laid out the same.
-- plan.webp: outside wall corners are notched. Wall ends have been mitred since 2026-11-03, so the plan now closes each corner. The plan needs no browser to re-draw: `npm run -s solstice -- plan scenes/greenhollow.scene.json --out /tmp/plan.svg` writes the same sheet as SVG.
-
-The capture steps below still work. On 2026-11-16 the Solar time input took a value set the way shown here, and the clock read 07:30.
+| sun-path.gif | Greenhollow from above while the solar clock runs 07:30 to 19:30 | `npm run dev`, wait for "15 model(s) loaded" in the footer, pick the Overview shot in Shot to render, then set the Solar time slider from 07:30 to 19:30 in 12-minute steps, one screenshot per step | 1440×900 @1x, GIF 960 px wide, 61 frames at 8 fps, 64 colours | Greenhollow, CC0 assets downloaded | 2026-12-07 |
+| wall-inspector.webp | The garden side with wall W-02 selected and its fields in the inspector | same, pick the Garden three-quarter shot, set the Solar time slider to 10:15, click W-02 in the scene tree | 1440×900 @2x | Greenhollow, CC0 assets downloaded | 2026-12-07 |
+| living-room.webp | The furnished living room at eye height, roofs hidden | same, View: No roofs, an extra camera (below), Solar time 12:30; cropped to the 3D view | 1440×900 @2x, crop `2012:1426:392:92` | Greenhollow, CC0 assets downloaded | 2026-12-07 |
+| plan.webp | The generated ground-floor plan | same, press PLAN, then SHEET; cropped to the white sheet | 1440×1320 @2x, crop `1308:1552:744:208` | Greenhollow | 2026-12-07 |
+| draw-house.gif | New house, four typed walls, a door, two windows, a room, Save | `npm run dev` and `npm run api` against a scratch copy of `scenes/`, then the beats below, one screenshot per beat | 1440×900 @1x, GIF 960 px wide, 13 s | an empty level on Greenhollow's site, named Sample Cottage | 2026-12-07 |
 
 ## How they were captured
 
-Headless Chrome through `agent-browser`, which renders WebGL on SwiftShader at a few frames per second. That is too slow to record the sun-path study playing in real time, so the GIF is stepped instead: each frame sets the clock, waits 1.2 s for the viewport to redraw, and takes a screenshot. The step that sets the clock:
+Playwright's Chromium, headless, with WebGL on SwiftShader (`--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`). It draws a few frames a second, too slow to record the sun-path study playing in real time, so the GIF is stepped instead: each frame sets the clock, waits 1.2 s for the viewport to redraw, and takes a screenshot. The step that sets the clock:
 
 ```js
 const el = document.querySelector('input[aria-label="Solar time"]');
@@ -29,23 +20,41 @@ Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el
 el.dispatchEvent(new Event("input", { bubbles: true }));
 ```
 
+Shot to render and View are Base UI selects: click the combobox by its name, then the option.
+
+Take the window 1440 wide. At 1280 the toolbar runs out of room and cuts "Render all · ~58 min" off at the right edge (seen on 2026-12-07).
+
 The 61 frames were joined at 8 fps:
 
 ```bash
 ffmpeg -framerate 8 -i f%03d.png \
-  -vf "scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle" \
+  -vf "scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=64:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle" \
   -loop 0 sun-path.gif
 ```
 
-At 128 colours the GIF came out just over the 5 MB budget, with no visible gain over 96.
+At 96 colours the GIF came out at 5.3 MB, over the 5 MB budget; 64 made 4.6 MB with no visible loss.
 
-Screenshots: `ffmpeg -i shot.png -c:v libwebp -quality 82 shot.webp`, plus `-vf crop=1310:1552:743:140` for the plan sheet.
+Screenshots: `ffmpeg -i shot.png -vf crop=... -c:v libwebp -quality 82 shot.webp`, with the crops in the table. The plan needs the tall viewport. At 1440×900 the sheet is taller than its pane.
 
-The plan needs the tall viewport. At 1440×900 the sheet is taller than its pane and runs over the timeline.
+## The living room
+
+The scene has no shot inside the house, so the capture adds one to the copy the browser receives, and nothing on disk changes. Playwright intercepts the API's reply, which is the scene document, and appends a shot:
+
+```js
+await page.route(/\/scenes\/greenhollow$/, async (route) => {
+  const response = await route.fetch();
+  const doc = await response.json();
+  doc.shots.push({ ...doc.shots[0], id: "living", name: "Living room",
+    camera: { position: [1.5, 1.6, -25.0], target: [-4.5, 0.9, -30.5], focalLength: 20 } });
+  await route.fulfill({ response, json: doc });
+});
+```
+
+This needs `npm run api` running, since the editor loads scenes through it. The image is cropped to the 3D view, so the picker, which would name a shot the scene does not have, stays out of it. With the roofs on, the room is too dark to read in the software viewport.
 
 ## The drawing GIF
 
-Never point the API at the repo's own `scenes/` for this: New house writes a scene file there. Copy the folder and start the API on the copy:
+Never point the API at the repo's own `scenes/` for this: New house writes a scene file there. Copy the folder and start the API on the copy, and delete `sample-cottage.scene.json` from the copy before a second run:
 
 ```bash
 cp -r scenes /tmp/solstice-scenes
@@ -53,11 +62,11 @@ SOLSTICE_SCENES_DIR=/tmp/solstice-scenes SOLSTICE_INDEX_DB=/tmp/solstice-index.d
 npm run dev
 ```
 
-The beats, at 1280×800 with Playwright and Chrome on SwiftShader, one screenshot after each:
+The beats, at 1440×900, one screenshot after each. The plan opens at 27 px a metre, and a click at (596, 356) snaps to the grid origin.
 
 1. New house, title "Sample Cottage", Create. The plan view opens with the Wall tool.
-2. Click a start point. For each leg move the pointer the way the wall runs, type the length, Tab, the bearing, Enter: `8` `90`, `6` `180`, `8` `270`, `6` `0`. Enter ends the chain.
-3. Door, click the middle of the south wall. Window, click the north wall, then the east wall.
-4. Room, click inside, type "Living room", Add room. Select, then Save.
+2. Click (596, 356). For each leg move the pointer the way the wall runs, type the length, Tab, the bearing, then screenshot, Enter, screenshot: `8` `90`, `6` `180`, `8` `270`, `6` `0`. A last Enter ends the chain.
+3. Door, click the middle of the south wall. Window, click the north wall, then the east wall. Move the pointer off the plan before each screenshot, or the next window's preview shows "Does not fit".
+4. Room, click inside, type "Living room", Add room. Select, then Save. The footer says "Saved".
 
-Join the frames with an ffmpeg concat list, 0.45 s a frame, about 1 s on the dialog, the closed walls and the room, 2.2 s on the last, then the palette filter above at `fps=10`.
+The tool buttons are named Door, Window, Room and Select; the capitals are CSS. Join the frames with an ffmpeg concat list, 0.45 s a frame, about 1 s on the dialog, the closed walls and the room, 2.2 s on the last, then the palette filter above at 96 colours and `fps=10`.
