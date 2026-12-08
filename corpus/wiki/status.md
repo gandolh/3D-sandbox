@@ -31,6 +31,7 @@ Greenhollow's two bedrooms and the bathroom are furnished: oak and small-tile fl
 Letter keys on a focused closed select (the scene picker, the shot menu, the View menu) run its typeahead and no longer fly the camera; Space, Shift and Ctrl keep their rules (brief 27, 2026-12-08). Ships with the next `node cli.ts solstice deploy`.
 The editor's plan view labels a room at the same point as the printed sheet, so an L-shaped room's name sits inside it (brief 28, 2026-12-08). Ships with the next `node cli.ts solstice deploy`.
 Greenhollow's two front rose fields exclude the house's outer outline, so no shrub grows inside Bedroom 1 or in its front wall; the west field draws 8 shrubs, reshuffled (brief 29, 2026-12-08). Ships with the next `node cli.ts solstice deploy`.
+A placed model's blended glass with no alpha source draws as clear glazing at 0.1 opacity and casts no shadow, so a picture frame shows its painting and the cooker's oven door shows the oven (brief 30, 2026-12-08); see [decisions-interiors.md](decisions-interiors.md). Ships with the next `node cli.ts solstice deploy`.
 
 ## Where things stand
 

@@ -63,3 +63,31 @@ and the path tracer read the same parts. `GLTFLoader` records each texture's sou
 ## Owner steps
 
 - Look at the after shot, and say whether a picture frame should take the free model slot in Bedroom 1.
+
+## Outcome (2026-12-08)
+
+Built in one session: `64e7ae1`.
+
+- **The rule.** `isBlendWithoutAlpha` in `packages/geometry/src/assets.ts` (module-private): a `MeshStandardMaterial`
+  that is `transparent`, not `depthWrite`, at opacity 1, with no `alphaMap`, no transmission (a
+  `MeshPhysicalMaterial`), and a colour map that is absent or has `userData.mimeType` `image/jpeg`. `prepareAsset`
+  sets its opacity to 0.1 and pushes its part with `glazing: true`; `AssetPart.glazing` is optional, so every other
+  part is built as before.
+- **The shadow.** The placements loop in `generateScene` sets `castShadow = false` on a glazing part's mesh; it still
+  receives shadows.
+- **What it catches.** Scanned every glTF in `assets-src/` plus `hanging_picture_frame_02` (downloaded to a scratch
+  folder for the shot): two `BLEND` materials, both caught: `hanging_picture_frame_02_glass` and `electric_stove_glass`,
+  the oven door of Greenhollow's cooker. No other downloaded model has a `BLEND` material.
+- **Tests.** `packages/geometry/test/glazing.test.ts` (new, 10 cases): the JPEG pane and the pane with no map become
+  glazing at 0.1, still transparent with no depth write; the painting behind is untouched; a PNG or WebP map, an
+  opacity of 0.5, an alpha map, an opaque material and a transmitting `MeshPhysicalMaterial` are left as loaded; a
+  placed glazed model's glass casts no shadow while its painting does. Every existing asset and placement test passes
+  unchanged.
+- **Shots** in [verify/2026-12-08-glazing](../../verify/2026-12-08-glazing/), 1280x800 light, No roofs, 12:30: the
+  frame hung on Bedroom 1's east wall in a scratch copy of Greenhollow served to the app by Playwright (before: a black
+  panel; after: the painting shows through), and the cooker in the real scene (before: a flat black oven window; after:
+  the dark oven cavity through the glass). The scratch model was removed from `assets-src/` afterwards.
+- **Deviation.** The cooker's oven door changes too, which the brief did not foresee; it reads as glass now, so it
+  stays. The scenes do not change, and `npm run scenes` is untouched by the rule (it reads no models).
+- **Not seen:** a path-traced render (software GL never finishes one), so the path tracer's handling of the 0.1
+  opacity is unverified here.

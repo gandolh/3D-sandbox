@@ -1844,3 +1844,14 @@ draws 8 shrubs, all reshuffled, since the first point of its stream was one of t
 reached the house and its shrubs are unchanged. Only the two `exclude` lists changed in the scene file. Folded into
 [status.md](wiki/status.md). Shots in [verify/2026-12-08-roses](verify/2026-12-08-roses/). Ships with the next
 `node cli.ts solstice deploy`. Brief: [29](briefs/done/29-the-front-roses-stay-out-of-the-house.md).
+
+## 2026-12-08: Blended glass with no alpha draws as clear glazing
+
+`hanging_picture_frame_02`'s glass is `alphaMode: BLEND` with a JPEG colour map and no alpha anywhere, so it drew as an
+opaque black panel over the painting. `prepareAsset` now turns such a material (transparent, no depth write, opacity 1,
+no alpha map, no transmission, a JPEG or no colour map) into glazing at 0.1 opacity, and its mesh casts no shadow. Of
+the downloaded models it also catches `electric_stove`'s oven door, which now shows the oven inside. Ten tests in a new
+`glazing.test.ts`. No scene changed; the frame is not placed back (the owner was asked on the board what the free
+slot takes). Folded into [decisions-interiors.md](wiki/decisions-interiors.md) and [status.md](wiki/status.md). Shots
+in [verify/2026-12-08-glazing](verify/2026-12-08-glazing/). Ships with the next `node cli.ts solstice deploy`. Brief:
+[30](briefs/done/30-blended-glass-with-no-alpha-draws-as-clear-glazing.md).
