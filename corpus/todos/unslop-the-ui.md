@@ -4,7 +4,7 @@ created: 2026-12-01
 status: promoted
 ---
 
-Promoted to [task 33](../briefs/todo/33-unslop-the-ui-text-and-look.md), 2026-12-08.
+Promoted to [task 33](../briefs/done/33-unslop-the-ui-text-and-look.md), built 2026-12-08.
 
 The findings and the reasons are in [the wiki page](../wiki/ai-tells.md). This todo waits for the owner's go on it and
 on its owner calls. No brief is filed yet. Paths are from the repo root. Every "Today" cell is copied from the source as

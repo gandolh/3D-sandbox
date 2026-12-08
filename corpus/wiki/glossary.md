@@ -1,6 +1,6 @@
 ---
 summary: Canonical vocabulary — the terms Solstice uses in a specific way, and the synonyms they displace.
-updated: 2026-12-03
+updated: 2026-12-08
 ---
 
 # Glossary
@@ -11,6 +11,8 @@ the renderer read. Geometry is derived from it and never stored alongside it.
 Most scenes have a builder that writes it; a drawn scene has none, so its
 document is its only source.
 _Avoid_: scene file, model, project, save file
+_In the UI_: "scene file" where the text is about the `.scene.json` on disk ("saved as a new scene file"), and "house"
+for a new drawn scene (the New house button and its dialogs). Both plain words stay (2026-12-08).
 
 **Builder**:
 A TypeScript module in `scenes/src/` that composes one scene document with loops
@@ -102,6 +104,7 @@ the house from the garage on the same level, without the document having to say
 so. Roofs are judged against the structure they mostly sit over, which is why a
 roof never names the walls it covers.
 _Avoid_: building, mass (a `BuildingMass` is a context-tier thing entirely)
+_In the UI_: the Floor tool says "Click inside a building"; the plain word stays (2026-12-08).
 
 **Planting height**:
 A scatter field's nominal instance height in metres, before `scaleRange`. A real
@@ -142,4 +145,5 @@ _Avoid_: sketch, linework, CAD drawing
 **Plan** names three different things. `Plan` in the schema is a point in plan,
 `[x, z]` in metres. The plan view is where the house is drawn. The sheet is the
 1:100 drawing. Say "plan point", "plan view" or "sheet" whenever the bare word
-could be read two ways.
+could be read two ways. In the UI the toolbar button that opens the plan view stays "Plan", since the toolbar is
+already wider than 1280 px; the surface's accessible name says "Plan view" (2026-12-08).

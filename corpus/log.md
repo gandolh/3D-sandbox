@@ -1876,3 +1876,13 @@ rules is gone. The tool tests pass unchanged, two new ones pin today's behaviour
 the dev app gave the same tool state before and after. Folded into [decisions.md](wiki/decisions.md) and
 [status.md](wiki/status.md). brief-board was not available in this session. Brief:
 [32](briefs/done/32-the-lowered-rules-and-flags-go-back-to-the-house-defaults.md).
+
+## 2026-12-08: Unslop the UI text and look
+
+The 17 text rows from [ai-tells.md](wiki/ai-tells.md) and owner call 3 shipped as proposed: em dashes out of messages,
+the two colon connectors and the two passives rewritten, "The API refused the save", "The API is not answering", and
+"N assets loaded" with its docs lines. The HUD dot went, the "Context · instanced" divider went to 9.5 px, and the
+Inspector's badge sets its capitals in CSS. Call 2: the 31 em dashes in the linter's messages went too, two of them
+reworded. Call 1 kept the plain words and noted them in [glossary.md](wiki/glossary.md). Shots in
+[verify/2026-12-08-unslop](verify/2026-12-08-unslop/). brief-board was not available in this session. Ships with the
+next `node cli.ts solstice deploy`. Brief: [33](briefs/done/33-unslop-the-ui-text-and-look.md).

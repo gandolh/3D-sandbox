@@ -63,3 +63,28 @@ Lines in the todo are as of 2026-12-01; find each string by its text, since late
 ## Owner steps
 
 - `node cli.ts solstice deploy` with the other web changes.
+
+## Outcome (2026-12-08)
+
+Built as specified, in three commits (`7e9b715`, `69fba91`, `653109e`). `brief-board` is not installed in the cloud
+session this was built in, so nothing went on the board.
+
+- **Step 1, the words.** The 17 rows read as proposed, found by text (most lines had moved). Call 3 A: `scene-source.ts`
+  says "The API is not answering. Downloaded instead" and `docs/getting-started.md` quotes it; the Viewport says
+  `` `${n} ${n === 1 ? "asset" : "assets"} loaded` `` and `docs/images/shots.md` waits for "15 assets loaded". The two
+  tests moved (`scene-source.test.tsx`, `errors.test.ts`); `store.test.ts`'s own sample status became "12 assets
+  loaded" to match, though it never read the Viewport's string.
+- **Step 2, the look.** The HUD dot is gone, the divider is `text-[9.5px]`, and the badge is `{kind}` with `uppercase`.
+  Before and after, cropped to the four details at 2x, in
+  [verify/2026-12-08-unslop](../../verify/2026-12-08-unslop/).
+- **Step 3, the linter.** All 31 messages lost their em dash: a full stop and a capital, or a comma for the scatter
+  budget (twice) and the opening margins (twice). Two needed rewording rather than punctuation: "cannot verify it covers
+  anything" had no subject, so both roof plate messages end "What it covers cannot be checked"; the overhang message
+  chained two dashes and now reads "Its footprint spans x …, z …, but the N wall(s) beneath it span x …, z …". Eight
+  assertions in `packages/schema/test/lint.test.ts` moved; the 250 schema tests pass.
+- **Step 4.** `grep -rn " — " apps/web/src apps/api/src packages/schema/src/lint` finds four em dashes, all in code
+  comments (`Viewport.tsx` twice, `PathTracer.ts` twice), none in a message.
+- **Call 1 A.** `glossary.md` notes "scene file" and "house" under Scene document, "building" under Structure and the
+  "Plan" button under the word with three meanings.
+- **Not done.** The page's "Found while reading" items, as the brief said. `wall(s)` in the overhang message keeps its
+  hedged plural, like `error(s)` in `App.tsx`.
