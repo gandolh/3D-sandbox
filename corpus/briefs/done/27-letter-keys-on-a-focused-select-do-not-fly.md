@@ -53,3 +53,18 @@ D, E and Q both move the camera and run the Select's typeahead: pressing E on th
 ## Owner steps
 
 - `node cli.ts solstice deploy` from the vps-deploy checkout, with the other web changes.
+
+## Outcome (2026-12-08)
+
+Built in one session: `3e6473c`.
+
+- **The rule.** `KeyContext` gains `takesLetters`; `bindCameraKeys` fills it from `takesLetters(event.target)` once per
+  keydown, and `togglesWalk` now takes plain `KeyContext`. `startsFly` returns false for KeyW, KeyA, KeyS, KeyD, KeyE
+  and KeyQ when it is true; `FLY_CODES` is built from the same six codes, so the two lists cannot drift.
+- **Tests.** `camera-keys.test.ts`: the six letters refused on a select, Shift and Ctrl still accepted.
+  `camera-key-rules.test.tsx`: the six letters pressed on a focused Select trigger hold nothing, and E typed on it
+  picks "Elmsgate" with no key held; Shift and Ctrl on the View select still fly.
+- **Deviation.** The `startsFly` tests' shared context gains `takesLetters: false`, since the field is required; no
+  assertion changed.
+- **Checks.** The two test files (62 tests) pass; `npm run check` runs once after the last brief of this run. Not seen
+  in a browser: the behaviour is the keydown path the tests drive.

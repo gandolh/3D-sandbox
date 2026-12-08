@@ -1818,3 +1818,12 @@ after `bash assets-src/download.sh`. Brief: [22](briefs/done/22-the-bedrooms-and
 ## 2026-12-04: Fixtures can be picked, moved and inspected
 
 `findEntity` and `translateEntity` know fixtures, so a click on a worktop selects it and the gizmo drag moves it (one `Move <id>` undo step; Viewport and the engine are unchanged). The scene tree lists them under "Fixtures" and the Inspector shows id, kind, size, material and finish read-only. Checked in the dev app on Greenhollow at 1280x800 (light): a click on `k-base-window` selected it, a gizmo drag moved it and raised the two fixture warnings, one Ctrl+Z put it back. At 390x844 (dark) the app still has no phone width (the canvas is 0 px wide), so that shot shows the tree and Inspector only. Folded into [decisions-interiors.md](wiki/decisions-interiors.md), since decisions-web.md is at the page limit. Shots in [verify/2026-12-02-fixture-editor](verify/2026-12-02-fixture-editor/). Ships with the next `node cli.ts solstice deploy`. Brief: [23](briefs/done/23-fixtures-can-be-picked-moved-and-inspected.md).
+
+## 2026-12-08: Letter keys on a focused select stop flying the camera
+
+With a closed Select trigger focused, W, A, S, D, E and Q both moved the camera and ran the select's typeahead (E on
+the scene picker picked Elmsgate and flew up). `startsFly` now leaves those six codes to a target that `takesLetters`,
+which joins the key context `togglesWalk` already read; Space, Shift and Ctrl are unchanged. Two tests, one per
+layer. brief-board was not updated: the `brief-board` command is not installed in this cloud session. Folded into
+[status.md](wiki/status.md). Ships with the next `node cli.ts solstice deploy`. Brief:
+[27](briefs/done/27-letter-keys-on-a-focused-select-do-not-fly.md).
