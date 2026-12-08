@@ -9,6 +9,5 @@ export default {
     },
     "apps/api": { entry: ["src/server.ts"] },
     scenes: { entry: ["src/*.ts"] },
-    "packages/geometry": { ignoreDependencies: ["@dimforge/rapier3d-compat"] },
   },
 };

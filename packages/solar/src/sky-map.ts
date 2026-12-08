@@ -1,4 +1,4 @@
-import type { SunVector } from "./index.js";
+import type { SunVector } from "./vector.js";
 
 export interface SkyMapOptions {
   sunDirection: SunVector;

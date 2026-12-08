@@ -2,14 +2,10 @@ import type { SceneDocument, Site, SolarTime } from "@solstice/schema";
 import { getPosition, getTimes } from "suncalc";
 
 export * from "./timezone.js";
+export * from "./vector.js";
 
 import { localToUtc, utcToLocalClock } from "./timezone.js";
-
-export interface SunVector {
-  x: number;
-  y: number;
-  z: number;
-}
+import type { SunVector } from "./vector.js";
 
 export interface SunPosition {
   instant: Date;
