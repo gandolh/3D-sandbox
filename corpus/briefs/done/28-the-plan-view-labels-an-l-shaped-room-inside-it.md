@@ -47,3 +47,16 @@ the room's pole of inaccessibility. `@solstice/drawing` is already a dependency 
 ## Owner steps
 
 - Look at the after shot. `node cli.ts solstice deploy` with the other web changes.
+
+## Outcome (2026-12-08)
+
+Built in one session: `9f654b4`.
+
+- **The change.** `LevelDrawing.tsx` places each room label at `labelPoint(room.polygon)` from `@solstice/drawing`. The
+  width check that hides a label still reads the bounding box, so the same labels show as before.
+- **Test.** `plan-view.test.tsx`, "room labels": an L-shaped hall's label lies inside its polygon, and a rectangular
+  room's sits at its centre to 1e-6 m.
+- **Shots** in [verify/2026-12-08-plan-label](../../verify/2026-12-08-plan-label/), Greenhollow's plan view at 1280x800
+  light, zoomed on the house: before, HALL sits on the bathroom's wall; after, it sits in the hall's west-east arm.
+- **Checks.** `plan-view.test.tsx` and the drawing package's tests (50) pass, the sheet snapshots unchanged;
+  `npm run check` runs once after the last brief of this run.

@@ -29,6 +29,7 @@ Greenhollow's living room, hall and kitchen are furnished: oak and tile floors, 
 A placement can tilt, `rotationX` -90 to 90 about its own x axis before its turn, with colliders on the tilted bounds and a Tilt field in the Inspector; Greenhollow's three carved plates hang face-out at 1.6 m on the wall between the chimney breast and the dresser (brief 26, 2026-12-03); see [decisions-interiors.md](decisions-interiors.md). Ships with the next `node cli.ts solstice deploy`.
 Greenhollow's two bedrooms and the bathroom are furnished: oak and small-tile floors, a linen bed on the chimney breast with a nightstand and a wardrobe, the carved day bed with a desk and a bookcase, a bath, WC and basin, carved plates over both beds, three new models (brief 22, 2026-12-03); see [assets.md](assets.md). Ships with the next `node cli.ts solstice deploy` after `bash assets-src/download.sh`.
 Letter keys on a focused closed select (the scene picker, the shot menu, the View menu) run its typeahead and no longer fly the camera; Space, Shift and Ctrl keep their rules (brief 27, 2026-12-08). Ships with the next `node cli.ts solstice deploy`.
+The editor's plan view labels a room at the same point as the printed sheet, so an L-shaped room's name sits inside it (brief 28, 2026-12-08). Ships with the next `node cli.ts solstice deploy`.
 
 ## Where things stand
 

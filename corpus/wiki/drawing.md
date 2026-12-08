@@ -1,6 +1,6 @@
 ---
 summary: How drawing the house in the browser works (built 2026-10-27) — the plan view and its shared linework, undo and redo with grouped steps, the Wall tool's exact corners and snap order, doors, windows, rooms and floors (the linter as the fit check, faces from split walls), and New house with scenes read from the API; the calls made while building, and how walls meet at their ends (mitred, 2026-11-03).
-updated: 2026-11-03
+updated: 2026-12-08
 ---
 
 # Drawing the house
@@ -24,7 +24,8 @@ level with no walls and refits its sheet on every call.
 - **It draws every wall on the level**, boundary walls included, since this is
   where walls are selected; Fit on Greenhollow frames the whole plot. A level
   change keeps the view. Line weights are the sheet's, doubled, with a 0.6 px
-  floor; room labels drop out when the room is narrower than its name. Slabs are
+  floor; a room label sits at the sheet's `labelPoint` (inside an L-shaped room too,
+  2026-12-08) and drops out when the room is narrower than its name. Slabs are
   drawn faintly so a floor can be selected.
 - **Selection** resolves to the `data-entity` of the mark under the click: an
   opening wins over its wall, a room sits under both, bare ground clears.

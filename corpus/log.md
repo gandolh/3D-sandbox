@@ -1827,3 +1827,11 @@ which joins the key context `togglesWalk` already read; Space, Shift and Ctrl ar
 layer. brief-board was not updated: the `brief-board` command is not installed in this cloud session. Folded into
 [status.md](wiki/status.md). Ships with the next `node cli.ts solstice deploy`. Brief:
 [27](briefs/done/27-letter-keys-on-a-focused-select-do-not-fly.md).
+
+## 2026-12-08: The plan view labels an L-shaped room inside it
+
+The editor's plan view put each room label at its bounding-box centre, so Greenhollow's L-shaped hall wrote HALL over
+the bathroom. `LevelDrawing.tsx` now uses `labelPoint`, which the printed sheet already used: the centre when it is
+inside the room, else the pole of inaccessibility. One test with an L-shaped and a rectangular room. Folded into
+[status.md](wiki/status.md). Shots in [verify/2026-12-08-plan-label](verify/2026-12-08-plan-label/). Ships with the
+next `node cli.ts solstice deploy`. Brief: [28](briefs/done/28-the-plan-view-labels-an-l-shaped-room-inside-it.md).
