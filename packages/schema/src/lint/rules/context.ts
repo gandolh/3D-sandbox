@@ -12,7 +12,7 @@ export const polygonsHaveArea: Rule = {
           rule: "polygons-have-area",
           severity: "error",
           path,
-          message: `${owner} has a zero-area polygon — check for duplicated or collinear points`,
+          message: `${owner} has a zero-area polygon. Check for duplicated or collinear points`,
         });
       }
     };
@@ -46,8 +46,8 @@ export const scatterDensityIsSane: Rule = {
           severity: over ? "error" : "warning",
           path: `context.scatter[${i}]`,
           message: over
-            ? `scatter field "${field.id}" yields about ${count} instances over ${area} m² — past the ${ceiling.toLocaleString("en-GB")} hard ceiling, ${opts.scatterErrorMultiple}× the budget. This is not a scene that renders slowly; it is a number no machine can draw`
-            : `scatter field "${field.id}" yields about ${count} instances over ${area} m² — above the ${opts.maxScatterInstances.toLocaleString("en-GB")} budget, which will make the path tracer's BVH build unusable`,
+            ? `scatter field "${field.id}" yields about ${count} instances over ${area} m², past the ${ceiling.toLocaleString("en-GB")} hard ceiling, ${opts.scatterErrorMultiple}× the budget. This is not a scene that renders slowly; it is a number no machine can draw`
+            : `scatter field "${field.id}" yields about ${count} instances over ${area} m², above the ${opts.maxScatterInstances.toLocaleString("en-GB")} budget, which will make the path tracer's BVH build unusable`,
         },
       ];
     });
@@ -67,7 +67,7 @@ export const shotCameraIsValid: Rule = {
           rule: "shot-camera-is-valid",
           severity: "error",
           path: `shots[${i}].camera`,
-          message: `shot "${shot.id}" has its camera target at the camera position — there is no view direction`,
+          message: `shot "${shot.id}" has its camera target at the camera position. There is no view direction`,
         },
       ];
     });

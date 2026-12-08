@@ -19,7 +19,7 @@ export const fixtureInARoom: Rule = {
           rule: "fixture-in-a-room",
           severity: "warning",
           path,
-          message: `${named} stands at y = ${fixture.position[1].toFixed(2)} m, on no level — a fixture is fitted to a room on the level it stands on`,
+          message: `${named} stands at y = ${fixture.position[1].toFixed(2)} m, on no level. A fixture is fitted to a room on the level it stands on`,
         });
         return;
       }
@@ -31,8 +31,8 @@ export const fixtureInARoom: Rule = {
         path,
         message:
           level.rooms.length === 0
-            ? `${named} stands on level "${level.id}", which has no rooms — a fixture is fitted to a room`
-            : `${named} is not inside any room on level "${level.id}" — a fixture is fitted to a room, so its footprint stays within one`,
+            ? `${named} stands on level "${level.id}", which has no rooms. A fixture is fitted to a room`
+            : `${named} is not inside any room on level "${level.id}". A fixture is fitted to a room, so its footprint stays within one`,
       });
     });
     return out;
@@ -60,7 +60,7 @@ export const fixtureClearOfWalls: Rule = {
             rule: "fixture-clear-of-walls",
             severity: "warning",
             path: `subject.fixtures[${i}]`,
-            message: `${fixture.kind} "${fixture.id}" overlaps wall "${wall.id}" by ${overlap.toFixed(2)} m² in plan — a fitted fixture stands against a wall, not in it`,
+            message: `${fixture.kind} "${fixture.id}" overlaps wall "${wall.id}" by ${overlap.toFixed(2)} m² in plan. A fitted fixture stands against a wall, not in it`,
           });
         }
       }
@@ -79,7 +79,7 @@ export const fixtureFinishIsDrawn: Rule = {
         rule: "fixture-finish-is-drawn",
         severity: "warning",
         path: `subject.fixtures[${i}].finish`,
-        message: `${fixture.kind} "${fixture.id}" has a finish, but a ${fixture.kind} is drawn in one material — it will not be used`,
+        message: `${fixture.kind} "${fixture.id}" has a finish, but a ${fixture.kind} is drawn in one material. It will not be used`,
       });
     });
     return out;

@@ -17,7 +17,7 @@ export const roofCoversWalls: Rule = {
           rule: "roof-covers-walls",
           severity: "error",
           path,
-          message: `shed roof "${roof.id}" has no fall — give the bearing it slopes down toward: 0, 90, 180 or 270`,
+          message: `shed roof "${roof.id}" has no fall. Give the bearing it slopes down toward: 0, 90, 180 or 270`,
         });
         return;
       }
@@ -26,7 +26,7 @@ export const roofCoversWalls: Rule = {
           rule: "roof-covers-walls",
           severity: "error",
           path,
-          message: `shed roof "${roof.id}" falls toward ${roof.fall}° — a fall is a multiple of 90°`,
+          message: `shed roof "${roof.id}" falls toward ${roof.fall}°. A fall is a multiple of 90°`,
         });
         return;
       }
@@ -35,7 +35,7 @@ export const roofCoversWalls: Rule = {
           rule: "roof-covers-walls",
           severity: "warning",
           path,
-          message: `roof "${roof.id}" is ${roof.kind} but has a fall of ${roof.fall}° — the fall is ignored`,
+          message: `roof "${roof.id}" is ${roof.kind} but has a fall of ${roof.fall}°. The fall is ignored`,
         });
       }
 
@@ -53,7 +53,7 @@ export const roofCoversWalls: Rule = {
           rule: "roof-covers-walls",
           severity: "warning",
           path,
-          message: `roof "${roof.id}" is flat but has a pitch of ${roof.pitch}° — the pitch is ignored`,
+          message: `roof "${roof.id}" is flat but has a pitch of ${roof.pitch}°. The pitch is ignored`,
         });
       }
 
@@ -74,8 +74,8 @@ export const roofCoversWalls: Rule = {
           path,
           message:
             roof.kind === "shed"
-              ? `shed roof "${roof.id}" meets the wall at ${plate.toFixed(2)} m under its high edge, which matches no level's top — cannot verify it covers anything`
-              : `roof "${roof.id}" sits at ${roof.baseElevation.toFixed(2)} m, which matches no level's top — cannot verify it covers anything`,
+              ? `shed roof "${roof.id}" meets the wall at ${plate.toFixed(2)} m under its high edge, which matches no level's top. What it covers cannot be checked`
+              : `roof "${roof.id}" sits at ${roof.baseElevation.toFixed(2)} m, which matches no level's top. What it covers cannot be checked`,
         });
         return;
       }
@@ -98,7 +98,7 @@ export const roofCoversWalls: Rule = {
           rule: "roof-covers-walls",
           severity: "warning",
           path,
-          message: `roof "${roof.id}" sits over neither walls nor a slab of level "${host.id}" — it shelters nothing`,
+          message: `roof "${roof.id}" sits over neither walls nor a slab of level "${host.id}". It shelters nothing`,
         });
         return;
       }
@@ -111,7 +111,7 @@ export const roofCoversWalls: Rule = {
           rule: "roof-covers-walls",
           severity: "error",
           path,
-          message: `roof "${roof.id}" does not cover the walls of level "${host.id}" by its declared ${roof.overhang} m overhang — ${covered.length} wall(s) beneath it — footprint spans x ${roofBounds.minX.toFixed(2)}…${roofBounds.maxX.toFixed(2)}, z ${roofBounds.minZ.toFixed(2)}…${roofBounds.maxZ.toFixed(2)} but those walls span x ${wallBounds.minX.toFixed(2)}…${wallBounds.maxX.toFixed(2)}, z ${wallBounds.minZ.toFixed(2)}…${wallBounds.maxZ.toFixed(2)}`,
+          message: `roof "${roof.id}" does not cover the walls of level "${host.id}" by its declared ${roof.overhang} m overhang. Its footprint spans x ${roofBounds.minX.toFixed(2)}…${roofBounds.maxX.toFixed(2)}, z ${roofBounds.minZ.toFixed(2)}…${roofBounds.maxZ.toFixed(2)}, but the ${covered.length} wall(s) beneath it span x ${wallBounds.minX.toFixed(2)}…${wallBounds.maxX.toFixed(2)}, z ${wallBounds.minZ.toFixed(2)}…${wallBounds.maxZ.toFixed(2)}`,
         });
       }
     });
