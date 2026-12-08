@@ -190,7 +190,14 @@ export function generateScene(doc: SceneDocument, options: GenerateOptions = {})
     model.name = `placement:${placement.id}`;
     subject.add(model);
     parts.forEach((part, n) => {
-      adopt(model, stats.subject, place(part.geometry.clone()), part.material, `placement:${placement.id}:${n}`);
+      const mesh = adopt(
+        model,
+        stats.subject,
+        place(part.geometry.clone()),
+        part.material,
+        `placement:${placement.id}:${n}`,
+      );
+      if (part.glazing === true) mesh.castShadow = false;
     });
   }
 
