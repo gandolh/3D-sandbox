@@ -1,4 +1,4 @@
-import { INK, MITER_LIMIT, openingMark, sweepFlag, WEIGHT, wallSolids } from "@solstice/drawing";
+import { INK, labelPoint, MITER_LIMIT, openingMark, sweepFlag, WEIGHT, wallSolids } from "@solstice/drawing";
 import { area, bounds, type Level, wallEnds } from "@solstice/schema";
 import { memo } from "react";
 import { toScreen, type ViewTransform } from "../../lib/plan-view.js";
@@ -137,7 +137,7 @@ export const LevelDrawing = memo(function LevelDrawing({
 
       {level.rooms.map((room) => {
         const b = bounds(room.polygon);
-        const [sx, sy] = toScreen(view, [(b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2]);
+        const [sx, sy] = toScreen(view, labelPoint(room.polygon));
         if ((b.maxX - b.minX) * view.scale < room.name.length * 7.5 + 8) return null;
         return (
           <g key={`label-${room.id}`} pointerEvents="none" textAnchor="middle">

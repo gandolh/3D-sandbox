@@ -1,4 +1,4 @@
-import { SceneDocument } from "@solstice/schema";
+import { itemAt, Level, pointInPolygon, SceneDocument } from "@solstice/schema";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -6,6 +6,7 @@ import { formatMetres, toScreen, toWorld, type ViewTransform } from "../src/lib/
 import { SCENES, sceneById } from "../src/scenes.js";
 import { getState, loadDocument, select, setPlanLevelId, setPlanSheet, setPlanView } from "../src/state/store.js";
 import { PlanView } from "../src/ui/PlanView.jsx";
+import { LevelDrawing } from "../src/ui/plan/LevelDrawing.jsx";
 
 const parse = (id: string): SceneDocument => SceneDocument.parse(sceneById(id)!.json);
 const surface = (): SVGSVGElement => screen.getByTestId("plan-surface") as unknown as SVGSVGElement;
@@ -224,5 +225,50 @@ describe("the sheet", () => {
     render(<PlanView />);
     await userEvent.click(screen.getByRole("button", { name: "Sheet" }));
     expect(screen.getByRole("alert").textContent).toMatch(/no walls/);
+  });
+});
+
+describe("room labels", () => {
+  const view: ViewTransform = { scale: 40, originX: 400, originY: 300 };
+  const room = (id: string, name: string, polygon: [number, number][]) => ({ id, name, use: "hall" as const, polygon });
+  const labelAt = (name: string): [number, number] => {
+    const text = [...document.querySelectorAll("text")].find((t) => t.textContent === name);
+    if (text === undefined) throw new Error(`no label ${name}`);
+    return toWorld(view, [Number(text.getAttribute("x")), Number(text.getAttribute("y")) + 2]);
+  };
+
+  it("puts an L-shaped room's label inside the room, and a rectangle's at its centre", () => {
+    const level = Level.parse({
+      id: "ground",
+      name: "Ground",
+      elevation: 0,
+      height: 2.8,
+      rooms: [
+        room("hall", "Hall", [
+          [0, 0],
+          [6, 0],
+          [6, -1.5],
+          [1.5, -1.5],
+          [1.5, -6],
+          [0, -6],
+        ]),
+        room("bath", "Bath", [
+          [8, 0],
+          [12, 0],
+          [12, -3],
+          [8, -3],
+        ]),
+      ],
+    });
+    render(
+      <svg>
+        <LevelDrawing level={level} view={view} selection={null} cut={1.2} />
+      </svg>,
+    );
+    const hall = itemAt(level.rooms, 0).polygon;
+    expect(pointInPolygon(labelAt("HALL"), hall)).toBe(true);
+    const [bx, bz] = labelAt("BATH");
+    expect(bx).toBeCloseTo(10, 6);
+    expect(bz).toBeCloseTo(-1.5, 6);
   });
 });
