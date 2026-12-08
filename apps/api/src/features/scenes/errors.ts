@@ -2,7 +2,7 @@ import { ApiError } from "../../lib/api-error.js";
 
 export class UnsafeIdError extends ApiError {
   constructor(id: string) {
-    super("invalid_id", `"${id}" is not a valid scene id — letters, digits, hyphen and underscore only`);
+    super("invalid_id", `"${id}" is not a valid scene id. Letters, digits, hyphen and underscore only`);
     this.name = "UnsafeIdError";
   }
 }

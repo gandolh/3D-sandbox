@@ -79,7 +79,7 @@ describe("what the app tells you", () => {
   });
 
   it("keeps the polite and the interrupting channels apart", () => {
-    setStatus("12 model(s) loaded");
+    setStatus("12 assets loaded");
     expect(getState().alert).toBeNull();
 
     setAlert("Render failed: out of memory");

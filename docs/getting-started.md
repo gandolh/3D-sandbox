@@ -112,7 +112,7 @@ Check `WEBGL_debug_renderer_info` before trusting any render timing. `SwiftShade
 | The API exits at start with `ConfigError` | An env var in the table above has a bad value; the message names it |
 | A scene edit does not show up | Run `npm run scenes`, then reload |
 | Trees are cones and walls are flat colour | The assets are not downloaded; see step 5 |
-| Save says "API unreachable — downloaded instead" | The API is not running, which is fine; start it with `npm run api` to write files in place |
+| Save says "The API is not answering. Downloaded instead" | The API is not running, which is fine; start it with `npm run api` to write files in place |
 | A render crawls or never finishes | The browser is on SwiftShader; see [Rendering on a GPU](#rendering-on-a-gpu) |
 
 ## Deploy

@@ -264,7 +264,7 @@ describe("the builder warning", () => {
     expect(getState().planTool).toBe("select");
     render(<SceneDialogs />);
     expect(screen.getByRole("dialog").textContent).toContain(
-      "Greenhollow is built from scenes/src/greenhollow.ts. What you draw here is erased the next time the scenes are rebuilt.",
+      "Greenhollow is built from scenes/src/greenhollow.ts. Rebuilding the scenes erases what you draw here.",
     );
     await userEvent.click(screen.getByRole("button", { name: "Draw anyway" }));
     expect(getState().planTool).toBe("wall");

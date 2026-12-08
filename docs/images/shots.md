@@ -4,7 +4,7 @@ How each image was made, so the next refresh is a re-run. Re-take an image when 
 
 | File | Shows | How to reach that state | Viewport | Data | Taken |
 |---|---|---|---|---|---|
-| sun-path.gif | Greenhollow from above while the solar clock runs 07:30 to 19:30 | `npm run dev`, wait for "15 model(s) loaded" in the footer, pick the Overview shot in Shot to render, then set the Solar time slider from 07:30 to 19:30 in 12-minute steps, one screenshot per step | 1440×900 @1x, GIF 960 px wide, 61 frames at 8 fps, 64 colours | Greenhollow, CC0 assets downloaded | 2026-12-07 |
+| sun-path.gif | Greenhollow from above while the solar clock runs 07:30 to 19:30 | `npm run dev`, wait for "15 assets loaded" in the footer, pick the Overview shot in Shot to render, then set the Solar time slider from 07:30 to 19:30 in 12-minute steps, one screenshot per step | 1440×900 @1x, GIF 960 px wide, 61 frames at 8 fps, 64 colours | Greenhollow, CC0 assets downloaded | 2026-12-07 |
 | wall-inspector.webp | The garden side with wall W-02 selected and its fields in the inspector | same, pick the Garden three-quarter shot, set the Solar time slider to 10:15, click W-02 in the scene tree | 1440×900 @2x | Greenhollow, CC0 assets downloaded | 2026-12-07 |
 | living-room.webp | The furnished living room at eye height, roofs hidden | same, View: No roofs, an extra camera (below), Solar time 12:30; cropped to the 3D view | 1440×900 @2x, crop `2012:1426:392:92` | Greenhollow, CC0 assets downloaded | 2026-12-07 |
 | plan.webp | The generated ground-floor plan | same, press PLAN, then SHEET; cropped to the white sheet | 1440×1320 @2x, crop `1308:1552:744:208` | Greenhollow | 2026-12-07 |

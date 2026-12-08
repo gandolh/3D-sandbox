@@ -288,7 +288,7 @@ function PlacementInspector({ index }: { index: number }) {
       sizes: getState().assetSizes,
     }).catch(() => null);
     if (world === null) {
-      setStatus("Could not load the physics engine — drop to floor is unavailable");
+      setStatus("Could not load the physics engine. Drop to floor is unavailable");
       return;
     }
     setStatus(`Dropping ${placement.id}…`);
@@ -403,7 +403,7 @@ function PlacementInspector({ index }: { index: number }) {
       <p className="font-mono text-[10.5px] break-all text-muted">{placement.asset}</p>
       <p className="mt-1 text-[10.5px] text-subtle">
         {assetSize === undefined
-          ? "Proxy geometry — this asset is not downloaded."
+          ? "Proxy geometry. This asset is not downloaded."
           : `${assetSize[0].toFixed(2)} × ${assetSize[1].toFixed(2)} × ${assetSize[2].toFixed(2)} m`}
       </p>
     </div>
