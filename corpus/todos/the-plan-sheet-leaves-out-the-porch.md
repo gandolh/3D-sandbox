@@ -5,7 +5,7 @@ status: promoted
 tags: [drawing]
 ---
 
-Promoted to [task 31](../briefs/todo/31-the-plan-sheet-draws-the-porch.md), 2026-12-08.
+Promoted to [task 31](../briefs/done/31-the-plan-sheet-draws-the-porch.md), built 2026-12-08.
 
 # The plan sheet leaves out the porch
 

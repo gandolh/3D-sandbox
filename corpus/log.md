@@ -1855,3 +1855,13 @@ the downloaded models it also catches `electric_stove`'s oven door, which now sh
 slot takes). Folded into [decisions-interiors.md](wiki/decisions-interiors.md) and [status.md](wiki/status.md). Shots
 in [verify/2026-12-08-glazing](verify/2026-12-08-glazing/). Ships with the next `node cli.ts solstice deploy`. Brief:
 [30](briefs/done/30-blended-glass-with-no-alpha-draws-as-clear-glazing.md).
+
+## 2026-12-08: The plan sheet draws the porch
+
+The 1:100 sheet drew only the house envelope and the walls inside its box, so Greenhollow's prispă was missing. A wall
+group that reaches the envelope's outer faces now joins the sheet; a wall lower than the cut is drawn as seen (outline
+only, broken at full-height gaps, no door symbol); a veranda's posts are drawn as cut squares where the cut plane
+crosses them, from `verandaPosts`, a new station function in `@solstice/schema` that the 3D veranda shares. Only
+Greenhollow's ground snapshot moved; it now measures 15230 across with the posts. Folded into
+[drawing.md](wiki/drawing.md) and [status.md](wiki/status.md). Sheets in
+[verify/2026-12-08-plan-porch](verify/2026-12-08-plan-porch/). Brief: [31](briefs/done/31-the-plan-sheet-draws-the-porch.md).

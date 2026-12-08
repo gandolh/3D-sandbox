@@ -73,3 +73,34 @@ snapshots in `packages/drawing/test/__snapshots__/` move and need a look. The ow
 ## Owner steps
 
 - Look at the before and after sheets.
+
+## Outcome (2026-12-08)
+
+Built in one session: `b2dd64e`.
+
+- **The selection.** `subjectWalls` adds every non-envelope group with a wall end within the envelope's box grown by
+  half its thickest wall (0.15 m on Greenhollow). On Greenhollow that is the porch's three walls only; the garage,
+  greenhouse and boundary wall stay off. Elmsgate's yard walls were already in its envelope group (they share its
+  corners), so its sheets are unchanged; so is the villa's.
+- **Low walls.** A wall whose height (its own, or the level's) is below the cut draws `wallSolids` at half its own
+  height, so a door opening that runs its full height is a gap, as outline-only paths: `fill="none"`, `WEIGHT.seen`,
+  the poché's miter join. The openings pass skips such walls, so a gap gets no swing or threshold.
+- **Posts.** `cutPosts` keeps the `veranda` runs whose cut plane (`level.elevation + cut`) lies between 0 and the run's
+  height and whose path lies within the walls' extent grown by the run's width, and draws a square per station from
+  `verandaPosts`, turned to the segment, with poché at `WEIGHT.seen`. `verandaPosts` and `verandaBays` are new in
+  `packages/schema/src/derive/runs.ts`; `verandaParts` takes its bay count from `verandaBays`, the same expression as
+  before, and a geometry test checks that the 3D posts stand on the stations for a corner and an uneven path with a
+  zero-length segment.
+- **The sheet's size.** The extent takes the posts in, so the overall dimensions measure everything drawn:
+  Greenhollow's ground sheet reads 15230 by 12300 (11300 before). Two existing tests moved with it: the overall
+  dimension (11300 to 15230) and the "house, not the plot" width bound (under 200 mm to under 250 mm; the plot is
+  over 370 mm).
+- **Snapshots.** Only `plan-greenhollow-ground.svg` moved; it was rendered to PNG and looked at before it was taken.
+  Shots in [verify/2026-12-08-plan-porch](../../verify/2026-12-08-plan-porch/): before and after.
+- **Tests.** `plan.test.ts`, "a porch against the house" (7 cases on a small house): four seen pieces for a U of
+  0.9 m walls with a full-height gap, no added poché or swing; the sheet 29.2 mm wider and 9160 across; at the cut
+  height the U draws cut; a detached group leaves the sheet byte-identical; a veranda adds three cut squares and
+  reaches 9200; a veranda away from the walls, or on a level whose cut plane is above it, draws nothing.
+  `packages/schema/test/run-posts.test.ts` (new) for the stations; `runs.test.ts` for the 3D posts on them.
+- **Checks.** The drawing, geometry and schema tests pass; `npm run scenes` changed nothing. The editor's plan view
+  was not touched: it already draws every wall, as cut.
