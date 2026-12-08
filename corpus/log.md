@@ -1865,3 +1865,14 @@ crosses them, from `verandaPosts`, a new station function in `@solstice/schema` 
 Greenhollow's ground snapshot moved; it now measures 15230 across with the posts. Folded into
 [drawing.md](wiki/drawing.md) and [status.md](wiki/status.md). Sheets in
 [verify/2026-12-08-plan-porch](verify/2026-12-08-plan-porch/). Brief: [31](briefs/done/31-the-plan-sheet-draws-the-porch.md).
+
+## 2026-12-08: The lowered rules and flags go back to the house defaults
+
+`SunVector` moved to `packages/solar/src/vector.ts`, so `sky-map.ts` no longer imports the index that re-exports it
+and `.dependency-cruiser.cjs` only extends the preset. `@dimforge/rapier3d-compat` left `packages/geometry` and its
+knip entry went. The plan tools stopped writing refs during render: key listeners read state through `useEffectEvent`
+and the resets run while rendering through a new `useChanged` hook, so the ESLint block that lowered the compiler
+rules is gone. The tool tests pass unchanged, two new ones pin today's behaviour, and a 44-step Playwright drive of
+the dev app gave the same tool state before and after. Folded into [decisions.md](wiki/decisions.md) and
+[status.md](wiki/status.md). brief-board was not available in this session. Brief:
+[32](briefs/done/32-the-lowered-rules-and-flags-go-back-to-the-house-defaults.md).

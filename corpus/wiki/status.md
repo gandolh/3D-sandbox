@@ -33,6 +33,7 @@ The editor's plan view labels a room at the same point as the printed sheet, so 
 Greenhollow's two front rose fields exclude the house's outer outline, so no shrub grows inside Bedroom 1 or in its front wall; the west field draws 8 shrubs, reshuffled (brief 29, 2026-12-08). Ships with the next `node cli.ts solstice deploy`.
 A placed model's blended glass with no alpha source draws as clear glazing at 0.1 opacity and casts no shadow, so a picture frame shows its painting and the cooker's oven door shows the oven (brief 30, 2026-12-08); see [decisions-interiors.md](decisions-interiors.md). Ships with the next `node cli.ts solstice deploy`.
 The printed plan sheet draws a porch: walls attached to the house join it, a wall below the cut is drawn as a seen outline with its gaps, and a veranda's posts as cut squares; Greenhollow's ground sheet shows its prispă and measures 15230 across (brief 31, 2026-12-08); see [drawing.md](drawing.md). The other sheets are unchanged.
+The lowered rules and flags are back to the house defaults: `no-circular` is an error again (`SunVector` has its own module in `packages/solar`), the plan tools write no ref during render and the React compiler rules are errors there, and `packages/geometry` no longer declares the physics engine (brief 32, 2026-12-08). The tools behave as before.
 
 ## Where things stand
 

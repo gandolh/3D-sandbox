@@ -72,3 +72,33 @@ React is 19.3.0, so `useEffectEvent` is available, and `eslint-plugin-react-hook
 ## Owner steps
 
 - `node cli.ts solstice deploy` with the other web changes.
+
+## Outcome (2026-12-08)
+
+Built as specified, in two commits (`5f8df54`, `d2bcc14`). The three configs are back to the house defaults.
+`brief-board` is not installed in the cloud session this was built in, so nothing went on the board.
+
+- **The cycle.** `SunVector` lives in `packages/solar/src/vector.ts`; `index.ts` re-exports it and `sky-map.ts` imports
+  from it. `.dependency-cruiser.cjs` only extends the preset; dependency-cruiser reports no violation.
+- **The dependency.** `@dimforge/rapier3d-compat` left `packages/geometry/package.json` and its two lockfile entries;
+  `packages/physics` keeps it at 0.20.0. `npm uninstall --workspace` also rewrote unrelated `libc` fields across the
+  lockfile (the session's npm is older than the one that wrote it), so the two entries were removed by hand instead;
+  `npm ci` installs from it. The `packages/geometry` entry left `knip.config.js`, and knip reports nothing about it.
+- **The plan tools.** No ref is written during render. Each window key listener reads the latest state through
+  `useEffectEvent` (wrapped in a listener the effect adds, bound on `active` only); the tools' pointer handlers read
+  state from the render that made them, which `PlanSurface` calls on every event. What a tool has in progress resets
+  when the document, level or tool changes through `useChanged` (new, `src/ui/plan/useChanged.ts`): it keeps the last
+  value in state and reports a change while rendering, and `toolScope` builds the key. The wall tool's chain is
+  trimmed to the walls still standing the same way, keyed on `level.walls`. The ESLint block is gone;
+  `npx eslint apps/web/src/ui/plan --max-warnings 0` is clean and `npx eslint .` reports none of these rules.
+  `.claude/rules/web.md` says how the tools read state now.
+- **Behaviour.** The five tool test files pass unchanged (81 tests). Two tests in `wall-tool.test.tsx` pin what the
+  tools already did, and pass on the code before and after: Ctrl+Z mid-chain steps the chain back to the last wall
+  standing, and a level change drops the chain in progress. A Playwright run drove the dev app through 44 steps
+  (a clicked and a typed wall chain, Shift, Escape twice, a right-click; a door with a typed distance; a room; a
+  floor; three undos; opening Elmsgate and switching its level mid-chain) on the code before and after; the tool
+  state matched at every step (the only difference was the status bar's model-load message arriving at another
+  moment).
+- **One edge.** Before, a document or level change that also changed the walls ran the reset effect and the trim
+  effect in the same commit, and the trim could put back a chain the reset had cleared. Now the reset wins. No test or
+  driven step reached that case.
