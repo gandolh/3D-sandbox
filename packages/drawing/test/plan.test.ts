@@ -7,6 +7,7 @@ import {
   SceneDocument,
   type SceneDocumentInput,
   type Wall,
+  type WallSpec,
   wallEnds,
   wallOutline,
   wallPoint,
@@ -92,8 +93,8 @@ describe("the plan is a drawing", () => {
     expect(WEIGHT.cut / WEIGHT.fine).toBeGreaterThanOrEqual(2);
   });
 
-  it("quotes overall dimensions in millimetres", () => {
-    expect(svg).toContain(">11300<");
+  it("quotes overall dimensions in millimetres, the porch's posts included", () => {
+    expect(svg).toContain(">15230<");
     expect(svg).toContain(">12300<");
   });
 
@@ -174,7 +175,7 @@ describe("which building the plan is of", () => {
   it("draws the house, not the plot", () => {
     const width = Number(/width="([\d.]+)mm"/.exec(svg)![1]);
     expect(width).toBeGreaterThan(150);
-    expect(width).toBeLessThan(200);
+    expect(width).toBeLessThan(250);
   });
 
   it("includes the partitions, which touch no external corner", () => {
@@ -243,5 +244,99 @@ describe("where walls meet", () => {
 
   it("bevels a mitre's sharp join rather than spiking past the corner", () => {
     expect(svg).toMatch(/stroke-linejoin="miter" stroke-miterlimit="2"/);
+  });
+});
+
+describe("a porch against the house", () => {
+  type LevelInput = NonNullable<NonNullable<SceneDocumentInput["subject"]>["levels"]>[number];
+  type RunInput = NonNullable<NonNullable<SceneDocumentInput["subject"]>["runs"]>[number];
+  const FACE = -0.12;
+  const house = wallsFromFootprint(rect(0, -4, 6, 4), { material: "plaster-lime" });
+  const porch = (height: number): WallSpec[] => [
+    { id: "porch-s", start: [FACE, -0.5], end: [-3, -0.5], thickness: 0.08, height, material: "plaster-lime" },
+    {
+      id: "porch-w",
+      start: [-3, -0.5],
+      end: [-3, -3.5],
+      thickness: 0.08,
+      height,
+      material: "plaster-lime",
+      openings: [doorOpening("gap", 1.0, 1.1, height)],
+    },
+    { id: "porch-n", start: [-3, -3.5], end: [FACE, -3.5], thickness: 0.08, height, material: "plaster-lime" },
+  ];
+  const shed = wallsFromFootprint(rect(20, -4, 4, 4), { prefix: "S", material: "plaster-lime", height: 2.5 });
+  const posts: RunInput = {
+    id: "porch-posts",
+    kind: "veranda",
+    path: [
+      [-3, -0.5],
+      [-3, -3.5],
+    ],
+    width: 0.16,
+    height: 2.2,
+    spacing: 1.5,
+    material: "wood-oak-dark",
+  };
+  const sheet = (walls: LevelInput["walls"], runs: RunInput[] = [], elevation = 0): string => {
+    const doc = JSON.parse(JSON.stringify(greenhollow)) as SceneDocumentInput;
+    doc.subject = { levels: [{ id: "g", name: "Ground", elevation, height: 2.7, walls }], runs };
+    return planSvg(SceneDocument.parse(doc));
+  };
+  const count = (text: string, pattern: RegExp): number => (text.match(pattern) ?? []).length;
+  const POCHE = /fill="#b8b4ad"/g;
+  const SEEN = new RegExp(`fill="none" stroke="#111111" stroke-width="${WEIGHT.seen}" stroke-linejoin`, "g");
+  const widthOf = (text: string): number => Number(/viewBox="0 0 ([\d.]+) /.exec(text)?.[1]);
+
+  const bare = sheet(house);
+  const low = sheet([...house, ...porch(0.9)]);
+
+  it("draws a wall lower than the cut as a seen outline, with no poché, broken where a gap runs its height", () => {
+    expect(count(low, POCHE)).toBe(count(bare, POCHE));
+    expect(count(bare, SEEN)).toBe(0);
+    expect(count(low, SEEN)).toBe(4);
+  });
+
+  it("gives the gap in a low wall no door swing", () => {
+    expect(count(low, / A\d/g)).toBe(count(bare, / A\d/g));
+  });
+
+  it("widens the sheet and its overall dimension to take in the porch", () => {
+    expect(widthOf(low)).toBeCloseTo(widthOf(bare) + 29.2, 6);
+    expect(low).toContain(">9160<");
+    expect(bare).toContain(">6240<");
+  });
+
+  it("draws an attached wall at the cut height as cut, as before", () => {
+    const atCut = sheet([...house, ...porch(1.2)]);
+    expect(count(atCut, SEEN)).toBe(0);
+    expect(count(atCut, POCHE)).toBe(count(bare, POCHE) + 3);
+  });
+
+  it("leaves a detached group off the sheet", () => {
+    expect(sheet([...house, ...shed])).toBe(bare);
+    expect(sheet([...house, ...porch(0.9), ...shed])).toBe(low);
+  });
+
+  it("draws one cut square per veranda post on the sheet", () => {
+    const withPosts = sheet([...house, ...porch(0.9)], [posts]);
+    expect(count(withPosts, POCHE)).toBe(count(low, POCHE) + 3);
+    expect(withPosts).toContain(">9200<");
+  });
+
+  it("leaves off a veranda the level's cut plane does not cross, or one away from the walls drawn", () => {
+    expect(
+      sheet(house, [
+        {
+          ...posts,
+          path: [
+            [30, -1],
+            [30, -3],
+          ],
+        },
+      ]),
+    ).toBe(bare);
+    const upstairs = sheet([...house, ...porch(0.9)], [posts], 3);
+    expect(count(upstairs, POCHE)).toBe(count(low, POCHE));
   });
 });

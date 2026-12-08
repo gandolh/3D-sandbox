@@ -3,7 +3,10 @@ import {
   bounds,
   type Level,
   type Opening,
+  type Run,
+  type RunPost,
   type SceneDocument,
+  verandaPosts,
   type Wall,
   type WallEnds,
   wallEnds,
@@ -88,7 +91,9 @@ export function planSvg(doc: SceneDocument, options: PlanOptions = {}): string {
   if (walls.length === 0) throw new Error("planSvg: the level has no walls");
 
   const ends = new Map<Wall, WallEnds>(walls.map((w) => [w, wallEnds(w, level.walls)]));
-  const extent = bounds(walls.flatMap((w) => wallCorners(w, ends.get(w))));
+  const outlines = walls.flatMap((w) => wallCorners(w, ends.get(w)));
+  const posts = cutPosts(doc.subject.runs, level.elevation + cut, bounds(outlines));
+  const extent = bounds([...outlines, ...posts.flat()]);
   const mmPerM = 1000 / scale;
   const width = (extent.maxX - extent.minX) * mmPerM + margin * 2;
   const height = (extent.maxZ - extent.minZ) * mmPerM + margin * 2 + 22;
@@ -112,18 +117,34 @@ export function planSvg(doc: SceneDocument, options: PlanOptions = {}): string {
     out.push(`<path d="${d} Z" fill="#f4f2ee" stroke="none"/>`);
   }
 
+  const below = (wall: Wall): boolean => (wall.height ?? level.height) < cut;
+  const outline = (piece: readonly (readonly [number, number])[]): string =>
+    `${piece.map((c, i) => `${i === 0 ? "M" : "L"}${pts(p(c[0], c[1]))}`).join(" ")} Z`;
+
   for (const wall of walls) {
+    if (below(wall)) {
+      for (const piece of wallSolids(wall, (wall.height ?? level.height) / 2, ends.get(wall))) {
+        out.push(
+          `<path d="${outline(piece)}" fill="none" stroke="${INK.line}" stroke-width="${WEIGHT.seen}" stroke-linejoin="miter" stroke-miterlimit="${MITER_LIMIT}"/>`,
+        );
+      }
+      continue;
+    }
     const drawn = wall.thickness * mmPerM;
     const stroke = Math.min(WEIGHT.cut, drawn / 3);
     for (const piece of wallSolids(wall, cut, ends.get(wall))) {
-      const d = piece.map((c, i) => `${i === 0 ? "M" : "L"}${pts(p(c[0], c[1]))}`).join(" ");
       out.push(
-        `<path d="${d} Z" fill="${INK.poche}" stroke="${INK.line}" stroke-width="${n(stroke)}" stroke-linejoin="miter" stroke-miterlimit="${MITER_LIMIT}"/>`,
+        `<path d="${outline(piece)}" fill="${INK.poche}" stroke="${INK.line}" stroke-width="${n(stroke)}" stroke-linejoin="miter" stroke-miterlimit="${MITER_LIMIT}"/>`,
       );
     }
   }
 
+  for (const post of posts) {
+    out.push(`<path d="${outline(post)}" fill="${INK.poche}" stroke="${INK.line}" stroke-width="${WEIGHT.seen}"/>`);
+  }
+
   for (const wall of walls) {
+    if (below(wall)) continue;
     for (const opening of wall.openings) {
       out.push(...openingSymbol(wall, opening, cut, p));
     }
@@ -182,10 +203,44 @@ function subjectWalls(level: Level): Wall[] {
   if (envelope.length === 0) return level.walls;
 
   const box = bounds(envelope.flatMap((w) => [w.start, w.end]));
-  const inside = (pt: readonly [number, number]): boolean =>
-    pt[0] >= box.minX - 1e-6 && pt[0] <= box.maxX + 1e-6 && pt[1] >= box.minZ - 1e-6 && pt[1] <= box.maxZ + 1e-6;
+  const within =
+    (reach: number) =>
+    (pt: readonly [number, number]): boolean =>
+      pt[0] >= box.minX - reach - 1e-6 &&
+      pt[0] <= box.maxX + reach + 1e-6 &&
+      pt[1] >= box.minZ - reach - 1e-6 &&
+      pt[1] <= box.maxZ + reach + 1e-6;
+  const inside = within(0);
+  const touches = within(Math.max(...envelope.map((w) => w.thickness)) / 2);
+  const attached = groups.filter((g) => g !== envelope && g.some((w) => touches(w.start) || touches(w.end))).flat();
 
-  return level.walls.filter((w) => envelope.includes(w) || (inside(w.start) && inside(w.end)));
+  return level.walls.filter((w) => envelope.includes(w) || (inside(w.start) && inside(w.end)) || attached.includes(w));
+}
+
+function cutPosts(runs: readonly Run[], cutAt: number, near: ReturnType<typeof bounds>): [number, number][][] {
+  const square = (post: RunPost, width: number): [number, number][] => {
+    const [cx, cz] = post.centre;
+    const [dx, dz] = post.direction;
+    const h = width / 2;
+    return [
+      [cx - dx * h + dz * h, cz - dz * h - dx * h],
+      [cx + dx * h + dz * h, cz + dz * h - dx * h],
+      [cx + dx * h - dz * h, cz + dz * h + dx * h],
+      [cx - dx * h - dz * h, cz - dz * h + dx * h],
+    ];
+  };
+  return runs
+    .filter((run) => run.kind === "veranda" && cutAt > 0 && cutAt < run.height)
+    .filter((run) =>
+      run.path.every(
+        ([x, z]) =>
+          x >= near.minX - run.width &&
+          x <= near.maxX + run.width &&
+          z >= near.minZ - run.width &&
+          z <= near.maxZ + run.width,
+      ),
+    )
+    .flatMap((run) => verandaPosts(run).map((post) => square(post, run.width)));
 }
 
 type Project = (x: number, z: number) => readonly [number, number];

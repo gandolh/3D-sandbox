@@ -1,4 +1,4 @@
-import { type Plan, POST_WIDTH, type Run, wallAngle, itemAt } from "@solstice/schema";
+import { itemAt, type Plan, POST_WIDTH, type Run, verandaBays, wallAngle } from "@solstice/schema";
 import * as THREE from "three";
 import { ensureStandardAttributes } from "../attributes.js";
 import { mergeSimple } from "../context/scatter.js";
@@ -143,7 +143,7 @@ function verandaParts(run: Run): THREE.BufferGeometry[] {
   const under = run.height - VERANDA_BEAM;
   const out: THREE.BufferGeometry[] = [];
   segments(run.path).forEach((segment, k) => {
-    const bays = Math.max(1, Math.round(segment.length / run.spacing));
+    const bays = verandaBays(segment.length, run.spacing);
     const step = segment.length / bays;
     for (let i = 0; i <= bays; i++) {
       if (i > 0 || k === 0) out.push(boxAt(segment, i * step, [post, under, post], 0));
