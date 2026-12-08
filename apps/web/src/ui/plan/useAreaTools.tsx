@@ -1,5 +1,5 @@
 import { area, type Level, type Room, type SceneDocument } from "@solstice/schema";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { floorOutline, roomOutline } from "../../lib/drawing/faces.js";
 import { defaultWallMaterial, nextId } from "../../lib/drawing/walls.js";
 import { toScreen, type ViewTransform } from "../../lib/plan-view.js";
@@ -9,6 +9,7 @@ import { editDocument, getState, setPlanTool, setStatus, useStore } from "../../
 import { editsText } from "../useUndoKeys.js";
 import { SELECTED } from "./LevelDrawing.jsx";
 import type { Tool, ToolContext } from "./tool.js";
+import { toolScope, useChanged } from "./useChanged.js";
 
 export const NOT_ENCLOSED = "Not inside a closed set of walls";
 
@@ -40,31 +41,29 @@ function Outline({ polygon, view, dashed }: { polygon: [number, number][]; view:
   );
 }
 
-function useEscapeToSelect(active: boolean, busy: () => boolean): void {
+function useEscapeToSelect(active: boolean, busy: boolean): void {
+  const onKey = useEffectEvent((event: KeyboardEvent): void => {
+    if (event.key !== "Escape" || editsText(event.target) || busy) return;
+    event.preventDefault();
+    setPlanTool("select");
+  });
   useEffect(() => {
     if (!active) return;
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key !== "Escape" || editsText(event.target) || busy()) return;
-      event.preventDefault();
-      setPlanTool("select");
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [active, busy]);
+    const listener = (event: KeyboardEvent): void => onKey(event);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, [active]);
 }
 
 export function useRoomTool({ doc, level, view, active }: ToolContext): Tool {
   const [hover, setHover] = useState<[number, number][] | null>(null);
   const [asking, setAsking] = useState<{ polygon: [number, number][]; at: [number, number] } | null>(null);
-  const askingRef = useRef(asking);
-  askingRef.current = asking;
-  const busy = useRef(() => askingRef.current !== null).current;
-  useEscapeToSelect(active, busy);
+  useEscapeToSelect(active, asking !== null);
 
-  useEffect(() => {
+  if (useChanged(toolScope(doc.id, level.id, active))) {
     setHover(null);
     setAsking(null);
-  }, [doc.id, level.id, active]);
+  }
 
   const add = (name: string, use: Room["use"], polygon: [number, number][]): void => {
     const current = getState().document;
@@ -82,13 +81,13 @@ export function useRoomTool({ doc, level, view, active }: ToolContext): Tool {
   return {
     cursor: "crosshair",
     move(p) {
-      if (askingRef.current === null) setHover(roomOutline(level.walls, p.world));
+      if (asking === null) setHover(roomOutline(level.walls, p.world));
     },
     leave() {
       setHover(null);
     },
     click(p) {
-      if (askingRef.current !== null) {
+      if (asking !== null) {
         setAsking(null);
         return;
       }
@@ -209,11 +208,10 @@ export function defaultSlabMaterial(doc: SceneDocument, level: Level): string | 
 export function useFloorTool({ doc, level, view, active }: ToolContext): Tool {
   const options = useStore((s) => s.slabOptions);
   const [hover, setHover] = useState<[number, number][] | null>(null);
-  const busy = useRef(() => false).current;
-  useEscapeToSelect(active, busy);
+  useEscapeToSelect(active, false);
   const material = options.material ?? defaultSlabMaterial(doc, level);
 
-  useEffect(() => setHover(null), [doc.id, level.id, active]);
+  if (useChanged(toolScope(doc.id, level.id, active))) setHover(null);
 
   return {
     cursor: material === null ? "not-allowed" : "crosshair",

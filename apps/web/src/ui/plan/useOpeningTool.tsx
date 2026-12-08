@@ -1,6 +1,6 @@
 import { openingPlan } from "@solstice/drawing";
 import type { Opening } from "@solstice/schema";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { PointPopover } from "../../components/ui/Popover.jsx";
 import {
   nextOpeningId,
@@ -16,6 +16,7 @@ import { editDocument, getState, setPlanTool, setStatus, useStore } from "../../
 import { editsText } from "../useUndoKeys.js";
 import { SELECTED } from "./LevelDrawing.jsx";
 import type { Tool, ToolContext, ToolPointer } from "./tool.js";
+import { toolScope, useChanged } from "./useChanged.js";
 
 export const REFUSED = "#c8381c";
 
@@ -69,15 +70,11 @@ export function useOpeningTool(kind: Opening["kind"], { doc, level, view, active
   const size = useStore((s) => s.openingOptions[kind]);
   const [hover, setHover] = useState<{ hit: WallHit; pointer: ToolPointer } | null>(null);
   const [typing, setTyping] = useState<string | null>(null);
-  const hoverRef = useRef(hover);
-  hoverRef.current = hover;
-  const typingRef = useRef(typing);
-  typingRef.current = typing;
 
-  useEffect(() => {
+  if (useChanged(toolScope(doc.id, level.id, active))) {
     setHover(null);
     setTyping(null);
-  }, [doc.id, level.id, active]);
+  }
 
   const candidate = (h: typeof hover, t: string | null) => {
     if (h === null) return null;
@@ -114,27 +111,25 @@ export function useOpeningTool(kind: Opening["kind"], { doc, level, view, active
       { label: `Add ${kind} ${opening.id}` },
     );
   };
-  const placeRef = useRef(place);
-  placeRef.current = place;
-  const candidateRef = useRef(candidate);
-  candidateRef.current = candidate;
+
+  const onKey = useEffectEvent((event: KeyboardEvent): void => {
+    if (event.ctrlKey || event.metaKey || event.altKey || editsText(event.target)) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setPlanTool("select");
+      return;
+    }
+    if (hover !== null && typing === null && /^[0-9.,]$/.test(event.key)) {
+      event.preventDefault();
+      setTyping(event.key);
+    }
+  });
 
   useEffect(() => {
     if (!active) return;
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.ctrlKey || event.metaKey || event.altKey || editsText(event.target)) return;
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setPlanTool("select");
-        return;
-      }
-      if (hoverRef.current !== null && typingRef.current === null && /^[0-9.,]$/.test(event.key)) {
-        event.preventDefault();
-        setTyping(event.key);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    const listener = (event: KeyboardEvent): void => onKey(event);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
   }, [active]);
 
   const current = active ? candidate(hover, typing) : null;
@@ -145,13 +140,13 @@ export function useOpeningTool(kind: Opening["kind"], { doc, level, view, active
     move(p) {
       const hit = wallUnder(level.walls, p.world, view.scale);
       if (hit === null) {
-        if (typingRef.current === null) setHover(null);
+        if (typing === null) setHover(null);
         return;
       }
       setHover({ hit, pointer: p });
     },
     leave() {
-      if (typingRef.current === null) setHover(null);
+      if (typing === null) setHover(null);
     },
     click(p) {
       const hit = wallUnder(level.walls, p.world, view.scale);
@@ -194,9 +189,9 @@ export function useOpeningTool(kind: Opening["kind"], { doc, level, view, active
               if (event.key === "Enter") {
                 event.preventDefault();
                 event.stopPropagation();
-                const c = candidateRef.current(hoverRef.current, typingRef.current);
+                const c = candidate(hover, typing);
                 setTyping(null);
-                placeRef.current(c);
+                place(c);
               } else if (event.key === "Escape") {
                 event.preventDefault();
                 event.stopPropagation();

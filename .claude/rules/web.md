@@ -29,10 +29,11 @@ paths:
 - A `<button>` always has a `type`, and `dangerouslySetInnerHTML` only carries
   markup this repo builds (the plan drawing). No `autoFocus`: a dialog or popover sets `initialFocus`, and a
   control to focus first carries `data-autofocus`. Each exception carries an `eslint-disable-next-line` with its reason.
-- The plan tools (`src/ui/plan/use*Tool*.tsx`) mirror state into refs during
-  render on purpose, so a window key listener bound once reads the latest
-  value. The React compiler rules are warnings there (see `eslint.config.js`);
-  do not "fix" them without a test that drives the tools first.
+- The plan tools (`src/ui/plan/use*Tool*.tsx`) write no ref during render. A
+  window key listener bound once reads the latest state through
+  `useEffectEvent`; what a tool has in progress resets when the document, level
+  or tool changes through `useChanged` (state adjusted while rendering), not in
+  an effect. The React compiler rules are errors there as everywhere.
 - Colours are tokens from `src/styles.css`. No hex, `rgb()` or named colour in
   a class name.
 - Web tests: a file that renders components is `.test.tsx` and gets happy-dom;

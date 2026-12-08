@@ -1,5 +1,5 @@
 import type { Level, Opening, Wall } from "@solstice/schema";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { offsetAt, openingProblems, wallUnder } from "../../lib/drawing/openings.js";
 import { type Snap, snapPoint } from "../../lib/drawing/snap.js";
 import { moveCorner, samePoint, wallsAt } from "../../lib/drawing/walls.js";
@@ -39,8 +39,6 @@ function partOf(level: Level, id: string): "wall" | "opening" | "room" | "slab" 
 export function useSelectTool({ doc, level, view, active }: ToolContext): Tool {
   const selection = useStore((s) => s.selection);
   const [drag, setDrag] = useState<GripDrag | OpeningDrag | null>(null);
-  const dragRef = useRef(drag);
-  dragRef.current = drag;
   const wall = level.walls.find((w) => w.id === selection);
 
   useEffect(() => {
@@ -147,7 +145,7 @@ export function useSelectTool({ doc, level, view, active }: ToolContext): Tool {
       return true;
     },
     move(p) {
-      const d = dragRef.current;
+      const d = drag;
       if (d === null) return;
       if (d.kind === "grip") {
         const snap = snapPoint(p.world, level.walls, view.scale, {
@@ -166,7 +164,7 @@ export function useSelectTool({ doc, level, view, active }: ToolContext): Tool {
       setDrag({ ...d, offset, problems });
     },
     up() {
-      const d = dragRef.current;
+      const d = drag;
       setDrag(null);
       if (d === null) return;
       if (d.kind === "opening") {

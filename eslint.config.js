@@ -45,13 +45,4 @@ export default [
       globals: { document: "readonly", location: "readonly", requestAnimationFrame: "readonly", window: "readonly" },
     },
   },
-  {
-    name: "solstice/plan-tools-compiler-rules-warn",
-    files: [`${web}/ui/plan/use*Tool*.tsx`],
-    rules: {
-      "react-hooks/refs": "warn",
-      "react-hooks/set-state-in-effect": "warn",
-      "react-hooks/immutability": "warn",
-    },
-  },
 ];
