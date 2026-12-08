@@ -57,3 +57,23 @@ it and shifts the stream after the first one; shrinking the area instead would m
 ## Owner steps
 
 - Look at the Approach shot: the front roses are reshuffled. `node cli.ts solstice deploy`.
+
+## Outcome (2026-12-08)
+
+Built in one session: `bd0249b`.
+
+- **The change.** `HOUSE_OUTSIDE` in `scenes/src/greenhollow.ts` is the house's outer outline, x -5.65 to 5.65 and z
+  -32.15 to -19.85, written from `HOUSE_OUT_W` and three new edge constants so the scene file holds -19.85 rather than
+  a float tail. Both rose fields take `exclude: keepOff(HOUSE_OUTSIDE)`.
+- **The roses.** `roses-west` drew 9 shrubs, 2 inside the outline (the first of them was the stream's first point);
+  it now draws 8, none inside, so all 8 moved. The nearest to the front wall stands at z -18.46, 1.39 m out.
+  `roses-east`'s 4 shrubs are identical before and after (checked with a scratch script over `scatterInstances`).
+- **The scene.** `greenhollow.scene.json` changed only in the two `exclude` lists; a second `npm run scenes` changed
+  nothing; lint 0 errors, 0 warnings.
+- **Shots** in [verify/2026-12-08-roses](../../verify/2026-12-08-roses/), 1280x800 light: the Approach shot at 17:20,
+  and Bedroom 1 from its door, No roofs, 12:30, 18 mm, aimed through the app's `solstice:frame` event (so the corner
+  still says 50 mm). Before, a shrub stands between the bed and the street window; after, the room is clear and the
+  roses show through the window, outside. The roses draw as proxy cones on this machine, as in the shots of
+  2026-12-02.
+- **Checks.** The geometry, schema, drawing and web scene tests pass (583); `npm run check` runs once after the last
+  brief of this run.

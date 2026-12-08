@@ -1835,3 +1835,12 @@ the bathroom. `LevelDrawing.tsx` now uses `labelPoint`, which the printed sheet 
 inside the room, else the pole of inaccessibility. One test with an L-shaped and a rectangular room. Folded into
 [status.md](wiki/status.md). Shots in [verify/2026-12-08-plan-label](verify/2026-12-08-plan-label/). Ships with the
 next `node cli.ts solstice deploy`. Brief: [28](briefs/done/28-the-plan-view-labels-an-l-shaped-room-inside-it.md).
+
+## 2026-12-08: The front roses stay out of the house
+
+Greenhollow's `roses-west` field ran 1.15 m past the front wall's outer face, and two of its nine shrubs landed in
+Bedroom 1 and in the wall. Both rose fields now exclude the house's outer outline (`HOUSE_OUTSIDE`). The west field
+draws 8 shrubs, all reshuffled, since the first point of its stream was one of the two inside; the east field never
+reached the house and its shrubs are unchanged. Only the two `exclude` lists changed in the scene file. Folded into
+[status.md](wiki/status.md). Shots in [verify/2026-12-08-roses](verify/2026-12-08-roses/). Ships with the next
+`node cli.ts solstice deploy`. Brief: [29](briefs/done/29-the-front-roses-stay-out-of-the-house.md).
