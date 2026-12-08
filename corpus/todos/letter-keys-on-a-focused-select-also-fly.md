@@ -1,9 +1,11 @@
 ---
 title: Letter keys on a focused closed select also fly the camera
 created: 2026-12-02
-status: open
+status: promoted
 tags: [web, fix]
 ---
+
+Promoted to [task 27](../briefs/todo/27-letter-keys-on-a-focused-select-do-not-fly.md), 2026-12-08.
 
 **What happens.** With a closed Select trigger focused (the scene picker, the shot menu, the View menu), W, A, S, D, E
 and Q both move the camera and run the Select's typeahead. Probed on 2026-12-02 with a throwaway test: pressing E on

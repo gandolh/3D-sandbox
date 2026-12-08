@@ -1,9 +1,11 @@
 ---
 title: The rules and flags left lowered for now
 created: 2026-12-01
-status: open
+status: promoted
 tags: [house-style]
 ---
+
+Promoted to [task 32](../briefs/todo/32-the-lowered-rules-and-flags-go-back-to-the-house-defaults.md), 2026-12-08.
 
 # The rules and flags left lowered for now
 

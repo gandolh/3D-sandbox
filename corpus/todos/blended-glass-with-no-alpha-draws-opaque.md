@@ -1,9 +1,11 @@
 ---
 title: Blended glass with no alpha draws as an opaque panel
 created: 2026-12-03
-status: open
+status: promoted
 tags: [web, geometry]
 ---
+
+Promoted to [task 30](../briefs/todo/30-blended-glass-with-no-alpha-draws-as-clear-glazing.md), 2026-12-08.
 
 **What happens.** Poly Haven's `hanging_picture_frame_02` has a `_glass` material with `alphaMode: BLEND`, but its
 colour map is a JPEG (no alpha) and its UVs land on a near-black patch (17, 17, 17) of the frame's texture, roughness

@@ -1,9 +1,11 @@
 ---
 title: The editor's plan view puts an L-shaped room's label outside the room
 created: 2026-12-02
-status: open
+status: promoted
 tags: [web, fix]
 ---
+
+Promoted to [task 28](../briefs/todo/28-the-plan-view-labels-an-l-shaped-room-inside-it.md), 2026-12-08.
 
 **What happens.** Since Greenhollow's new plan (2026-12-02), the hall is L-shaped, and the editor's plan view draws its
 "HALL" label over the bathroom (`corpus/verify/2026-12-02-plan/after-1280-light-plan.png`). The printed plan sheet was
