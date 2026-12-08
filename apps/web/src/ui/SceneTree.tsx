@@ -169,7 +169,7 @@ export function SceneTree() {
             <Node key={roof.id} id={roof.id} label={roof.id} depth={1} glyph="◹" badge={`${roof.pitch}°`} />
           ))}
 
-          <div className="mt-2 border-t border-line px-2 pt-2 pb-1 font-mono text-[8.5px] tracking-[0.1em] text-subtle uppercase">
+          <div className="mt-2 border-t border-line px-2 pt-2 pb-1 font-mono text-[9.5px] tracking-[0.1em] text-subtle uppercase">
             Context · instanced
           </div>
           {doc.context.scatter.map((field) => (

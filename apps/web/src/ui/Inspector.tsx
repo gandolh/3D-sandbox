@@ -84,8 +84,8 @@ export function Inspector() {
 
 const Header = ({ kind, id }: { kind: string; id: string }) => (
   <div className="mb-2.5 flex items-center gap-2 border-b border-line pt-2 pb-2.5">
-    <span className="rounded-sm bg-accent-soft px-1.5 py-0.5 font-mono text-[10px] font-medium text-accent">
-      {kind.toUpperCase()}
+    <span className="rounded-sm bg-accent-soft px-1.5 py-0.5 font-mono text-[10px] font-medium text-accent uppercase">
+      {kind}
     </span>
     <span className="text-[13px] font-semibold text-ink">{id}</span>
   </div>

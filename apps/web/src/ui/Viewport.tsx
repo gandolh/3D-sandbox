@@ -350,7 +350,6 @@ export function Viewport() {
       />
 
       <Hud className="top-2.5 left-2.5">
-        <span className="size-1.5 rounded-full bg-accent" />
         Perspective · {framedShot?.camera.focalLength ?? 50} mm · {cameraMode === "walk" ? "Walk" : "Fly"}
       </Hud>
       {selection !== null && <Hud className="top-2.5 right-2.5">{selection}</Hud>}
