@@ -1,3 +1,12 @@
+---
+title: The plan sheet leaves out the porch
+created: 2026-12-03
+status: promoted
+tags: [drawing]
+---
+
+Promoted to [task 31](../briefs/done/31-the-plan-sheet-draws-the-porch.md), built 2026-12-08.
+
 # The plan sheet leaves out the porch
 
 Captured 2026-12-03 from task 19's build. Greenhollow's prispă has board walls 0.9 m high on three sides, five oak

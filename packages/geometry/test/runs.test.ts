@@ -1,4 +1,4 @@
-import type { Run } from "@solstice/schema";
+import { type Run, verandaPosts } from "@solstice/schema";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { buildRun, type Canopy, runLength } from "../src/subject/runs.js";
@@ -320,5 +320,18 @@ describe("buildRun, a veranda", () => {
 
   it("grows no climber, even when one is declared", () => {
     expect(buildRun({ ...corner, climber: "vine" }).climber).toBeNull();
+  });
+
+  it("stands its posts on the stations the plan sheet draws", () => {
+    const uneven = veranda([
+      [0, 0],
+      [0, 0],
+      [0, 7.3],
+      [5.1, 9.2],
+    ]);
+    for (const r of [corner, uneven]) {
+      const stations = verandaPosts(r).map(({ centre: [x, z] }) => [Number(x.toFixed(6)), Number(z.toFixed(6))]);
+      expect(parts(r).posts.map(centre)).toEqual(stations);
+    }
   });
 });

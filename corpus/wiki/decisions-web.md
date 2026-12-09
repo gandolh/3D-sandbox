@@ -125,7 +125,7 @@ The corner's lens label ends in "Fly" or "Walk".
   during a render and while an earlier G is still loading the engine. It is also left to a focused select
   (`takesLetters`: a combobox, listbox, option or menu item, or a native select), whose closed trigger picks the first
   item starting with the letter: G there would otherwise pick "Garden three-quarter" or Greenhollow as well as switch
-  the view.
+  the view. The fly letters W, A, S, D, E and Q are left to it the same way (2026-12-08).
 - *What ends it.* Framing a shot and loading another scene go back to Fly. An edit, an undo, a model load or the Context
   box rebuilds the walker in the new physics world (`physicsFor` replaces the cached one) where it stood, crouched if it
   was; only the latest rebuild lands, and a walker whose world was freed holds still until it does.

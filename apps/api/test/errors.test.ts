@@ -67,7 +67,7 @@ describe("the API's own answers", () => {
     expect(res.statusCode).toBe(400);
     expect(res.json()).toEqual({
       error: "invalid_id",
-      message: '"a.b" is not a valid scene id — letters, digits, hyphen and underscore only',
+      message: '"a.b" is not a valid scene id. Letters, digits, hyphen and underscore only',
     });
   });
 });

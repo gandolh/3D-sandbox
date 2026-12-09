@@ -91,9 +91,10 @@ export function bindCameraKeys(
     const context = {
       editsText: editsText(event.target),
       takesSpace: takesSpace(event.target),
+      takesLetters: takesLetters(event.target),
       planOpen: planOpen(),
     };
-    if (togglesWalk(event, { ...context, takesLetters: takesLetters(event.target) })) {
+    if (togglesWalk(event, context)) {
       toggleWalk();
       return;
     }

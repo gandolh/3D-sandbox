@@ -44,7 +44,7 @@ export const roomsAreHabitable: Rule = {
             rule: "rooms-are-habitable",
             severity: "error",
             path,
-            message: `room "${room.name}" extends outside the walls of level "${level.id}" — a room is a claim about space the walls enclose`,
+            message: `room "${room.name}" extends outside the walls of level "${level.id}". A room is a claim about space the walls enclose`,
           });
         }
 
@@ -63,7 +63,7 @@ export const roomsAreHabitable: Rule = {
             rule: "rooms-are-habitable",
             severity: "warning",
             path,
-            message: `${room.use} "${room.name}" has no window — every habitable room needs daylight, and nothing else in the document notices a room that is sealed`,
+            message: `${room.use} "${room.name}" has no window. Every habitable room needs daylight, and nothing else in the document notices a room that is sealed`,
           });
         }
       });
@@ -78,7 +78,7 @@ export const roomsAreHabitable: Rule = {
             rule: "rooms-are-habitable",
             severity: "error",
             path: `subject.levels[${li}].rooms[${b}]`,
-            message: `rooms "${first.name}" and "${second.name}" overlap by ${shared.toFixed(1)} m² — one floor cannot be in two rooms`,
+            message: `rooms "${first.name}" and "${second.name}" overlap by ${shared.toFixed(1)} m². One floor cannot be in two rooms`,
           });
         }
       }

@@ -65,8 +65,8 @@ function BuilderWarning({ tool }: { tool: PlanTool }) {
       }
     >
       <p className="mb-4 text-[12px] leading-relaxed text-muted">
-        {doc.title} is built from <code className="font-mono text-ink">scenes/src/{doc.id}.ts</code>. What you draw here
-        is erased the next time the scenes are rebuilt.
+        {doc.title} is built from <code className="font-mono text-ink">scenes/src/{doc.id}.ts</code>. Rebuilding the
+        scenes erases what you draw here.
       </p>
     </Dialog>
   );
@@ -171,8 +171,8 @@ function StaleSave() {
     >
       <p className="mb-4 text-[12px] leading-relaxed text-muted">
         <code className="font-mono text-ink">{doc.id}.scene.json</code> changed on disk since it was opened here. Saving
-        would have overwritten that change, so nothing was saved. Reload it to see the file as it is now; your edits
-        here are lost if you do.
+        would have overwritten that change, so nothing was saved. Reload it to see the file as it is now. Reloading
+        discards your edits here.
       </p>
     </Dialog>
   );

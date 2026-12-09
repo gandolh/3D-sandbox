@@ -1,6 +1,6 @@
 ---
-summary: Locked calls about a house's interior in the scene document (2026-12-03) — a room's floor finish 1 cm above the slab, the ten kinds of fitted fixture drawn from the document rather than sourced, their sizes, level, lint, colliders, and why fronts are blocks; the rules a furnished room keeps (routes, door swings, windows, walls) and how they are measured; and how a placement tilts to hang a flat model on a wall. Read before changing Room.floor, Fixture or packages/geometry/src/subject/fixtures.ts, or before furnishing a room.
-updated: 2026-12-03
+summary: Locked calls about a house's interior in the scene document (2026-12-03) — a room's floor finish 1 cm above the slab, the ten kinds of fitted fixture drawn from the document rather than sourced, their sizes, level, lint, colliders, and why fronts are blocks; the rules a furnished room keeps (routes, door swings, windows, walls) and how they are measured; how a placement tilts to hang a flat model on a wall; and why blended glass with no alpha source draws as clear glazing (2026-12-08). Read before changing Room.floor, Fixture, packages/geometry/src/subject/fixtures.ts or prepareAsset's materials, or before furnishing a room.
+updated: 2026-12-08
 ---
 
 # Interior decisions
@@ -62,6 +62,14 @@ Greenhollow's day rooms were furnished by these rules, and the bedrooms follow t
   bounds. To hang a flat model face-out on a wall: `rotationX` 90, `rotationY` facing into the room, `position` at the
   wall face plus `OFF_WALL` along that facing, its y the model's centre height. A turn about y on a hung model swings an
   edge into the wall, so hung models face the wall square.
+- **Blended glass with no alpha source is glazing** (2026-12-08). `GLTFLoader` turns `alphaMode: BLEND` into
+  `transparent` with no depth write and keeps the opacity at the base colour's alpha. When that is 1, there is no
+  `alphaMap`, no transmission, and the colour map is absent or a JPEG (`texture.userData.mimeType`), nothing can lower
+  the alpha and the pane draws opaque: `hanging_picture_frame_02`'s glass was a black panel over its painting.
+  `prepareAsset` sets such a material's opacity to 0.1 and marks its part `glazing`, and `generateScene` gives that
+  mesh no shadow, as a fixture's glass casts none. Kept, not dropped, so a frame still reads as glazed. A PNG or WebP
+  map may carry alpha and is left as loaded. Of the models downloaded on 2026-12-08 it catches two: the frame's glass
+  and `electric_stove`'s oven door, whose window now shows the dark oven inside.
 
 ## Fixtures in the editor
 

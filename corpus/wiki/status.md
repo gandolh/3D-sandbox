@@ -1,6 +1,6 @@
 ---
 summary: Dated snapshot (2026-11-02) of Solstice — what runs (three scenes, five packages, the API, the plan drawing), the audits of 2026-09-12 to 2026-10-01 and what they changed, the right-handed compass (2026-10-07), drawing the house in the browser (2026-10-27), the scene CLI (2026-11-06), what cannot be exercised on this machine, and what is open.
-updated: 2026-12-03
+updated: 2026-12-08
 ---
 
 # Status — 2026-11-02
@@ -28,6 +28,13 @@ A room can take a floor finish (`Room.floor`, a face 1 cm above the slab) and th
 Greenhollow's living room, hall and kitchen are furnished: oak and tile floors, a masonry heater, the painted sofa, dresser and chairs, a brick-red rug and a sage kitchen run, ten new models (brief 21, 2026-12-03); see [assets.md](assets.md). Ships with the next `node cli.ts solstice deploy` after `bash assets-src/download.sh`.
 A placement can tilt, `rotationX` -90 to 90 about its own x axis before its turn, with colliders on the tilted bounds and a Tilt field in the Inspector; Greenhollow's three carved plates hang face-out at 1.6 m on the wall between the chimney breast and the dresser (brief 26, 2026-12-03); see [decisions-interiors.md](decisions-interiors.md). Ships with the next `node cli.ts solstice deploy`.
 Greenhollow's two bedrooms and the bathroom are furnished: oak and small-tile floors, a linen bed on the chimney breast with a nightstand and a wardrobe, the carved day bed with a desk and a bookcase, a bath, WC and basin, carved plates over both beds, three new models (brief 22, 2026-12-03); see [assets.md](assets.md). Ships with the next `node cli.ts solstice deploy` after `bash assets-src/download.sh`.
+Letter keys on a focused closed select (the scene picker, the shot menu, the View menu) run its typeahead and no longer fly the camera; Space, Shift and Ctrl keep their rules (brief 27, 2026-12-08). Ships with the next `node cli.ts solstice deploy`.
+The editor's plan view labels a room at the same point as the printed sheet, so an L-shaped room's name sits inside it (brief 28, 2026-12-08). Ships with the next `node cli.ts solstice deploy`.
+Greenhollow's two front rose fields exclude the house's outer outline, so no shrub grows inside Bedroom 1 or in its front wall; the west field draws 8 shrubs, reshuffled (brief 29, 2026-12-08). Ships with the next `node cli.ts solstice deploy`.
+A placed model's blended glass with no alpha source draws as clear glazing at 0.1 opacity and casts no shadow, so a picture frame shows its painting and the cooker's oven door shows the oven (brief 30, 2026-12-08); see [decisions-interiors.md](decisions-interiors.md). Ships with the next `node cli.ts solstice deploy`.
+The printed plan sheet draws a porch: walls attached to the house join it, a wall below the cut is drawn as a seen outline with its gaps, and a veranda's posts as cut squares; Greenhollow's ground sheet shows its prispă and measures 15230 across (brief 31, 2026-12-08); see [drawing.md](drawing.md). The other sheets are unchanged.
+The lowered rules and flags are back to the house defaults: `no-circular` is an error again (`SunVector` has its own module in `packages/solar`), the plan tools write no ref during render and the React compiler rules are errors there, and `packages/geometry` no longer declares the physics engine (brief 32, 2026-12-08). The tools behave as before.
+The UI's messages and the linter's lost their em dashes, the HUD dot and the 8.5 px divider are gone, and a save with no API says "The API is not answering. Downloaded instead" (brief 33, 2026-12-08); see [ai-tells.md](ai-tells.md). Ships with the next `node cli.ts solstice deploy`.
 
 ## Where things stand
 

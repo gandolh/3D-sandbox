@@ -30,6 +30,15 @@ const PORCH_W = -9.5;
 const PORCH_N = -31.0;
 const PORCH_S = -23.0;
 const HOUSE_OUT_W = -5.5 - WALL_FACE;
+const HOUSE_OUT_E = 5.5 + WALL_FACE;
+const HOUSE_OUT_N = -32 - WALL_FACE;
+const HOUSE_OUT_S = -20 + WALL_FACE;
+const HOUSE_OUTSIDE: [number, number][] = [
+  [HOUSE_OUT_W, HOUSE_OUT_S],
+  [HOUSE_OUT_E, HOUSE_OUT_S],
+  [HOUSE_OUT_E, HOUSE_OUT_N],
+  [HOUSE_OUT_W, HOUSE_OUT_N],
+];
 const PARAPET_HEIGHT = 0.9;
 const PORCH_ROOF_LOW = 2.1;
 const PORCH_BEAM_TOP = 2.165;
@@ -1000,7 +1009,7 @@ const greenhollow: SceneDocumentInput = {
         height: 0.9,
         scaleRange: [0.85, 1.2],
         material: "rose-green",
-        exclude: keepOff(),
+        exclude: keepOff(HOUSE_OUTSIDE),
       },
       {
         id: "roses-east",
@@ -1011,7 +1020,7 @@ const greenhollow: SceneDocumentInput = {
         height: 0.9,
         scaleRange: [0.85, 1.2],
         material: "rose-green",
-        exclude: keepOff(),
+        exclude: keepOff(HOUSE_OUTSIDE),
       },
       {
         id: "kitchen-garden",

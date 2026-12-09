@@ -202,6 +202,37 @@ describe("bindCameraKeys", () => {
     expect(unloadPrevented()).toBe(false);
   });
 
+  it("leaves the letter keys to a focused select, which picks an item by its first letter", async () => {
+    const picked = vi.fn();
+    render(
+      <Select
+        label="Scene"
+        items={[
+          { value: "greenhollow", label: "Greenhollow" },
+          { value: "elmsgate", label: "Elmsgate" },
+        ]}
+        value="greenhollow"
+        onValueChange={picked}
+      />,
+    );
+    const trigger = screen.getByRole("combobox", { name: "Scene" });
+    for (const code of ["KeyW", "KeyA", "KeyS", "KeyD", "KeyE", "KeyQ"]) press(trigger, code);
+    expect(held.size).toBe(0);
+
+    trigger.focus();
+    await userEvent.keyboard("e");
+    expect(picked).toHaveBeenCalledWith("elmsgate");
+    expect(held.size).toBe(0);
+  });
+
+  it("still flies Shift and Ctrl from a focused select", () => {
+    render(<Chrome />);
+    const trigger = screen.getByRole("combobox", { name: "View" });
+    press(trigger, "ShiftLeft");
+    press(trigger, "ControlLeft", { ctrlKey: true });
+    expect([...held].sort()).toEqual(["ControlLeft", "ShiftLeft"]);
+  });
+
   it("ignores every key while the plan is open, and release drops what was held", () => {
     press(document.body, "KeyW");
     planOpen = true;

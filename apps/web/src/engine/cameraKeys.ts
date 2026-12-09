@@ -1,17 +1,8 @@
 const DOWN_CODES: ReadonlySet<string> = new Set(["ControlLeft", "ControlRight"]);
 const SHIFT_CODES: ReadonlySet<string> = new Set(["ShiftLeft", "ShiftRight"]);
+const LETTER_CODES: ReadonlySet<string> = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "KeyE", "KeyQ"]);
 
-export const FLY_CODES: ReadonlySet<string> = new Set([
-  "KeyW",
-  "KeyA",
-  "KeyS",
-  "KeyD",
-  "KeyE",
-  "KeyQ",
-  "Space",
-  ...DOWN_CODES,
-  ...SHIFT_CODES,
-]);
+export const FLY_CODES: ReadonlySet<string> = new Set([...LETTER_CODES, "Space", ...DOWN_CODES, ...SHIFT_CODES]);
 
 export const SPEED = 4;
 export const FAST_FACTOR = 3;
@@ -90,6 +81,7 @@ export interface WalkKeyEvent extends FlyKeyEvent {
 export interface KeyContext {
   editsText: boolean;
   takesSpace: boolean;
+  takesLetters: boolean;
   planOpen: boolean;
 }
 
@@ -97,10 +89,11 @@ export function startsFly(event: FlyKeyEvent, context: KeyContext): boolean {
   if (!FLY_CODES.has(event.code) || context.planOpen || context.editsText) return false;
   if (event.altKey || event.metaKey) return false;
   if (event.ctrlKey && !DOWN_CODES.has(event.code) && !SHIFT_CODES.has(event.code)) return false;
+  if (LETTER_CODES.has(event.code) && context.takesLetters) return false;
   return !(event.code === "Space" && context.takesSpace);
 }
 
-export function togglesWalk(event: WalkKeyEvent, context: KeyContext & { takesLetters: boolean }): boolean {
+export function togglesWalk(event: WalkKeyEvent, context: KeyContext): boolean {
   if (event.code !== "KeyG" || event.repeat) return false;
   if (event.ctrlKey || event.altKey || event.metaKey) return false;
   return !context.editsText && !context.planOpen && !context.takesLetters;

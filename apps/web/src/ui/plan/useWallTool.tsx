@@ -1,5 +1,5 @@
 import { wallCorners } from "@solstice/drawing";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { directionOf, type Snap, snapPoint, toCentimetre } from "../../lib/drawing/snap.js";
 import {
   type Chain,
@@ -18,6 +18,7 @@ import { editsText } from "../useUndoKeys.js";
 import { SELECTED } from "./LevelDrawing.jsx";
 import { SnapMarker } from "./SnapMarker.jsx";
 import type { Tool, ToolContext, ToolPointer } from "./tool.js";
+import { toolScope, useChanged } from "./useChanged.js";
 
 interface Typing {
   length: string;
@@ -34,37 +35,25 @@ export function useWallTool({ doc, level, view, active }: ToolContext): Tool {
   const options = useStore((s) => s.wallOptions);
   const material = options.material ?? defaultWallMaterial(doc, level);
 
-  const chainRef = useRef(chain);
-  chainRef.current = chain;
-  const hoverRef = useRef(hover);
-  hoverRef.current = hover;
-  const typingRef = useRef(typing);
-  typingRef.current = typing;
+  const moved = useChanged(toolScope(doc.id, level.id, active));
+  const rebuilt = useChanged(level.walls);
+  if (moved) {
+    setChain(null);
+    setTyping(null);
+  } else if (rebuilt && chain !== null) {
+    const ids = new Set(level.walls.map((w) => w.id));
+    const trimmed = trimChain(chain, (id) => ids.has(id));
+    if (trimmed?.points.length !== chain.points.length) setChain(trimmed);
+  }
 
   const last = chain?.points[chain.points.length - 1] ?? null;
 
-  const snapAt = useCallback(
-    (p: ToolPointer, from: readonly [number, number] | null): Snap =>
-      snapPoint(p.world, level.walls, view.scale, {
-        from,
-        shift: p.shift,
-        gridStep: gridTier(view.scale).minor,
-      }),
-    [level.walls, view.scale],
-  );
-
-  useEffect(() => {
-    setChain(null);
-    setTyping(null);
-  }, [doc.id, level.id, active]);
-
-  useEffect(() => {
-    const current = chainRef.current;
-    if (current === null) return;
-    const ids = new Set(level.walls.map((w) => w.id));
-    const trimmed = trimChain(current, (id) => ids.has(id));
-    if (trimmed?.points.length !== current.points.length) setChain(trimmed);
-  }, [level.walls]);
+  const snapAt = (p: ToolPointer, from: readonly [number, number] | null): Snap =>
+    snapPoint(p.world, level.walls, view.scale, {
+      from,
+      shift: p.shift,
+      gridStep: gridTier(view.scale).minor,
+    });
 
   const target = (from: readonly [number, number] | null, h: typeof hover, t: Typing | null) => {
     if (from === null) return h?.snap.point ?? null;
@@ -90,87 +79,80 @@ export function useWallTool({ doc, level, view, active }: ToolContext): Tool {
     return h?.snap.point ?? null;
   };
 
-  const place = useCallback(
-    (point: readonly [number, number]): void => {
-      if (material === null) return;
-      const result = placePoint(chainRef.current, point);
-      if (result.kind === "started") {
-        setChain(result.chain);
-        return;
-      }
-      if (result.kind === "ignored") {
-        if (result.reason !== "same point") setStatus(`Not placed: ${result.reason}`);
-        return;
-      }
-      const current = getState().document;
-      if (current === null) return;
-      const id = nextWallId(current);
-      const wall = makeWall(id, result.start, result.end, {
-        thickness: options.thickness,
-        height: options.height,
-        material,
-      });
-      editDocument(
-        (draft) => {
-          draft.subject.levels.find((l) => l.id === level.id)?.walls.push(wall);
-        },
-        { label: `Add wall ${id}` },
-      );
-      const landed = getState().document?.subject.levels.some((l) => l.walls.some((w) => w.id === id));
-      if (!landed) return;
-      setChain(result.chain === null ? null : recordWall(result.chain, id));
-    },
-    [material, options.thickness, options.height, level.id],
-  );
-  const placeRef = useRef(place);
-  placeRef.current = place;
+  const place = (point: readonly [number, number]): void => {
+    if (material === null) return;
+    const result = placePoint(chain, point);
+    if (result.kind === "started") {
+      setChain(result.chain);
+      return;
+    }
+    if (result.kind === "ignored") {
+      if (result.reason !== "same point") setStatus(`Not placed: ${result.reason}`);
+      return;
+    }
+    const current = getState().document;
+    if (current === null) return;
+    const id = nextWallId(current);
+    const wall = makeWall(id, result.start, result.end, {
+      thickness: options.thickness,
+      height: options.height,
+      material,
+    });
+    editDocument(
+      (draft) => {
+        draft.subject.levels.find((l) => l.id === level.id)?.walls.push(wall);
+      },
+      { label: `Add wall ${id}` },
+    );
+    const landed = getState().document?.subject.levels.some((l) => l.walls.some((w) => w.id === id));
+    if (!landed) return;
+    setChain(result.chain === null ? null : recordWall(result.chain, id));
+  };
 
   const commitTyped = (): void => {
-    const from = chainRef.current?.points.at(-1) ?? null;
-    const point = target(from, hoverRef.current, typingRef.current);
+    const point = target(last, hover, typing);
     setTyping(null);
-    if (point !== null) placeRef.current(point);
+    if (point !== null) place(point);
   };
+
+  const onKey = useEffectEvent((event: KeyboardEvent): void => {
+    if (event.ctrlKey || event.metaKey || event.altKey || editsText(event.target)) return;
+    if (event.key === "Shift") {
+      if (hover !== null) {
+        const pointer = { ...hover.pointer, shift: event.type === "keydown" };
+        setHover({ pointer, snap: snapAt(pointer, last) });
+      }
+      return;
+    }
+    if (event.type !== "keydown") return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      if (chain !== null) setChain(null);
+      else setPlanTool("select");
+      return;
+    }
+    if (event.key === "Enter") {
+      if (chain === null) return;
+      event.preventDefault();
+      setChain(null);
+      return;
+    }
+    if (chain !== null && /^[0-9.,]$/.test(event.key)) {
+      event.preventDefault();
+      setTyping({ length: event.key, bearing: "", field: "length" });
+    }
+  });
 
   useEffect(() => {
     if (!active) return;
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.ctrlKey || event.metaKey || event.altKey || editsText(event.target)) return;
-      if (event.key === "Shift") {
-        const h = hoverRef.current;
-        if (h !== null) {
-          const pointer = { ...h.pointer, shift: event.type === "keydown" };
-          setHover({ pointer, snap: snapAtRef.current(pointer, chainRef.current?.points.at(-1) ?? null) });
-        }
-        return;
-      }
-      if (event.type !== "keydown") return;
-      if (event.key === "Escape") {
-        event.preventDefault();
-        if (chainRef.current !== null) setChain(null);
-        else setPlanTool("select");
-        return;
-      }
-      if (event.key === "Enter") {
-        if (chainRef.current === null) return;
-        event.preventDefault();
-        setChain(null);
-        return;
-      }
-      if (chainRef.current !== null && /^[0-9.,]$/.test(event.key)) {
-        event.preventDefault();
-        setTyping({ length: event.key, bearing: "", field: "length" });
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("keyup", onKey);
+    const listener = (event: KeyboardEvent): void => onKey(event);
+    window.addEventListener("keydown", listener);
+    window.addEventListener("keyup", listener);
     return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("keyup", onKey);
+      window.removeEventListener("keydown", listener);
+      window.removeEventListener("keyup", listener);
     };
   }, [active]);
-  const snapAtRef = useRef(snapAt);
-  snapAtRef.current = snapAt;
 
   const end = (): void => {
     setChain(null);
@@ -202,14 +184,14 @@ export function useWallTool({ doc, level, view, active }: ToolContext): Tool {
   return {
     cursor: material === null ? "not-allowed" : "crosshair",
     move(p) {
-      setHover({ pointer: p, snap: snapAt(p, chainRef.current?.points.at(-1) ?? null) });
+      setHover({ pointer: p, snap: snapAt(p, last) });
     },
     leave() {
-      if (typingRef.current === null) setHover(null);
+      if (typing === null) setHover(null);
     },
     click(p) {
-      if (typingRef.current !== null) setTyping(null);
-      place(snapAt(p, chainRef.current?.points.at(-1) ?? null).point);
+      if (typing !== null) setTyping(null);
+      place(snapAt(p, last).point);
     },
     doubleClick: end,
     contextMenu: end,

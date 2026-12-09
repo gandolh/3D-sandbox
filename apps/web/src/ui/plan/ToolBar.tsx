@@ -21,8 +21,8 @@ export function toolUnavailable(tool: PlanTool, doc: SceneDocument): string | nu
 }
 
 export const SWING_NOTE =
-  "A door swings to its wall's left, walking from the wall's start to its end. There is no flip: " +
-  "flipping would mean reversing the wall, which moves every other opening on it.";
+  "A door swings to its wall's left, walking from the wall's start to its end. There is no flip. " +
+  "Flipping would mean reversing the wall, which moves every other opening on it.";
 
 export function ToolBar({ doc }: { doc: SceneDocument }) {
   const tool = useStore((s) => s.planTool);
@@ -188,7 +188,7 @@ export function FloorOptionsBar({ doc, level }: { doc: SceneDocument; level: Lev
         />
       </label>
       <span className="ml-auto text-[10.5px] text-subtle">
-        Click inside a building: the slab runs to the walls' outer faces
+        Click inside a building. The slab runs to the walls' outer faces
       </span>
     </fieldset>
   );

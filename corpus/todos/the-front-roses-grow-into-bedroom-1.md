@@ -1,9 +1,11 @@
 ---
 title: The front roses grow into Bedroom 1
 created: 2026-12-03
-status: open
+status: promoted
 tags: [scene, fix]
 ---
+
+Promoted to [task 29](../briefs/done/29-the-front-roses-stay-out-of-the-house.md), built 2026-12-08.
 
 **What happens.** Greenhollow's `roses-west` scatter field covers `rect(-4.2, -21, 1.8, 19)`, x -4.2 to -2.4 and z -21 to
 -2, and excludes only the paving (`keepOff()`). The house's front wall stands on z -20, so the field's last metre lies

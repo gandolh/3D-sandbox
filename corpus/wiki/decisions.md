@@ -198,6 +198,7 @@ of the tests, asset scripts and Vitest config (`typecheck:tests`, which found th
 files), the `noArrayIndexKey` and `useIndexOf` checks, and `jsx-a11y` (no ESLint 10 support), so the `autoFocus`
 uses are caught by a `no-restricted-syntax` selector. `useButtonType` and `noDangerouslySetInnerHtml` carry over
 as selectors. Source `!` is replaced by `itemAt` from `@solstice/schema`. The plan tools' compiler-rule findings
-(18) are warnings until the tools are reworked.
+(18) were warnings until the tools were reworked on 2026-12-08: their key listeners read state through
+`useEffectEvent` and their resets happen while rendering, so the rules are errors there too.
 
 The web app's controls (Base UI under `components/ui/`, the theme switch) are in [decisions-web.md](decisions-web.md).

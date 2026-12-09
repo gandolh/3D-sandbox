@@ -4,6 +4,20 @@ import type { ImpostorAsset } from "./context/impostor.js";
 export interface AssetPart {
   geometry: THREE.BufferGeometry;
   material: THREE.Material;
+  glazing?: true;
+}
+
+const GLAZING_OPACITY = 0.1;
+
+const ALPHALESS_MAPS: ReadonlySet<string> = new Set(["image/jpeg", "image/jpg"]);
+
+function isBlendWithoutAlpha(material: THREE.Material): boolean {
+  if (!(material instanceof THREE.MeshStandardMaterial)) return false;
+  if (!material.transparent || material.depthWrite || material.opacity < 1) return false;
+  if (material.alphaMap !== null) return false;
+  if (material instanceof THREE.MeshPhysicalMaterial && material.transmission > 0) return false;
+  const map = material.map;
+  return map === null || ALPHALESS_MAPS.has(String(map.userData.mimeType));
 }
 
 export interface AssetGeometry {
@@ -62,7 +76,12 @@ export function prepareAsset(object: THREE.Object3D): AssetGeometry {
       continue;
     }
     material.vertexColors = false;
-    parts.push({ geometry, material });
+    if (isBlendWithoutAlpha(material)) {
+      material.opacity = GLAZING_OPACITY;
+      parts.push({ geometry, material, glazing: true });
+    } else {
+      parts.push({ geometry, material });
+    }
   }
   for (const clone of cloned) clone.dispose();
 

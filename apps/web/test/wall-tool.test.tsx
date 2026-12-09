@@ -171,6 +171,28 @@ describe("drawing a box on an empty level", () => {
     expect(attic().walls).toHaveLength(0);
   });
 
+  it("steps the chain back to the last wall still standing on Ctrl+Z", async () => {
+    await pickWall();
+    click([0, 0]);
+    click([4, 0]);
+    click([4, -3]);
+    expect(surface().querySelector("[data-chain]")?.getAttribute("data-chain")).toBe("3");
+    await userEvent.keyboard("{Control>}z{/Control}");
+    expect(attic().walls).toHaveLength(1);
+    expect(surface().querySelector("[data-chain]")?.getAttribute("data-chain")).toBe("2");
+  });
+
+  it("drops the chain in progress when the plan shows another level", async () => {
+    await pickWall();
+    click([0, 0]);
+    click([4, 0]);
+    expect(surface().querySelector("[data-chain]")).not.toBeNull();
+    act(() => setPlanLevelId(getState().document?.subject.levels[0]?.id ?? null));
+    act(() => setPlanLevelId("attic"));
+    expect(surface().querySelector("[data-chain]")).toBeNull();
+    expect(getState().planTool).toBe("wall");
+  });
+
   it("ends the chain on a double-click, a right-click or Enter", async () => {
     await pickWall();
     for (const finish of ["dbl", "right", "enter"] as const) {

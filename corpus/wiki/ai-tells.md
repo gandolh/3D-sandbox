@@ -1,6 +1,6 @@
 ---
-summary: What an unslop pass would change in Solstice's UI text and look, researched 2026-12-01 (brief 11, nothing changed). The words are nearly clean (17 Change, 6 Owner, 13 Keep of 36 findings; no AI vocabulary, exclamation mark, emoji or curly quote; the tells are em dashes in messages, 2 colon connectors, 2 passives, 1 pair of names, and a few names that drift from the glossary). The look is clean (detector 0 hits on 56 files, with and without config; 18 judged findings, 3 Change, 3 Owner, 12 Keep). The Change rows wait in the todo for the owner's go.
-updated: 2026-12-01
+summary: What an unslop pass changed in Solstice's UI text and look: researched 2026-12-01 (brief 11; 17 Change, 6 Owner, 13 Keep of 36 word findings; detector 0 hits on 56 files, 3 Change, 3 Owner, 12 Keep of 18 look findings), built 2026-12-08 (brief 33) with the recommendation on all six owner calls, the linter messages included. What was kept, and why, is here.
+updated: 2026-12-08
 ---
 
 # AI tells in Solstice's text and look
@@ -184,20 +184,17 @@ No pattern number, so not counted above.
   `@font-face`, no link in `index.html`), so the app draws in the system fonts unless the visitor has them installed. Nothing in `corpus/wiki/` or `docs/` says
   they were meant to be self-hosted.
 
-## What the pass would do
+## Outcome (2026-12-08)
 
-- **Files (words and look).** Nine source files: `apps/web/src/ui/Toolbar.tsx`, `Inspector.tsx`, `RenderOverlay.tsx`,
-  `SceneDialogs.tsx`, `SceneTree.tsx`, `Viewport.tsx` (the dot only), `plan/ToolBar.tsx`,
-  `apps/web/src/lib/scene-source.ts` and `apps/api/src/features/scenes/errors.ts`.
-- **Tests that move.** Searched `apps/web/test`, `apps/api/test` and `packages/*/test` for each Change string and the
-  badge words (DOOR, WINDOW, PLACEMENT, ROOM, WALL). Two assert on a string: `apps/web/test/scene-source.test.tsx:267`
-  (the builder warning paragraph) and `apps/api/test/errors.test.ts:70` (the invalid id message). Nothing asserts on
-  the other 15 strings or on the badge text. Owner call 3 A adds `docs/getting-started.md:115` and `docs/images/shots.md:7`;
-  `apps/web/test/store.test.ts:82` calls `setStatus("12 model(s) loaded")` itself and does not read the Viewport's
-  string.
-- **Deploy.** The pass changes the web client, which ships with `node cli.ts solstice deploy` from the deploy checkout.
-  The API is undeployed (`decisions-api.md`), so its one message needs no server phase. Run `npm run check` once at
-  the end.
-- **Size.** Sonnet, two commits: the words (17 rows, two tests), then the three look rows. About 9 files. Owner calls
-  1, 4, 5 and 6 add nothing if the recommendations stand; call 3 adds two docs lines and two strings; call 2 adds a
-  package file set and a Sonnet commit of its own.
+The owner took the recommendation on all six calls; [brief 33](../briefs/done/33-unslop-the-ui-text-and-look.md) built
+it in three commits:
+
+- **The words.** The 17 Change rows as proposed, and call 3 A ("The API is not answering. Downloaded instead";
+  `` `${n} ${n === 1 ? "asset" : "assets"} loaded` ``) with their two docs lines. The two tests moved with their strings.
+- **The look.** The HUD dot is gone, the divider is 9.5 px, and the badge sets its capitals in CSS. Before and after in
+  [verify/2026-12-08-unslop](../verify/2026-12-08-unslop/).
+- **Call 2 A.** The 31 em dashes in the linter messages became a full stop and a capital, or a comma. "Cannot verify it
+  covers anything" reads "What it covers cannot be checked"; the roof overhang message, which chained two dashes, says
+  where the footprint and the walls beneath it span. Eight lint test assertions moved.
+- **Calls 1, 4, 5 and 6 A.** The plain words stay ([glossary.md](glossary.md) notes them), and so do the type scale,
+  the two button voices and the glyph icons. The "Found while reading" items above are untouched.

@@ -53,7 +53,7 @@ export async function openScene(id: string): Promise<boolean> {
       setLoadError(`The API did not return ${id}.scene.json`);
       return false;
     }
-    setAlert(`The API did not return ${id}.scene.json — opened the bundled copy`);
+    setAlert(`The API did not return ${id}.scene.json. Opened the bundled copy`);
   }
 
   const scene = sceneById(id) ?? sceneById(DEFAULT_SCENE_ID);
@@ -85,12 +85,12 @@ export async function saveOpenScene(): Promise<void> {
   const doc = getState().document;
   if (doc === null) return;
   if (lintScene(doc).some((f) => f.severity === "error")) {
-    setStatus("Not saved — the document has errors");
+    setStatus("Not saved. The document has errors");
     return;
   }
   if (apiBase() === "") {
     download(doc);
-    setStatus("No API in this build — downloaded instead");
+    setStatus("No API in this build. Downloaded instead");
     return;
   }
   setStatus("Saving…");
@@ -101,18 +101,18 @@ export async function saveOpenScene(): Promise<void> {
       setStatus(`Saved · ${outcome.bytes} bytes`);
       return;
     case "stale":
-      setAlert(`Not saved — ${doc.id}.scene.json changed on disk since it was opened`);
+      setAlert(`Not saved. ${doc.id}.scene.json changed on disk since it was opened`);
       setDialog({ kind: "stale" });
       return;
     case "unreachable":
       download(doc);
-      setStatus("API unreachable — downloaded instead");
+      setStatus("The API is not answering. Downloaded instead");
       return;
     default:
       setStatus(
         outcome.kind === "refused"
-          ? `API refused the save (${outcome.status})${outcome.message === "" ? "" : `: ${outcome.message}`}`
-          : "API refused the save",
+          ? `The API refused the save (${outcome.status})${outcome.message === "" ? "" : `: ${outcome.message}`}`
+          : "The API refused the save",
       );
   }
 }

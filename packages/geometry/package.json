@@ -14,7 +14,6 @@
     "build": "tsc --build"
   },
   "dependencies": {
-    "@dimforge/rapier3d-compat": "0.20.0",
     "@solstice/schema": "0.1.0",
     "three": "0.185.1",
     "three-bvh-csg": "0.0.18",

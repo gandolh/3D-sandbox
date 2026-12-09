@@ -69,7 +69,7 @@ export function RenderOverlay({ progress, onCancel }: { progress: RenderProgress
         ref={cancel}
         type="button"
         onClick={onCancel}
-        title="Stop this render — Escape also works"
+        title="Stop this render. Escape also works"
         className="shrink-0 rounded-sm border border-line bg-panel px-3 py-1.5 text-[12px] font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         Cancel <span className="text-subtle">Esc</span>

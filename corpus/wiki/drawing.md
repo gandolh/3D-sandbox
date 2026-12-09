@@ -1,6 +1,6 @@
 ---
-summary: How drawing the house in the browser works (built 2026-10-27) — the plan view and its shared linework, undo and redo with grouped steps, the Wall tool's exact corners and snap order, doors, windows, rooms and floors (the linter as the fit check, faces from split walls), and New house with scenes read from the API; the calls made while building, and how walls meet at their ends (mitred, 2026-11-03).
-updated: 2026-11-03
+summary: How drawing the house in the browser works (built 2026-10-27) — the plan view and its shared linework, undo and redo with grouped steps, the Wall tool's exact corners and snap order, doors, windows, rooms and floors (the linter as the fit check, faces from split walls), and New house with scenes read from the API; the calls made while building, how walls meet at their ends (mitred, 2026-11-03), and what the printed sheet draws: attached walls, low walls as seen, veranda posts (2026-12-08).
+updated: 2026-12-08
 ---
 
 # Drawing the house
@@ -24,7 +24,8 @@ level with no walls and refits its sheet on every call.
 - **It draws every wall on the level**, boundary walls included, since this is
   where walls are selected; Fit on Greenhollow frames the whole plot. A level
   change keeps the view. Line weights are the sheet's, doubled, with a 0.6 px
-  floor; room labels drop out when the room is narrower than its name. Slabs are
+  floor; a room label sits at the sheet's `labelPoint` (inside an L-shaped room too,
+  2026-12-08) and drops out when the room is narrower than its name. Slabs are
   drawn faintly so a floor can be selected.
 - **Selection** resolves to the `data-entity` of the mark under the click: an
   opening wins over its wall, a room sits under both, bare ground clears.
@@ -143,3 +144,15 @@ square and left a notch outside every corner.
   Greenhollow starts with `materials-are-used` warnings until it uses them.
 - With no API in the build, or the API stopped, the bundled scenes still open
   and New house is disabled with the reason in its title.
+
+## What the printed sheet draws (2026-12-08)
+
+The 1:100 sheet draws a building, not the plot. `subjectWalls` takes the envelope (the wall group, joined at shared
+ends, enclosing the largest box), every wall inside its box, and since 2026-12-08 every group with an end within half
+the envelope's thickest wall of that box: a porch's walls start on the house's outer face, a garage, greenhouse or
+boundary wall stands clear. A wall lower than the cut plane is seen, not cut: its outline at `WEIGHT.seen`, no poché,
+broken where an opening runs its full height, and no door symbol in that gap. A `veranda` run whose path lies on the
+sheet, and whose posts the level's cut plane crosses, draws each post as a cut square of the run's width;
+`verandaPosts` in `@solstice/schema` gives the stations, and the 3D veranda reads the same bay count. The overall
+dimension strings measure everything drawn, so Greenhollow's ground sheet reads 15230 across with its porch posts.
+Other runs, placements, fixtures, roofs and slabs stay off the sheet.

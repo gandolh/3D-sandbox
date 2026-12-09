@@ -69,7 +69,7 @@ export function Toolbar({ onSave }: { onSave: () => void }) {
           disabled={rendering}
           title={
             duringRender ??
-            (apiState === "up" ? "Which scene is open — the files the API serves" : "Which scene is open")
+            (apiState === "up" ? "Which scene is open, from the files the API serves" : "Which scene is open")
           }
           className="bg-panel px-2 py-[3px] font-mono text-[11.5px] text-muted"
         />
@@ -210,11 +210,11 @@ export function Toolbar({ onSave }: { onSave: () => void }) {
               try {
                 directory = await pickRenderDirectory();
               } catch {
-                setStatus("Render queue cancelled — no folder chosen");
+                setStatus("Render queue cancelled, no folder chosen");
                 return;
               }
               if (directory === null) {
-                setStatus("This browser cannot write a folder — images may be blocked after the first");
+                setStatus("This browser cannot write a folder. Images may be blocked after the first");
               }
               window.dispatchEvent(
                 new CustomEvent("solstice:render", {
@@ -223,7 +223,7 @@ export function Toolbar({ onSave }: { onSave: () => void }) {
               );
             })();
           }}
-          title={`Path-trace all ${String(shots.length)} shots in order — ${String(
+          title={`Path-trace all ${String(shots.length)} shots in order. ${String(
             estimateQueue(renderQueue(shots)).samples,
           )} samples, about ${formatDuration(
             estimateQueue(renderQueue(shots)).seconds,

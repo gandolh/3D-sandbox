@@ -21,7 +21,7 @@ export const runIsWellFormed: Rule = {
             rule: "run-is-well-formed",
             severity: "error",
             path: `${path}.path[${j}]`,
-            message: `${run.kind} "${run.id}" repeats the same point at index ${j} — a zero-length segment generates nothing`,
+            message: `${run.kind} "${run.id}" repeats the same point at index ${j}. A zero-length segment generates nothing`,
           });
         }
         length += step;
@@ -32,7 +32,7 @@ export const runIsWellFormed: Rule = {
           rule: "run-is-well-formed",
           severity: "error",
           path,
-          message: `veranda "${run.id}" has posts ${run.width.toFixed(2)} m square — a veranda post is ${POST_WIDTH} m to ${VERANDA_POST_MAX} m across`,
+          message: `veranda "${run.id}" has posts ${run.width.toFixed(2)} m square. A veranda post is ${POST_WIDTH} m to ${VERANDA_POST_MAX} m across`,
         });
       }
 
@@ -41,7 +41,7 @@ export const runIsWellFormed: Rule = {
           rule: "run-is-well-formed",
           severity: "warning",
           path,
-          message: `${run.kind} "${run.id}" is ${run.width.toFixed(2)} m wide, which is narrower than its own posts — both rows land in the same place`,
+          message: `${run.kind} "${run.id}" is ${run.width.toFixed(2)} m wide, which is narrower than its own posts. Both rows land in the same place`,
         });
       }
 
@@ -50,7 +50,7 @@ export const runIsWellFormed: Rule = {
           rule: "run-is-well-formed",
           severity: "warning",
           path,
-          message: `${run.kind} "${run.id}" has a post spacing of ${run.spacing} m over a ${length.toFixed(1)} m path — it will have posts only at its ends`,
+          message: `${run.kind} "${run.id}" has a post spacing of ${run.spacing} m over a ${length.toFixed(1)} m path. It will have posts only at its ends`,
         });
       }
 
@@ -59,7 +59,7 @@ export const runIsWellFormed: Rule = {
           rule: "run-is-well-formed",
           severity: "warning",
           path,
-          message: `pergola "${run.id}" is ${run.height.toFixed(2)} m tall — you cannot walk under it`,
+          message: `pergola "${run.id}" is ${run.height.toFixed(2)} m tall. You cannot walk under it`,
         });
       }
 
@@ -68,7 +68,7 @@ export const runIsWellFormed: Rule = {
           rule: "run-is-well-formed",
           severity: "warning",
           path,
-          message: `${run.kind} "${run.id}" has a climber, but only a pergola carries one — it will not be generated`,
+          message: `${run.kind} "${run.id}" has a climber, but only a pergola carries one. It will not be generated`,
         });
       }
     });

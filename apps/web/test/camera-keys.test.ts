@@ -161,7 +161,7 @@ describe("aboveGround", () => {
 
 describe("startsFly", () => {
   const plain = { ctrlKey: false, altKey: false, metaKey: false };
-  const free = { editsText: false, takesSpace: false, planOpen: false };
+  const free = { editsText: false, takesSpace: false, planOpen: false, takesLetters: false };
 
   it("accepts every fly key and refuses others", () => {
     for (const code of ["KeyW", "KeyA", "KeyS", "KeyD", "KeyE", "KeyQ", "Space", "ShiftLeft", "ShiftRight"]) {
@@ -203,6 +203,15 @@ describe("startsFly", () => {
     expect(startsFly({ code: "Space", ...plain }, onButton)).toBe(false);
     expect(startsFly({ code: "KeyW", ...plain }, onButton)).toBe(true);
     expect(startsFly({ code: "ControlLeft", ...plain, ctrlKey: true }, onButton)).toBe(true);
+  });
+
+  it("leaves the letter keys to a focused select, and only the letter keys", () => {
+    const onSelect = { ...free, takesLetters: true };
+    for (const code of ["KeyW", "KeyA", "KeyS", "KeyD", "KeyE", "KeyQ"]) {
+      expect(startsFly({ code, ...plain }, onSelect)).toBe(false);
+    }
+    expect(startsFly({ code: "ShiftLeft", ...plain }, onSelect)).toBe(true);
+    expect(startsFly({ code: "ControlLeft", ...plain, ctrlKey: true }, onSelect)).toBe(true);
   });
 
   it("ignores every key while the plan is open", () => {

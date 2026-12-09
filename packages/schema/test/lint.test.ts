@@ -834,7 +834,7 @@ describe("run-is-well-formed, a veranda", () => {
     const found = veranda({ width });
     expect(found).toHaveLength(1);
     expect(found[0]!.severity).toBe("error");
-    expect(found[0]!.message).toMatch(/a veranda post is 0\.08 m to 0\.5 m across/);
+    expect(found[0]!.message).toMatch(/A veranda post is 0\.08 m to 0\.5 m across/);
   });
 
   it("still warns about a spacing longer than the whole path", () => {
@@ -934,7 +934,7 @@ describe("roof-covers-walls, a shed roof", () => {
     const found = shedFindings({ fall });
     expect(found).toHaveLength(1);
     expect(found[0]!.severity).toBe("error");
-    expect(found[0]!.message).toMatch(/a fall is a multiple of 90°/);
+    expect(found[0]!.message).toMatch(/A fall is a multiple of 90°/);
   });
 
   it.each([-180, 540])("accepts a fall of %f°, the same bearing as 180", (fall) => {
@@ -947,7 +947,7 @@ describe("roof-covers-walls, a shed roof", () => {
     const found = lint(doc).filter((f) => f.rule === "roof-covers-walls");
     expect(found).toHaveLength(1);
     expect(found[0]!.severity).toBe("warning");
-    expect(found[0]!.message).toMatch(/is gable but has a fall of 90° — the fall is ignored/);
+    expect(found[0]!.message).toMatch(/is gable but has a fall of 90°\. The fall is ignored/);
   });
 
   it("holds a shed over the walls to its overhang, as a flat roof is held", () => {
@@ -1067,7 +1067,7 @@ describe("fixture-in-a-room", () => {
     expect(f[0]!.path).toBe("subject.fixtures[0]");
     expect(f[0]!.entities).toEqual(["rug"]);
     expect(f[0]!.message).toBe(
-      'rug "rug" is not inside any room on level "L1" — a fixture is fitted to a room, so its footprint stays within one',
+      'rug "rug" is not inside any room on level "L1". A fixture is fitted to a room, so its footprint stays within one',
     );
   });
 
@@ -1077,13 +1077,13 @@ describe("fixture-in-a-room", () => {
 
   it("says so when the level it stands on has no rooms", () => {
     const f = found(fitted([{ id: "w", kind: "wardrobe", position: [1, 0, 1], material: "wall" }], []));
-    expect(f[0]!.message).toBe('wardrobe "w" stands on level "L1", which has no rooms — a fixture is fitted to a room');
+    expect(f[0]!.message).toBe('wardrobe "w" stands on level "L1", which has no rooms. A fixture is fitted to a room');
   });
 
   it("says so when it stands on no level", () => {
     const f = found(fitted([{ id: "w", kind: "wc", position: [1, -1, 1], material: "wall" }]));
     expect(f[0]!.message).toBe(
-      'wc "w" stands at y = -1.00 m, on no level — a fixture is fitted to a room on the level it stands on',
+      'wc "w" stands at y = -1.00 m, on no level. A fixture is fitted to a room on the level it stands on',
     );
   });
 });
@@ -1094,7 +1094,7 @@ describe("fixture-clear-of-walls", () => {
   it("warns about a wardrobe pushed into a wall, naming the wall and the overlap", () => {
     const f = found(fitted([{ id: "w", kind: "wardrobe", position: [1.06, 0, 7.7], rotationY: 90, material: "wall" }]));
     expect(f.map((x) => x.message)).toEqual([
-      'wardrobe "w" overlaps wall "W-03" by 0.14 m² in plan — a fitted fixture stands against a wall, not in it',
+      'wardrobe "w" overlaps wall "W-03" by 0.14 m² in plan. A fitted fixture stands against a wall, not in it',
     ]);
     expect(f[0]!.severity).toBe("warning");
   });
@@ -1117,7 +1117,7 @@ describe("fixture-finish-is-drawn", () => {
     const f = found(fitted([{ id: "w", kind: "wc", position: [1, 0, 1], material: "wall", finish: "oak" }]));
     expect(f).toHaveLength(1);
     expect(f[0]!.path).toBe("subject.fixtures[0].finish");
-    expect(f[0]!.message).toBe('wc "w" has a finish, but a wc is drawn in one material — it will not be used');
+    expect(f[0]!.message).toBe('wc "w" has a finish, but a wc is drawn in one material. It will not be used');
   });
 
   it.each(["base-units", "bed", "shower", "basin"] as const)("takes a finish on a %s", (kind) => {

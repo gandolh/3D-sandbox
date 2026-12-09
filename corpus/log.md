@@ -1818,3 +1818,71 @@ after `bash assets-src/download.sh`. Brief: [22](briefs/done/22-the-bedrooms-and
 ## 2026-12-04: Fixtures can be picked, moved and inspected
 
 `findEntity` and `translateEntity` know fixtures, so a click on a worktop selects it and the gizmo drag moves it (one `Move <id>` undo step; Viewport and the engine are unchanged). The scene tree lists them under "Fixtures" and the Inspector shows id, kind, size, material and finish read-only. Checked in the dev app on Greenhollow at 1280x800 (light): a click on `k-base-window` selected it, a gizmo drag moved it and raised the two fixture warnings, one Ctrl+Z put it back. At 390x844 (dark) the app still has no phone width (the canvas is 0 px wide), so that shot shows the tree and Inspector only. Folded into [decisions-interiors.md](wiki/decisions-interiors.md), since decisions-web.md is at the page limit. Shots in [verify/2026-12-02-fixture-editor](verify/2026-12-02-fixture-editor/). Ships with the next `node cli.ts solstice deploy`. Brief: [23](briefs/done/23-fixtures-can-be-picked-moved-and-inspected.md).
+
+## 2026-12-08: Letter keys on a focused select stop flying the camera
+
+With a closed Select trigger focused, W, A, S, D, E and Q both moved the camera and ran the select's typeahead (E on
+the scene picker picked Elmsgate and flew up). `startsFly` now leaves those six codes to a target that `takesLetters`,
+which joins the key context `togglesWalk` already read; Space, Shift and Ctrl are unchanged. Two tests, one per
+layer. brief-board was not updated: the `brief-board` command is not installed in this cloud session. Folded into
+[status.md](wiki/status.md). Ships with the next `node cli.ts solstice deploy`. Brief:
+[27](briefs/done/27-letter-keys-on-a-focused-select-do-not-fly.md).
+
+## 2026-12-08: The plan view labels an L-shaped room inside it
+
+The editor's plan view put each room label at its bounding-box centre, so Greenhollow's L-shaped hall wrote HALL over
+the bathroom. `LevelDrawing.tsx` now uses `labelPoint`, which the printed sheet already used: the centre when it is
+inside the room, else the pole of inaccessibility. One test with an L-shaped and a rectangular room. Folded into
+[status.md](wiki/status.md). Shots in [verify/2026-12-08-plan-label](verify/2026-12-08-plan-label/). Ships with the
+next `node cli.ts solstice deploy`. Brief: [28](briefs/done/28-the-plan-view-labels-an-l-shaped-room-inside-it.md).
+
+## 2026-12-08: The front roses stay out of the house
+
+Greenhollow's `roses-west` field ran 1.15 m past the front wall's outer face, and two of its nine shrubs landed in
+Bedroom 1 and in the wall. Both rose fields now exclude the house's outer outline (`HOUSE_OUTSIDE`). The west field
+draws 8 shrubs, all reshuffled, since the first point of its stream was one of the two inside; the east field never
+reached the house and its shrubs are unchanged. Only the two `exclude` lists changed in the scene file. Folded into
+[status.md](wiki/status.md). Shots in [verify/2026-12-08-roses](verify/2026-12-08-roses/). Ships with the next
+`node cli.ts solstice deploy`. Brief: [29](briefs/done/29-the-front-roses-stay-out-of-the-house.md).
+
+## 2026-12-08: Blended glass with no alpha draws as clear glazing
+
+`hanging_picture_frame_02`'s glass is `alphaMode: BLEND` with a JPEG colour map and no alpha anywhere, so it drew as an
+opaque black panel over the painting. `prepareAsset` now turns such a material (transparent, no depth write, opacity 1,
+no alpha map, no transmission, a JPEG or no colour map) into glazing at 0.1 opacity, and its mesh casts no shadow. Of
+the downloaded models it also catches `electric_stove`'s oven door, which now shows the oven inside. Ten tests in a new
+`glazing.test.ts`. No scene changed; the frame is not placed back (the owner was asked on the board what the free
+slot takes). Folded into [decisions-interiors.md](wiki/decisions-interiors.md) and [status.md](wiki/status.md). Shots
+in [verify/2026-12-08-glazing](verify/2026-12-08-glazing/). Ships with the next `node cli.ts solstice deploy`. Brief:
+[30](briefs/done/30-blended-glass-with-no-alpha-draws-as-clear-glazing.md).
+
+## 2026-12-08: The plan sheet draws the porch
+
+The 1:100 sheet drew only the house envelope and the walls inside its box, so Greenhollow's prispă was missing. A wall
+group that reaches the envelope's outer faces now joins the sheet; a wall lower than the cut is drawn as seen (outline
+only, broken at full-height gaps, no door symbol); a veranda's posts are drawn as cut squares where the cut plane
+crosses them, from `verandaPosts`, a new station function in `@solstice/schema` that the 3D veranda shares. Only
+Greenhollow's ground snapshot moved; it now measures 15230 across with the posts. Folded into
+[drawing.md](wiki/drawing.md) and [status.md](wiki/status.md). Sheets in
+[verify/2026-12-08-plan-porch](verify/2026-12-08-plan-porch/). Brief: [31](briefs/done/31-the-plan-sheet-draws-the-porch.md).
+
+## 2026-12-08: The lowered rules and flags go back to the house defaults
+
+`SunVector` moved to `packages/solar/src/vector.ts`, so `sky-map.ts` no longer imports the index that re-exports it
+and `.dependency-cruiser.cjs` only extends the preset. `@dimforge/rapier3d-compat` left `packages/geometry` and its
+knip entry went. The plan tools stopped writing refs during render: key listeners read state through `useEffectEvent`
+and the resets run while rendering through a new `useChanged` hook, so the ESLint block that lowered the compiler
+rules is gone. The tool tests pass unchanged, two new ones pin today's behaviour, and a 44-step Playwright drive of
+the dev app gave the same tool state before and after. Folded into [decisions.md](wiki/decisions.md) and
+[status.md](wiki/status.md). brief-board was not available in this session. Brief:
+[32](briefs/done/32-the-lowered-rules-and-flags-go-back-to-the-house-defaults.md).
+
+## 2026-12-08: Unslop the UI text and look
+
+The 17 text rows from [ai-tells.md](wiki/ai-tells.md) and owner call 3 shipped as proposed: em dashes out of messages,
+the two colon connectors and the two passives rewritten, "The API refused the save", "The API is not answering", and
+"N assets loaded" with its docs lines. The HUD dot went, the "Context · instanced" divider went to 9.5 px, and the
+Inspector's badge sets its capitals in CSS. Call 2: the 31 em dashes in the linter's messages went too, two of them
+reworded. Call 1 kept the plain words and noted them in [glossary.md](wiki/glossary.md). Shots in
+[verify/2026-12-08-unslop](verify/2026-12-08-unslop/). brief-board was not available in this session. Ships with the
+next `node cli.ts solstice deploy`. Brief: [33](briefs/done/33-unslop-the-ui-text-and-look.md).
