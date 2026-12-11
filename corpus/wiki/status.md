@@ -35,6 +35,7 @@ A placed model's blended glass with no alpha source draws as clear glazing at 0.
 The printed plan sheet draws a porch: walls attached to the house join it, a wall below the cut is drawn as a seen outline with its gaps, and a veranda's posts as cut squares; Greenhollow's ground sheet shows its prispă and measures 15230 across (brief 31, 2026-12-08); see [drawing.md](drawing.md). The other sheets are unchanged.
 The lowered rules and flags are back to the house defaults: `no-circular` is an error again (`SunVector` has its own module in `packages/solar`), the plan tools write no ref during render and the React compiler rules are errors there, and `packages/geometry` no longer declares the physics engine (brief 32, 2026-12-08). The tools behave as before.
 The UI's messages and the linter's lost their em dashes, the HUD dot and the 8.5 px divider are gone, and a save with no API says "The API is not answering. Downloaded instead" (brief 33, 2026-12-08); see [ai-tells.md](ai-tells.md). Ships with the next `node cli.ts solstice deploy`.
+A picture frame hangs over Bedroom 1's headboard in place of three plates, and the living room's three plates stand on the dresser's first shelf (brief 35, 2026-12-11); see [assets.md](assets.md). Ships with the next `node cli.ts solstice deploy` after `bash assets-src/download.sh`.
 
 ## Where things stand
 

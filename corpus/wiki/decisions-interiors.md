@@ -62,6 +62,8 @@ Greenhollow's day rooms were furnished by these rules, and the bedrooms follow t
   bounds. To hang a flat model face-out on a wall: `rotationX` 90, `rotationY` facing into the room, `position` at the
   wall face plus `OFF_WALL` along that facing, its y the model's centre height. A turn about y on a hung model swings an
   edge into the wall, so hung models face the wall square.
+- **An upright model hung on a wall needs half its depth more** (2026-12-11): with no tilt its `position` is the footprint's
+  centre, not its back, so Greenhollow's picture frame stands at the wall face plus `OFF_WALL` plus half of 0.033 m.
 - **Blended glass with no alpha source is glazing** (2026-12-08). `GLTFLoader` turns `alphaMode: BLEND` into
   `transparent` with no depth write and keeps the opacity at the base colour's alpha. When that is 1, there is no
   `alphaMap`, no transmission, and the colour map is absent or a JPEG (`texture.userData.mimeType`), nothing can lower

@@ -10,9 +10,9 @@
 
 Checked against the code on 2026-12-11.
 
-- **Bedroom 1.** [Task 22](../done/22-the-bedrooms-and-the-bathroom-are-furnished.md) planned `hanging_picture_frame_02` above the
+- **Bedroom 1.** [Task 22](22-the-bedrooms-and-the-bathroom-are-furnished.md) planned `hanging_picture_frame_02` above the
   headboard and swapped it for three carved plates only because its glass drew as a black panel; the frame left the
-  scene, `assets/verified.json` and the download script. [Task 30](../done/30-blended-glass-with-no-alpha-draws-as-clear-glazing.md)
+  scene, `assets/verified.json` and the download script. [Task 30](30-blended-glass-with-no-alpha-draws-as-clear-glazing.md)
   fixed the glass (`isBlendWithoutAlpha` in `packages/geometry/src/assets.ts`: a blend with no alpha source draws at
   opacity 0.1). Today `scenes/src/greenhollow.ts` hangs `plate-bed-1..3` through the `bedPlate` helper
   (lines 536-538, 580-582) at `BED_PLATE_CENTRE` 1.45 m on the chimney breast's face, centred on `BED_1_X`, 0.31 m apart.
@@ -106,3 +106,20 @@ down, and the living room's three plates "stand upright on the dresser's first s
 
 - Look at the after shots.
 - `bash assets-src/download.sh`, then `node cli.ts solstice deploy` from the vps-deploy checkout.
+
+## Outcome (2026-12-11)
+
+Built in 22b31e5, Ready for deploy, with the brief's numbers and one correction.
+
+- **The frame's z.** A placement with no tilt is centred on its depth, unlike a tilted plate, whose back lies on
+  `position`. At the brief's z the back would have been 3.5 mm off the wall, so half the frame's 0.033 m is added and its
+  back stands 0.02 m off. The painting is on the model's +z, so `FACES_SOUTH` turns it into the room.
+- **The dresser.** Rays cast through its mesh give the brief's numbers: shelf top 1.5792, the next shelf's underside
+  1.8719, and a solid back panel whose face is at the boards' back edge. The plates stand 2 mm in front of it.
+- **The asset list.** The scene build refuses a model that `assets/verified.json` does not list, and the list is made from
+  the built scenes, so the slug was typed in once and then overwritten by `npm run assets`. One model added, none dropped:
+  371.9 MB in 38 assets before, 374.0 MB in 39 after. `download-heavy.sh` is left as it was.
+- **Shots** in [verify/2026-12-11-frame-and-plates](../../verify/2026-12-11-frame-and-plates/), 1280x800 light, No roofs,
+  12:30: both rooms before and after, and closes of the frame and the shelf after. The hutch is in shade at that hour, so
+  the plates are dark there; from the side they stand on the board and clear the shelf above.
+- **Checks.** `npm run check` exits 0, the Bedroom 2 walker test with it. Not seen: a path-traced render.
