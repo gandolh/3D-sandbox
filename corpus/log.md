@@ -1886,3 +1886,11 @@ Inspector's badge sets its capitals in CSS. Call 2: the 31 em dashes in the lint
 reworded. Call 1 kept the plain words and noted them in [glossary.md](wiki/glossary.md). Shots in
 [verify/2026-12-08-unslop](verify/2026-12-08-unslop/). brief-board was not available in this session. Ships with the
 next `node cli.ts solstice deploy`. Brief: [33](briefs/done/33-unslop-the-ui-text-and-look.md).
+
+## 2026-12-11: Brief 35 filed, the frame over the bed and the plates on the blidar
+
+Task 35 puts `hanging_picture_frame_02` back over Bedroom 1's headboard (task 30's glazing rule fixed its glass) in place
+of the three carved plates, and stands the living room's three plates on the dresser's first shelf. The owner asked for
+a third part, that picking a shot hands the keys to the view; it was already built (`focusAfterPick` on the shot menu,
+tested in `apps/web/test/shot-menu-focus.test.tsx`), so it is not in the brief. Brief: [35](briefs/todo/35-the-frame-hangs-over-the-bed-and-the-plates-stand-on-the-blidar.md).
+
