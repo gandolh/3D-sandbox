@@ -37,3 +37,14 @@ Read on 2026-12-11 with the library's `scripts/list-install-scripts.mjs` over ea
 - [ ] `npm ci` exits 0 in each folder with the setting on, and an approved binding loads (its tests pass).
 - [ ] `npm run check` at the root: each passes.
 - [ ] `vendor/house-style/` at 1.7.0.
+
+## Outcome (2026-12-11)
+
+Built in 6aaf15b. `vendor/house-style/` is at 1.7.0. Each folder with a lockfile has
+`strict-allow-scripts=true`:
+
+- root: no dependency has an install script, so no `allowScripts` list
+
+No image here. No lockfile moved.
+
+**Checks run:** `npm ci` in each folder and `npm run check` (exit 0). **Owner steps:** none; the next image build or install picks it up.

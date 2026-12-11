@@ -1894,3 +1894,6 @@ of the three carved plates, and stands the living room's three plates on the dre
 a third part, that picking a shot hands the keys to the view; it was already built (`focusAfterPick` on the shot menu,
 tested in `apps/web/test/shot-menu-focus.test.tsx`), so it is not in the brief. Brief: [35](briefs/todo/35-the-frame-hangs-over-the-bed-and-the-plates-stand-on-the-blidar.md).
 
+## [2026-12-11] done | Task 34: dependency install scripts run only when approved
+
+6aaf15b. house-style 1.7.0: `npm ci` fails on an install script `package.json` has not reviewed. root: no dependency has an install script, so no `allowScripts` list. See [the brief](briefs/done/34-house-style-1-7-0-install-scripts-run-only-when-approved.md).
