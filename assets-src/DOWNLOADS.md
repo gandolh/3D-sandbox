@@ -27,6 +27,7 @@ Run `bash assets-src/download.sh` to fetch everything into place.
 | `polyhaven/dining_table` | model | 5 file(s), 8.6 MB | greenhollow |
 | `polyhaven/electric_stove` | model | 5 file(s), 5.9 MB | greenhollow |
 | `polyhaven/floor_tiles_08` | material | 4 file(s), 4.0 MB | greenhollow |
+| `polyhaven/hanging_picture_frame_02` | model | 8 file(s), 2.1 MB | greenhollow |
 | `polyhaven/leafy_grass` | material | 4 file(s), 16.7 MB | greenhollow, villa-carpathia |
 | `polyhaven/oak_wood_planks` | material | 4 file(s), 9.2 MB | greenhollow |
 | `polyhaven/outdoor_table_chair_set_01` | model | 8 file(s), 3.1 MB | elmsgate, greenhollow |
@@ -66,4 +67,4 @@ times, and a BVH has to be built over it either way. These want decimating to a
 scatter LOD first. `download.sh` skips them; `download-heavy.sh` fetches them
 if you want the originals to decimate from.
 
-Fetched by `download.sh`: **371.9 MB** across 38 assets.
+Fetched by `download.sh`: **374.0 MB** across 39 assets.

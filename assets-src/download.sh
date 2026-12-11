@@ -157,6 +157,23 @@ fetch_one 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/floor_tiles_0
 fetch_one 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/floor_tiles_08/floor_tiles_08_arm_2k.jpg' 'polyhaven/floor_tiles_08/floor_tiles_08_arm_2k.jpg' 368629
 fetch_one 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/floor_tiles_08/floor_tiles_08_disp_2k.jpg' 'polyhaven/floor_tiles_08/floor_tiles_08_disp_2k.jpg' 427589
 
+echo '→ polyhaven/hanging_picture_frame_02'
+mkdir -p 'polyhaven/hanging_picture_frame_02'
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/hanging_picture_frame_02/hanging_picture_frame_02_2k.gltf' 'polyhaven/hanging_picture_frame_02/hanging_picture_frame_02_2k.gltf' 6433
+mkdir -p 'polyhaven/hanging_picture_frame_02/textures'
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/hanging_picture_frame_02/hanging_picture_frame_02_diff_2k.jpg' 'polyhaven/hanging_picture_frame_02/textures/hanging_picture_frame_02_diff_2k.jpg' 582791
+mkdir -p 'polyhaven/hanging_picture_frame_02/textures'
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/hanging_picture_frame_02/hanging_picture_frame_02_artwork_diff_2k.jpg' 'polyhaven/hanging_picture_frame_02/textures/hanging_picture_frame_02_artwork_diff_2k.jpg' 432108
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/hanging_picture_frame_02/hanging_picture_frame_02.bin' 'polyhaven/hanging_picture_frame_02/hanging_picture_frame_02.bin' 115080
+mkdir -p 'polyhaven/hanging_picture_frame_02/textures'
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/hanging_picture_frame_02/hanging_picture_frame_02_arm_2k.jpg' 'polyhaven/hanging_picture_frame_02/textures/hanging_picture_frame_02_arm_2k.jpg' 419233
+mkdir -p 'polyhaven/hanging_picture_frame_02/textures'
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/hanging_picture_frame_02/hanging_picture_frame_02_nor_gl_2k.jpg' 'polyhaven/hanging_picture_frame_02/textures/hanging_picture_frame_02_nor_gl_2k.jpg' 245446
+mkdir -p 'polyhaven/hanging_picture_frame_02/textures'
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/hanging_picture_frame_02/hanging_picture_frame_02_artwork_roughness_2k.jpg' 'polyhaven/hanging_picture_frame_02/textures/hanging_picture_frame_02_artwork_roughness_2k.jpg' 222104
+mkdir -p 'polyhaven/hanging_picture_frame_02/textures'
+fetch_one 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/hanging_picture_frame_02/hanging_picture_frame_02_artwork_nor_gl_2k.jpg' 'polyhaven/hanging_picture_frame_02/textures/hanging_picture_frame_02_artwork_nor_gl_2k.jpg' 214002
+
 echo '→ polyhaven/leafy_grass'
 mkdir -p 'polyhaven/leafy_grass'
 fetch_one 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leafy_grass/leafy_grass_diff_2k.jpg' 'polyhaven/leafy_grass/leafy_grass_diff_2k.jpg' 4766204

@@ -302,10 +302,10 @@ const SOFA_Z = SOFA_FRONT - 0.787 / 2;
 
 const DRESSER_X = -1.2;
 const DRESSER_Z = NIGHT_N - OFF_WALL - 0.729 / 2;
-const DRESSER_WEST = DRESSER_X - 0.997 / 2;
-const PLATES_X = (CHIMNEY_E + DRESSER_WEST) / 2;
+const DRESSER_SHELF_TOP = 1.579;
+const DRESSER_SHELF_BACK = NIGHT_N - 0.053;
+const PLATE_HEIGHT = 0.269;
 const PLATE_CENTRE = 1.6;
-const PLATE_Z = NIGHT_N - OFF_WALL;
 const PLATE_SPACING = 0.31;
 const FACE_OUT = 90;
 
@@ -356,7 +356,8 @@ const NIGHTSTAND_FRONT = NIGHTSTAND_Z + NIGHTSTAND_DEPTH / 2;
 const BEDSIDE_RUG_WIDTH = 0.7;
 const BEDSIDE_RUG_LENGTH = 1.6;
 const BEDSIDE_RUG_NORTH = NIGHTSTAND_FRONT + 0.06;
-const BED_PLATE_CENTRE = 1.45;
+const BED_FRAME_BOTTOM = 1.2;
+const BED_FRAME_DEPTH = 0.033;
 const WARDROBE_DEPTH = 0.6;
 const WARDROBE_1_WIDTH = 0.9;
 
@@ -531,10 +532,12 @@ const hung = (id: string, model: string, position: Spot, rotationY: number) => (
 });
 
 const plate = (id: string, dx: number) =>
-  hung(id, "carved_wooden_plate", [PLATES_X + dx, PLATE_CENTRE, PLATE_Z], FACES_NORTH);
-
-const bedPlate = (id: string, dx: number) =>
-  hung(id, "carved_wooden_plate", [BED_1_X + dx, BED_PLATE_CENTRE, BED_1_BREAST + OFF_WALL], FACES_SOUTH);
+  hung(
+    id,
+    "carved_wooden_plate",
+    [DRESSER_X + dx, DRESSER_SHELF_TOP + PLATE_HEIGHT / 2, DRESSER_SHELF_BACK - 0.002],
+    FACES_NORTH,
+  );
 
 const dayBedPlate = (id: string, dx: number) =>
   hung(id, "carved_wooden_plate", [DAY_BED_X + dx, PLATE_CENTRE, NIGHT_S + OFF_WALL], FACES_SOUTH);
@@ -577,9 +580,12 @@ const dayRooms = [
 
 const nightRooms = [
   placed("nightstand", "painted_wooden_nightstand", [NIGHTSTAND_X, ON_FLOOR, NIGHTSTAND_Z]),
-  bedPlate("plate-bed-1", -PLATE_SPACING),
-  bedPlate("plate-bed-2", 0),
-  bedPlate("plate-bed-3", PLATE_SPACING),
+  placed(
+    "frame-bed-1",
+    "hanging_picture_frame_02",
+    [BED_1_X, BED_FRAME_BOTTOM, BED_1_BREAST + OFF_WALL + BED_FRAME_DEPTH / 2],
+    FACES_SOUTH,
+  ),
   placed("day-bed", "vintage_day_bed", [DAY_BED_X, ON_FLOOR, DAY_BED_Z]),
   dayBedPlate("plate-day-bed-1", -DAY_BED_PLATE_SPACING / 2),
   dayBedPlate("plate-day-bed-2", DAY_BED_PLATE_SPACING / 2),

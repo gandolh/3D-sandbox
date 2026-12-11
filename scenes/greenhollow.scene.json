@@ -1272,9 +1272,9 @@
         "id": "plate-1",
         "asset": "polyhaven/carved_wooden_plate",
         "position": [
-          -2.63425,
-          1.6,
-          -24.479999999999997
+          -1.51,
+          1.7135,
+          -24.514999999999997
         ],
         "rotationY": 180,
         "rotationX": 90,
@@ -1284,9 +1284,9 @@
         "id": "plate-2",
         "asset": "polyhaven/carved_wooden_plate",
         "position": [
-          -2.32425,
-          1.6,
-          -24.479999999999997
+          -1.2,
+          1.7135,
+          -24.514999999999997
         ],
         "rotationY": 180,
         "rotationX": 90,
@@ -1296,9 +1296,9 @@
         "id": "plate-3",
         "asset": "polyhaven/carved_wooden_plate",
         "position": [
-          -2.01425,
-          1.6,
-          -24.479999999999997
+          -0.8899999999999999,
+          1.7135,
+          -24.514999999999997
         ],
         "rotationY": 180,
         "rotationX": 90,
@@ -1448,39 +1448,14 @@
         "scale": 1
       },
       {
-        "id": "plate-bed-1",
-        "asset": "polyhaven/carved_wooden_plate",
-        "position": [
-          -4.09,
-          1.45,
-          -24.029999999999998
-        ],
-        "rotationY": 0,
-        "rotationX": 90,
-        "scale": 1
-      },
-      {
-        "id": "plate-bed-2",
-        "asset": "polyhaven/carved_wooden_plate",
+        "id": "frame-bed-1",
+        "asset": "polyhaven/hanging_picture_frame_02",
         "position": [
           -3.7800000000000002,
-          1.45,
-          -24.029999999999998
+          1.2,
+          -24.013499999999997
         ],
         "rotationY": 0,
-        "rotationX": 90,
-        "scale": 1
-      },
-      {
-        "id": "plate-bed-3",
-        "asset": "polyhaven/carved_wooden_plate",
-        "position": [
-          -3.47,
-          1.45,
-          -24.029999999999998
-        ],
-        "rotationY": 0,
-        "rotationX": 90,
         "scale": 1
       },
       {
