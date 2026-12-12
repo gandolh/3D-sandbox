@@ -1901,3 +1901,7 @@ tested in `apps/web/test/shot-menu-focus.test.tsx`), so it is not in the brief. 
 ## [2026-12-11] done | Task 35: the picture frame hangs over the bed and the plates stand on the blidar
 
 22b31e5. `frame-bed-1` replaces the three plates over Bedroom 1's headboard, and `plate-1..3` stand on the dresser's first shelf. See [the brief](briefs/done/35-the-frame-hangs-over-the-bed-and-the-plates-stand-on-the-blidar.md).
+
+## [2026-12-12] todo | Task 36 filed: the checkbox and the sliders show their focus ring
+
+[36](briefs/todo/36-the-checkbox-and-the-sliders-show-their-focus-ring.md) takes `outline-none` out of three class lists. The fix the todo named doesn't work, checked by compiling it.
