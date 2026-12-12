@@ -1905,3 +1905,7 @@ tested in `apps/web/test/shot-menu-focus.test.tsx`), so it is not in the brief. 
 ## [2026-12-12] todo | Task 36 filed: the checkbox and the sliders show their focus ring
 
 [36](briefs/todo/36-the-checkbox-and-the-sliders-show-their-focus-ring.md) takes `outline-none` out of three class lists. The fix the todo named doesn't work, checked by compiling it.
+
+## [2026-12-12] todo | Task 37 filed: security updates: zod and the test tools
+
+The owner asked for an audit of every dependency, not only npm's, with upgrades where there is a known fault, the end of support or a fix we need. `npm audit` reports 13 findings here. [Task 37](briefs/todo/37-security-updates-zod-and-the-test-tools.md) has the versions, the reasons and the checks. The new versions were only resolved in a copy of the lockfile; nothing was installed or changed here.
