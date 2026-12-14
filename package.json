@@ -8,7 +8,8 @@
     "apps/*"
   ],
   "engines": {
-    "node": ">=22.12"
+    "node": ">=26",
+    "npm": ">=11.21.3"
   },
   "scripts": {
     "build": "tsc --build",
@@ -36,7 +37,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@types/node": "24.13.4",
+    "@types/node": "26.6.12",
     "@vitest/eslint-plugin": "1.6.28",
     "dependency-cruiser": "18.7.2",
     "eslint": "10.9.1",

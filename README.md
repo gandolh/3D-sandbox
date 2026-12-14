@@ -40,7 +40,7 @@ Greenhollow's living room at 12:30 with the roofs hidden, at eye height: the mas
 
 ## Run it locally
 
-Requires Node 22.12 or later. The build scripts rely on Node's built-in TypeScript stripping, and `.npmrc` makes npm refuse older versions.
+Requires Node 26 and npm 11.21.3 or later; `.nvmrc` names Node 26.15.0, which comes with that npm. The build scripts rely on Node's built-in TypeScript stripping, and `.npmrc` makes npm refuse older versions.
 
 ```bash
 npm ci               # the exact versions in package-lock.json
