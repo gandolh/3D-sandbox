@@ -64,3 +64,27 @@ All settled. None is open.
 - The scene tests draw the same pictures (`npm run scenes`, part of the check).
 - The outcome names the owner step: deploy `solstice`.
 - `bash corpus/lint.sh` is clean.
+
+## Progress (2026-12-14)
+
+Steps 2 and 3 built in 0e144d0 on Node 24.22.3 and npm 11.19.1. Step 1 waits, so the brief stays open.
+
+- **Step 1 is not built.** house-style 1.9.0 is not released: `my-personal-skills` has tags up to `house-style-v1.6.0`,
+  its `main` is at 1.7.0 (the copy vendored here), and no branch holds 1.8.0 or 1.9.0. `eslint` 10.17.0 and
+  `typescript-eslint` 8.75.0 go in with it, so they wait too. Their 8 moderate findings (`minimatch` 10.2.6 under
+  `eslint` 10.9.1, `eslint-plugin-import-x` and `typescript-eslint` 8.72.2) stay until then. They are in the lint tools
+  only; nothing in the app or the API loads them.
+- **What moved.** `zod` 4.6.2 to 4.6.7 and `happy-dom` 20.14.5 to 21.0.4 as the table says. Inside the lockfile's ranges:
+  `ws` 8.21.3 to 8.23.2, `cross-spawn` 7.0.6 to 7.1.2, and `@eslint/config-array` 0.23.5 to 0.23.7 with its own
+  `minimatch` 11.0.13 (the brief said 11.0.12; the range takes the newer patch). No source file changed.
+- **`npm audit`**: 13 (1 critical, 3 high, 9 moderate) to 8 moderate.
+- **Checks.** `npm ci` passes with install scripts still blocked (`strict-allow-scripts`), and `npm run check` passes
+  with 1304 tests in 75 files, the same as before. `npm run scenes` changes nothing, and `npm run solstice -- lint` gives
+  the same answer as before on all three stored scenes (0 errors, 0 warnings each).
+- **A trap on a fresh clone.** The first `npm run check` after `npm ci` failed lint with 18
+  `no-unnecessary-type-assertion` errors in tests: lint runs before `typecheck`, the packages had no `dist/` yet, so
+  their imports typed as `any`. After one `tsc --build` lint passes with 0 errors. Not caused by this brief.
+- **Left to do:** step 1, then `npm audit` at 0 and the checks again.
+- **Owner step:** deploy `solstice`. The new `zod` is in the API and in the schema package the web app bundles, so it
+  ships with the next deploy; step 1 changes only the lint tools and needs no deploy of its own.
+- brief-board was not updated: the `brief-board` command is not installed in this cloud session.
