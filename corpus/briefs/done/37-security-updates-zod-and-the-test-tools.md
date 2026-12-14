@@ -88,3 +88,37 @@ Steps 2 and 3 built in 0e144d0 on Node 24.22.3 and npm 11.19.1. Step 1 waits, so
 - **Owner step:** deploy `solstice`. The new `zod` is in the API and in the schema package the web app bundles, so it
   ships with the next deploy; step 1 changes only the lint tools and needs no deploy of its own.
 - brief-board was not updated: the `brief-board` command is not installed in this cloud session.
+
+## Outcome (2026-12-14)
+
+Done. Step 1 built in d66b0d3, after the owner pushed house-style 1.9.0 to `my-personal-skills`. Steps 2 and 3 are in
+0e144d0 (see Progress above). Every check ran on Node 26.15.0: Task 38 had moved the repo there in the meantime.
+
+- **The sync.** No `house-style-v1.9.0` tag was pushed (the tags still stop at 1.6.0), so the copy was synced from
+  `3d9ea48`, the newest commit under `house-style/`. `npm run house-style:sync -- --check` says it is 1.9.0 byte for
+  byte and every pin matches. Going from 1.7.0 also brings 1.8.0's `check-base-ui` rule 18.
+- **The pins.** `eslint` 10.17.0 and `typescript-eslint` 8.75.0, then `npm update minimatch cross-spawn` as 1.9.0's note
+  says. One `minimatch` is left, 11.0.13. `eslint` 10.17 brings `file-entry-cache` 11 and its `cacheable` and `keyv`
+  packages, none with an install script.
+- **`npm audit`: 0**, from 13. `npm ci` passes with install scripts still blocked.
+- **What the newer lint found.** ESLint: nothing new, 0 errors and the same 715 warnings. Rule 18: two errors, both
+  `outline-none` beside `focus-visible:outline-2`, the same fault as Task 36. They are in places Task 36 had said to
+  leave alone. The fix deleted `outline-none` in:
+  - `apps/web/src/components/ui/RadioGroup.tsx` (the theme switch),
+  - `apps/web/src/components/ui/ToggleToolbar.tsx` (the plan tools).
+
+  In Chromium, Tab gives `solid`, 2 px, the accent colour, and a click gives `none`. Before the fix it was 2 px with
+  style `none`. Shots in [verify/2026-12-14-focus-rings](../../verify/2026-12-14-focus-rings/).
+- **A ring that is on but can't be seen.** On the checked radio and the pressed tool, the accent ring sits inside an
+  accent fill. Tab lands on exactly those items, so the ring shows only on an unpressed tool reached by the arrow keys.
+  The theme switch's arrow keys check as they move, so its ring is never visible. Changing a colour is not a lint fix,
+  so it is a todo:
+  [the-focus-ring-hides-on-a-filled-radio-or-tool](../../todos/the-focus-ring-hides-on-a-filled-radio-or-tool.md).
+- **Checks.** `npm run check` passes with 1304 tests in 75 files, as before. `npm run scenes` changes nothing, and
+  `npm run solstice -- lint` gives the same answer on all three scenes.
+- **Seen, not changed.** On Node 26 the web tests print `ExperimentalWarning: localStorage is not available because
+  --localstorage-file was not provided`. house-style's README says a happy-dom Vitest config needs
+  `--no-experimental-webstorage` from Node 25 on. Here the theme tests that use `localStorage` pass without it, so
+  nothing changed.
+- **Owner step:** deploy `solstice` for the new `zod` and the two rings.
+- brief-board was not updated: the `brief-board` command is not installed in this cloud session.

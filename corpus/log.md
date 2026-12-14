@@ -1904,15 +1904,15 @@ tested in `apps/web/test/shot-menu-focus.test.tsx`), so it is not in the brief. 
 
 ## [2026-12-12] todo | Task 36 filed: the checkbox and the sliders show their focus ring
 
-[36](briefs/todo/36-the-checkbox-and-the-sliders-show-their-focus-ring.md) takes `outline-none` out of three class lists. The fix the todo named doesn't work, checked by compiling it.
+[36](briefs/done/36-the-checkbox-and-the-sliders-show-their-focus-ring.md) takes `outline-none` out of three class lists. The fix the todo named doesn't work, checked by compiling it.
 
 ## [2026-12-12] todo | Task 37 filed: security updates: zod and the test tools
 
-The owner asked for an audit of every dependency, not only npm's, with upgrades where there is a known fault, the end of support or a fix we need. `npm audit` reports 13 findings here. [Task 37](briefs/todo/37-security-updates-zod-and-the-test-tools.md) has the versions, the reasons and the checks. The new versions were only resolved in a copy of the lockfile; nothing was installed or changed here.
+The owner asked for an audit of every dependency, not only npm's, with upgrades where there is a known fault, the end of support or a fix we need. `npm audit` reports 13 findings here. [Task 37](briefs/done/37-security-updates-zod-and-the-test-tools.md) has the versions, the reasons and the checks. The new versions were only resolved in a copy of the lockfile; nothing was installed or changed here.
 
 ## [2026-12-12] todo | Task 38 filed: Node 26.15.0 and npm 11.21.3
 
-The owner asked to move every repo to Node 26, and npm with it. [Task 38](briefs/todo/38-node-26-15-0-and-npm-11-21-3.md) has the files and the versions; it comes after Task 37. npm 11.21.3 comes with Node 26, and npm 12 waits for Node 27. A trial run in a container passed. No code or version changed here.
+The owner asked to move every repo to Node 26, and npm with it. [Task 38](briefs/done/38-node-26-15-0-and-npm-11-21-3.md) has the files and the versions; it comes after Task 37. npm 11.21.3 comes with Node 26, and npm 12 waits for Node 27. A trial run in a container passed. No code or version changed here.
 
 ## [2026-12-14] done | Task 36: the checkbox and the sliders show their focus ring
 
@@ -1920,8 +1920,12 @@ The owner asked to move every repo to Node 26, and npm with it. [Task 38](briefs
 
 ## [2026-12-14] progress | Task 37: zod 4.6.7 and happy-dom 21.0.4, house-style 1.9.0 still to come
 
-0e144d0. Steps 2 and 3 of [the brief](briefs/todo/37-security-updates-zod-and-the-test-tools.md): `zod` 4.6.7, `happy-dom` 21.0.4, and `ws`, `cross-spawn` and eslint's `minimatch` updated inside the lockfile's ranges. `npm audit` went from 13 to 8 moderate findings. The 8 left are `minimatch` 10.x under `eslint` 10.9.1 and `typescript-eslint` 8.72.2, which step 1 moves with house-style 1.9.0, and house-style 1.9.0 is not released yet. `npm ci` and `npm run check` pass, and the three scenes lint and build the same as before. The brief stays in `todo/` until step 1. brief-board was not available in this session.
+0e144d0. Steps 2 and 3 of [the brief](briefs/done/37-security-updates-zod-and-the-test-tools.md): `zod` 4.6.7, `happy-dom` 21.0.4, and `ws`, `cross-spawn` and eslint's `minimatch` updated inside the lockfile's ranges. `npm audit` went from 13 to 8 moderate findings. The 8 left are `minimatch` 10.x under `eslint` 10.9.1 and `typescript-eslint` 8.72.2, which step 1 moves with house-style 1.9.0, and house-style 1.9.0 is not released yet. `npm ci` and `npm run check` pass, and the three scenes lint and build the same as before. The brief stays in `todo/` until step 1. brief-board was not available in this session.
 
 ## [2026-12-14] done | Task 38: Node 26.15.0 and npm 11.21.3
 
 f4d583f. `.nvmrc` names 26.15.0, `engines` asks for Node `>=26` and npm `>=11.21.3`, and `@types/node` is on 26.6.12. README and getting-started say so. On Node 26.15.0, `npm ci` and `npm run check` pass with 1304 tests, as on 24, and the API and the editor run in the browser with no console error. Built on Task 37's steps 2 and 3; its step 1, house-style 1.9.0, is still open. Folded into [status.md](wiki/status.md). brief-board was not available in this session. See [the brief](briefs/done/38-node-26-15-0-and-npm-11-21-3.md).
+
+## [2026-12-14] done | Task 37: security updates: zod and the test tools
+
+d66b0d3, after 0e144d0. house-style 1.9.0 synced from `my-personal-skills` `3d9ea48` (no tag was pushed), with `eslint` 10.17.0 and `typescript-eslint` 8.75.0. One `minimatch` is left, 11.0.13, and `npm audit` reports 0, from 13. Rule 18, new in 1.8.0, found `outline-none` hiding the focus ring on the theme switch and the plan tools; it is gone from both, and Tab now draws the ring there. On the checked radio and the pressed tool the ring is the fill's own colour, so a todo has it: [the-focus-ring-hides-on-a-filled-radio-or-tool](todos/the-focus-ring-hides-on-a-filled-radio-or-tool.md). ESLint finds nothing new. `npm ci` and `npm run check` pass on Node 26.15.0 with 1304 tests, and the three scenes lint as before. Folded into [status.md](wiki/status.md). brief-board was not available in this session. See [the brief](briefs/done/37-security-updates-zod-and-the-test-tools.md).
