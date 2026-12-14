@@ -1921,3 +1921,7 @@ The owner asked to move every repo to Node 26, and npm with it. [Task 38](briefs
 ## [2026-12-14] progress | Task 37: zod 4.6.7 and happy-dom 21.0.4, house-style 1.9.0 still to come
 
 0e144d0. Steps 2 and 3 of [the brief](briefs/todo/37-security-updates-zod-and-the-test-tools.md): `zod` 4.6.7, `happy-dom` 21.0.4, and `ws`, `cross-spawn` and eslint's `minimatch` updated inside the lockfile's ranges. `npm audit` went from 13 to 8 moderate findings. The 8 left are `minimatch` 10.x under `eslint` 10.9.1 and `typescript-eslint` 8.72.2, which step 1 moves with house-style 1.9.0, and house-style 1.9.0 is not released yet. `npm ci` and `npm run check` pass, and the three scenes lint and build the same as before. The brief stays in `todo/` until step 1. brief-board was not available in this session.
+
+## [2026-12-14] done | Task 38: Node 26.15.0 and npm 11.21.3
+
+f4d583f. `.nvmrc` names 26.15.0, `engines` asks for Node `>=26` and npm `>=11.21.3`, and `@types/node` is on 26.6.12. README and getting-started say so. On Node 26.15.0, `npm ci` and `npm run check` pass with 1304 tests, as on 24, and the API and the editor run in the browser with no console error. Built on Task 37's steps 2 and 3; its step 1, house-style 1.9.0, is still open. Folded into [status.md](wiki/status.md). brief-board was not available in this session. See [the brief](briefs/done/38-node-26-15-0-and-npm-11-21-3.md).

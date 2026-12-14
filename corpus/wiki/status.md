@@ -38,6 +38,7 @@ The UI's messages and the linter's lost their em dashes, the HUD dot and the 8.5
 A picture frame hangs over Bedroom 1's headboard in place of three plates, and the living room's three plates stand on the dresser's first shelf (brief 35, 2026-12-11); see [assets.md](assets.md). Ships with the next `node cli.ts solstice deploy` after `bash assets-src/download.sh`.
 The checkbox, the animation slider and the solar scrub show their accent ring under Tab and none after a click; a slider thumb's ring keys on `has-focus-visible:`, because focus lands on the range input inside it (brief 36, 2026-12-14). Ships with the next `node cli.ts solstice deploy`.
 `zod` is on 4.6.7 and `happy-dom` on 21.0.4, and `npm audit` reports 8 moderate findings, down from 13, all in the lint tools; the rest of brief 37 waits for house-style 1.9.0 (2026-12-14). Ships with the next `node cli.ts solstice deploy`.
+The repo builds and is checked on Node 26.15.0 with npm 11.21.3: `.nvmrc` names it, and `engines` asks for Node 26 and npm 11.21.3, so `npm ci` stops on an older Node (brief 38, 2026-12-14).
 
 ## Where things stand
 
