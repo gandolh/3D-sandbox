@@ -19,7 +19,7 @@ export function Checkbox({ label, title, className, ...props }: CheckboxProps) {
     >
       <BaseCheckbox.Root
         {...props}
-        className="flex size-3.5 shrink-0 items-center justify-center rounded-sm border border-line bg-input text-accent-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent data-checked:border-accent data-checked:bg-accent"
+        className="flex size-3.5 shrink-0 items-center justify-center rounded-sm border border-line bg-input text-accent-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent data-checked:border-accent data-checked:bg-accent"
       >
         <BaseCheckbox.Indicator aria-hidden className="text-[10px] leading-none font-bold">
           ✓

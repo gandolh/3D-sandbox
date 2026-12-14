@@ -29,8 +29,8 @@ export function Slider({ label, min, max, step, value, onValueChange, look = "tr
             aria-label={label}
             className={
               scrub
-                ? "h-full w-3 rounded-sm opacity-0 outline-none focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-accent"
-                : "size-3 rounded-full bg-accent outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                ? "h-full w-3 rounded-sm opacity-0 has-focus-visible:opacity-100 has-focus-visible:outline-2 has-focus-visible:outline-accent"
+                : "size-3 rounded-full bg-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
             }
           />
         </BaseSlider.Track>
