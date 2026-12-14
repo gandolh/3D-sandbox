@@ -1913,3 +1913,7 @@ The owner asked for an audit of every dependency, not only npm's, with upgrades 
 ## [2026-12-12] todo | Task 38 filed: Node 26.15.0 and npm 11.21.3
 
 The owner asked to move every repo to Node 26, and npm with it. [Task 38](briefs/todo/38-node-26-15-0-and-npm-11-21-3.md) has the files and the versions; it comes after Task 37. npm 11.21.3 comes with Node 26, and npm 12 waits for Node 27. A trial run in a container passed. No code or version changed here.
+
+## [2026-12-14] done | Task 36: the checkbox and the sliders show their focus ring
+
+61fe078. `outline-none` left the checkbox's and the two slider thumbs' class lists. The thumbs also moved from `focus-visible:` to `has-focus-visible:`: Base UI's thumb is a `<div>` and focus lands on the range input inside it, so their ring never showed, with or without `outline-none`. Under Tab all four controls draw a solid accent ring; a click draws none. Folded into [status.md](wiki/status.md); [decisions-web.md](wiki/decisions-web.md) is at the 200-line limit, so the reason stays in the brief. Shots in [verify/2026-12-14-focus-rings](verify/2026-12-14-focus-rings/). brief-board was not available in this session. See [the brief](briefs/done/36-the-checkbox-and-the-sliders-show-their-focus-ring.md).

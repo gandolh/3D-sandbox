@@ -42,3 +42,20 @@ All settled. None is open.
 ## Owner steps
 
 - None on its own. It ships with the next deploy.
+
+## Outcome (2026-12-14)
+
+Built in 61fe078, with one change beyond the brief.
+
+- **The checkbox** needed only the deletion. Under Tab its `outlineStyle` went from `none` (2 px wide) to `solid`.
+- **The two slider thumbs needed more.** Base UI 1.9.0's `Slider.Thumb` is a `<div>` around a hidden
+  `<input type="range">`, and focus lands on the input, so the thumb never matches `:focus-visible`. Before the change
+  their `focus-visible:` classes never applied, `outline-none` included: the outline stayed at the browser default
+  (`none`, 3 px), and the scrub stayed at opacity 0. Deleting `outline-none` changed nothing there. Their five classes now
+  use `has-focus-visible:` (the base-ui skill's swap for `:has(input:focus-visible)`), with the same width, offset and
+  colour.
+- **Checked in Chromium** against the dev app: Tab onto Context, Colliders, the animation slider and the solar scrub
+  gives `solid`, 2 px, the accent colour, and the scrub fades in. A mouse click on each gives `none`, and the scrub
+  stays hidden. Shots in [verify/2026-12-14-focus-rings](../../verify/2026-12-14-focus-rings/).
+- `npm run check` passes (run at the end of tasks 36 and 37).
+- brief-board was not updated: the `brief-board` command is not installed in this cloud session.

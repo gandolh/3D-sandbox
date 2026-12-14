@@ -7,7 +7,7 @@ tags: [web, fix]
 
 # Some focus rings never show
 
-**Promoted on 2026-12-12 to [brief 36](../briefs/todo/36-the-checkbox-and-the-sliders-show-their-focus-ring.md).** The fix named below was wrong: compiled with Tailwind 4.3, `outline-hidden` sets the same variable to `none`. Deleting `outline-none` is what works.
+**Promoted on 2026-12-12 to [task 36](../briefs/done/36-the-checkbox-and-the-sliders-show-their-focus-ring.md), built 2026-12-14.** The fix named below was wrong: compiled with Tailwind 4.3, `outline-hidden` sets the same variable to `none`. Deleting `outline-none` is what works for the checkbox. The slider thumbs also needed `has-focus-visible:`, because focus lands on the hidden input inside the thumb.
 
 Tailwind 4's `outline-none` sets `--tw-outline-style: none` as well as `outline-style: none`, and
 `focus-visible:outline-2` draws with `var(--tw-outline-style)`, so a control that writes
