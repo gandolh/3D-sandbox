@@ -41,7 +41,7 @@ export function RadioGroup<Value extends string>({
             value={option.value}
             className={cn(
               "px-2.5 py-1.5 text-muted select-none",
-              "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
+              "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent data-checked:focus-visible:outline-accent-ink",
               "hover:not-data-checked:text-ink data-checked:bg-accent data-checked:text-accent-ink",
               i > 0 && "border-l border-line",
               className,

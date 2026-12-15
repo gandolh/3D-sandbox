@@ -45,7 +45,7 @@ export function ToggleToolbar<Value extends string>({
             title={item.title}
             className={cn(
               "rounded-sm border border-line bg-panel px-2 py-[3px] font-mono text-[10px] tracking-wider text-muted uppercase",
-              "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
+              "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent data-pressed:focus-visible:outline-accent-ink",
               "hover:not-data-disabled:not-data-pressed:text-ink data-disabled:cursor-default data-disabled:opacity-40",
               "data-pressed:border-accent data-pressed:bg-accent data-pressed:text-accent-ink",
               i > 0 && "-ml-px",
