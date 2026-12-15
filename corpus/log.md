@@ -1929,3 +1929,7 @@ f4d583f. `.nvmrc` names 26.15.0, `engines` asks for Node `>=26` and npm `>=11.21
 ## [2026-12-14] done | Task 37: security updates: zod and the test tools
 
 d66b0d3, after 0e144d0. house-style 1.9.0 synced from `my-personal-skills` `3d9ea48` (no tag was pushed), with `eslint` 10.17.0 and `typescript-eslint` 8.75.0. One `minimatch` is left, 11.0.13, and `npm audit` reports 0, from 13. Rule 18, new in 1.8.0, found `outline-none` hiding the focus ring on the theme switch and the plan tools; it is gone from both, and Tab now draws the ring there. On the checked radio and the pressed tool the ring is the fill's own colour, so a todo has it: [the-focus-ring-hides-on-a-filled-radio-or-tool](todos/the-focus-ring-hides-on-a-filled-radio-or-tool.md). ESLint finds nothing new. `npm ci` and `npm run check` pass on Node 26.15.0 with 1304 tests, and the three scenes lint as before. Folded into [status.md](wiki/status.md). brief-board was not available in this session. See [the brief](briefs/done/37-security-updates-zod-and-the-test-tools.md).
+
+## [2026-12-15] todo | Task 39 filed: the focus ring shows on a filled radio or tool
+
+Promoted from the todo of 2026-12-14. The theme switch's checked radio and the pressed plan tool draw their inner ring in the accent they are filled with, so it never shows. The ring on a filled item takes the ink colour instead, as Lantern's state picker does; an outside ring would run over the next item of the segmented row. See [the brief](briefs/todo/39-the-focus-ring-shows-on-a-filled-radio-or-tool.md).
