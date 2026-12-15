@@ -45,3 +45,7 @@ All settled. None is open.
 ## Owner steps
 
 - None on its own. It ships with the next deploy.
+
+## Outcome (2026-12-15)
+
+Built in c676a24. All four cases checked in the browser in both themes; the ring on the filled item is `accent-ink`, the unfilled tool keeps `accent`, a click draws none. Shots in [verify/2026-12-15-filled-focus-rings](../../verify/2026-12-15-filled-focus-rings/). `npm run check` passes: 1304 tests in 75 files before and after (no test added: the change is two class names, checked in the browser).

@@ -1932,4 +1932,8 @@ d66b0d3, after 0e144d0. house-style 1.9.0 synced from `my-personal-skills` `3d9e
 
 ## [2026-12-15] todo | Task 39 filed: the focus ring shows on a filled radio or tool
 
-Promoted from the todo of 2026-12-14. The theme switch's checked radio and the pressed plan tool draw their inner ring in the accent they are filled with, so it never shows. The ring on a filled item takes the ink colour instead, as Lantern's state picker does; an outside ring would run over the next item of the segmented row. See [the brief](briefs/todo/39-the-focus-ring-shows-on-a-filled-radio-or-tool.md).
+Promoted from the todo of 2026-12-14. The theme switch's checked radio and the pressed plan tool draw their inner ring in the accent they are filled with, so it never shows. The ring on a filled item takes the ink colour instead, as Lantern's state picker does; an outside ring would run over the next item of the segmented row. See [the brief](briefs/done/39-the-focus-ring-shows-on-a-filled-radio-or-tool.md).
+
+## [2026-12-15] done | Task 39: the focus ring shows on a filled radio or tool
+
+c676a24. `data-checked:focus-visible:outline-accent-ink` on the theme radio and `data-pressed:focus-visible:outline-accent-ink` on the plan tool; the ring stays inside at 2 px. In the browser, dark and light: Tab to the checked radio and the pressed tool gives a solid 2 px ring whose `outlineColor` is the `--color-accent-ink` value (rgb(26, 18, 4) dark, rgb(255, 255, 255) light); an unfilled tool reached by arrow keys keeps the accent ring; a click draws none. Shots (3x) in [verify/2026-12-15-filled-focus-rings](verify/2026-12-15-filled-focus-rings/). `npm run check` passes, 1304 tests in 75 files before and after. See [the brief](briefs/done/39-the-focus-ring-shows-on-a-filled-radio-or-tool.md).

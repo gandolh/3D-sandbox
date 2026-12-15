@@ -7,7 +7,7 @@ tags: [web, fix]
 
 # The focus ring hides on a filled radio or tool
 
-Promoted 2026-12-15 to [task 39](../briefs/todo/39-the-focus-ring-shows-on-a-filled-radio-or-tool.md): the ink colour on the filled item, as Lantern does.
+Promoted 2026-12-15 to [task 39](../briefs/done/39-the-focus-ring-shows-on-a-filled-radio-or-tool.md): the ink colour on the filled item, as Lantern does.
 
 Found on 2026-12-14 while building [task 37](../briefs/done/37-security-updates-zod-and-the-test-tools.md), after house-style 1.8.0's rule 18 took `outline-none` off the theme switch and the plan tools.
 
