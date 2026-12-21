@@ -1937,3 +1937,7 @@ Promoted from the todo of 2026-12-14. The theme switch's checked radio and the p
 ## [2026-12-15] done | Task 39: the focus ring shows on a filled radio or tool
 
 c676a24. `data-checked:focus-visible:outline-accent-ink` on the theme radio and `data-pressed:focus-visible:outline-accent-ink` on the plan tool; the ring stays inside at 2 px. In the browser, dark and light: Tab to the checked radio and the pressed tool gives a solid 2 px ring whose `outlineColor` is the `--color-accent-ink` value (rgb(26, 18, 4) dark, rgb(255, 255, 255) light); an unfilled tool reached by arrow keys keeps the accent ring; a click draws none. Shots (3x) in [verify/2026-12-15-filled-focus-rings](verify/2026-12-15-filled-focus-rings/). `npm run check` passes, 1304 tests in 75 files before and after. See [the brief](briefs/done/39-the-focus-ring-shows-on-a-filled-radio-or-tool.md).
+
+## [2026-12-21] done | Task 40: house-style 1.10.0, the vendored check and fast check
+
+a7376fa. house-style 1.10.0 synced. `check` and `check:fast` call the vendored `check.mjs` and `check-fast.mjs`; the repo's own `scripts/check.mjs` and `scripts/check-fast.mjs` are deleted, and knip no longer lists `scripts/*.mjs`. The gate's steps pass; `test` flaked on 5 s timeouts under heavy machine load and passes alone with a longer timeout (1304 tests). See [the brief](briefs/done/40-house-style-1-10-0-the-vendored-check-and-fast-check.md).

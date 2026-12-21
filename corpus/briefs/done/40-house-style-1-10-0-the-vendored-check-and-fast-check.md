@@ -68,3 +68,7 @@ All settled. None is open.
 ## Owner decisions
 
 - 2026-12-21, owner: write all the briefs. A brief per repo replaces the plan to let the next sweep carry the switch.
+
+## Outcome (2026-12-21)
+
+Built in a7376fa. house-style 1.10.0 synced; `check` calls `vendor/house-style/bin/check.mjs` with the repo's step list, `check:fast` keeps the typecheck and calls `vendor/house-style/bin/check-fast.mjs`; `scripts/check.mjs` and `scripts/check-fast.mjs` are gone (`scripts/conventions.json` stays, so the folder stays). Knip's `scripts/*.mjs` entry is dropped. The grep for the two old names finds nothing outside `corpus/` and `vendor/`. Every step of `npm run check` except `test` passed; `test` timed out at 5 s on one to three tests (a different one each run) in three full runs while the machine's load average was 10 to 20. `npm test -- --testTimeout=60000` passes: 1304 tests in 75 files, as before. `npm run check:fast` with one file changed exits 0.
