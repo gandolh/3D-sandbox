@@ -4,7 +4,7 @@ export default {
   ...preset,
   workspaces: {
     ".": {
-      entry: ["scripts/*.mjs", "assets/bake/serve.ts", "assets/bake/impostor.js"],
+      entry: ["assets/bake/serve.ts", "assets/bake/impostor.js"],
       ignoreDependencies: ["happy-dom", "three"],
     },
     "apps/api": { entry: ["src/server.ts"] },
