@@ -45,3 +45,7 @@ All settled. None is open.
 
 - After dragging a roof, Undo and Redo are as before, the message shows and the roof is in its place.
 - `npm run check` exits 0. Deploy step: `solstice`, web only, the owner's.
+
+## Outcome (2026-12-22)
+
+Built in the commit ending (brief 42). `editDocument` takes a change that may return `false` and then keeps the document, the history and the open group; it returns whether the document changed, so an edit the schema refuses returns `false` too and the viewport puts the mesh back for that as well. The viewport puts it back by drawing the unchanged document again. Tests: the store with steps in Redo, and `viewport-drag.test.tsx` with a stand-in engine (happy-dom has no WebGL). Not tried by hand in a browser.

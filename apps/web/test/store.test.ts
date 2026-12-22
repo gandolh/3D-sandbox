@@ -97,13 +97,14 @@ describe("undo and redo", () => {
     loadDocument(doc());
   });
 
-  const thicken = (by: number, label = "Thicken W-01"): void =>
+  const thicken = (by: number, label = "Thicken W-01"): void => {
     editDocument(
       (draft) => {
         draft.subject.levels[0]!.walls[0]!.thickness += by;
       },
       { label },
     );
+  };
 
   it("undo then redo returns the identical document", () => {
     const original = getState().document;
@@ -230,5 +231,33 @@ describe("undo and redo", () => {
     setRendering(false);
     undo();
     expect(getState().document).not.toBe(edited);
+  });
+});
+
+describe("a change that returns false", () => {
+  beforeEach(() => loadDocument(doc()));
+
+  it("leaves the document, the history and the open group as they are", () => {
+    setSolar({ ...getState().document!.solar, time: "09:00" });
+    setSolar({ ...getState().document!.solar, time: "10:00" });
+    editDocument((draft) => {
+      draft.title = "Kept";
+    });
+    undo();
+    setSolar({ ...getState().document!.solar, time: "11:00" });
+    const before = getState();
+
+    const changed = editDocument(
+      (draft) => {
+        draft.title = "Thrown away";
+        return false;
+      },
+      { label: "Nothing", group: "other" },
+    );
+
+    expect(changed).toBe(false);
+    expect(getState()).toBe(before);
+    setSolar({ ...getState().document!.solar, time: "12:00" });
+    expect(getState().undoStack).toHaveLength(before.undoStack.length);
   });
 });

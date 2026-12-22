@@ -9,14 +9,14 @@ import { Toolbar } from "../src/ui/Toolbar.jsx";
 
 const load = () => loadDocument(SceneDocument.parse(sceneById(DEFAULT_SCENE_ID)!.json));
 const thicken = (label: string): void =>
-  act(() =>
+  act(() => {
     editDocument(
       (draft) => {
         draft.subject.levels[0]!.walls[0]!.thickness += 0.01;
       },
       { label },
-    ),
-  );
+    );
+  });
 const button = (name: "Undo" | "Redo") => screen.getByRole<HTMLButtonElement>("button", { name });
 
 beforeEach(() => {

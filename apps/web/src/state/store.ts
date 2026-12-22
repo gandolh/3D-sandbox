@@ -310,16 +310,17 @@ export interface EditOptions {
   group?: string;
 }
 
-export function editDocument(mutate: (draft: SceneDocument) => void, options: EditOptions = {}): void {
+/** `mutate` returns false when it changed nothing; the result says whether the document changed. */
+export function editDocument(mutate: (draft: SceneDocument) => void | false, options: EditOptions = {}): boolean {
   const previous = state.document;
-  if (previous === null) return;
+  if (previous === null) return false;
   const draft = structuredClone<SceneDocument>(previous);
-  mutate(draft);
+  if (mutate(draft) === false) return false;
 
   const parsed = SceneDocument.safeParse(draft);
   if (!parsed.success) {
     set({ status: `Rejected: ${parsed.error.issues[0]?.message ?? "invalid edit"}` });
-    return;
+    return false;
   }
 
   const label = options.label ?? "Edit";
@@ -337,6 +338,7 @@ export function editDocument(mutate: (draft: SceneDocument) => void, options: Ed
     undoStack,
     redoStack: [],
   });
+  return true;
 }
 
 function hasId(node: unknown, id: string): boolean {
@@ -367,10 +369,11 @@ function restore(from: "undoStack" | "redoStack", to: "undoStack" | "redoStack",
 export const undo = (): void => restore("undoStack", "redoStack", "Undid");
 export const redo = (): void => restore("redoStack", "undoStack", "Redid");
 
-export const setSolar = (solar: SolarTime): void =>
+export const setSolar = (solar: SolarTime): void => {
   editDocument(
     (draft) => {
       draft.solar = solar;
     },
     { label: `Set the sun to ${solar.time}`, group: "solar" },
   );
+};

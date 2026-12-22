@@ -66,12 +66,16 @@ export function Viewport() {
           return;
         }
         let moved = false;
-        editDocument(
+        const changed = editDocument(
           (draft) => {
             moved = translateEntity(draft, id, dx, dz);
+            if (!moved) return false;
           },
           { label: `Move ${id}` },
         );
+        // The gizmo has already moved the mesh. With no new document nothing redraws it, so rebuild it here.
+        const unchanged = getState().document;
+        if (!changed && unchanged !== null) engine.setDocument(unchanged, { includeContext: getState().showContext });
         if (!moved) setAlert(`${id} cannot be moved by dragging`);
       },
       onStats: setStats,

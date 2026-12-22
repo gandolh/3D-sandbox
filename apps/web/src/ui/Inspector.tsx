@@ -267,7 +267,7 @@ function PlacementInspector({ index }: { index: number }) {
   const assetSize = placement === undefined ? undefined : assetSizes.get(placement.asset);
   if (doc === undefined || doc === null || placement === undefined) return null;
 
-  const edit = (field: string, mutate: (p: NonNullable<typeof placement>) => void, group = true): void =>
+  const edit = (field: string, mutate: (p: NonNullable<typeof placement>) => void, group = true): void => {
     editDocument(
       (draft) => {
         const target = draft.subject.placements[index];
@@ -277,6 +277,7 @@ function PlacementInspector({ index }: { index: number }) {
         ? { label: `Change ${placement.id} ${field}`, group: `${placement.id}:${field}` }
         : { label: `${field} ${placement.id}` },
     );
+  };
 
   const drop = async (): Promise<void> => {
     const current = getState().document;

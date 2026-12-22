@@ -1953,7 +1953,11 @@ before it became a brief. Nothing was built.
 
 - [Task 41](briefs/todo/41-unsaved-edits-ask-before-they-go.md), Unsaved edits ask before they go: picking another
   scene dropped the drawing and its undo history.
-- [Task 42](briefs/todo/42-a-drag-that-moves-nothing-leaves-the-history-alone.md), A drag that moves nothing leaves
+- [Task 42](briefs/done/42-a-drag-that-moves-nothing-leaves-the-history-alone.md), A drag that moves nothing leaves
   the history alone: dragging a roof emptied Redo and added an empty Undo step.
 - [Task 43](briefs/todo/43-a-misspelled-time-zone-is-refused-by-the-schema.md), A misspelled time zone is refused by
   the schema: it passed the linter and broke the editor.
+
+## [2026-12-22] done | Task 42: a drag that moves nothing leaves the history alone
+
+Dragging a roof, slab or room no longer adds an empty Undo step or empties Redo; `editDocument` takes a change that returns `false`. See [the brief](briefs/done/42-a-drag-that-moves-nothing-leaves-the-history-alone.md).
