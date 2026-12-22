@@ -1945,3 +1945,15 @@ a7376fa. house-style 1.10.0 synced. `check` and `check:fast` call the vendored `
 ## [2026-12-22] security | Vite 8.3.8
 
 From 8.3.5. GHSA-p4f5-76q4-ffq7 (critical): a dev server reachable from the network could be made to run code. Only the dev server and the build use Vite, so nothing needs a deploy. `npm run check` and the build pass.
+
+## [2026-12-22] todo | Tasks 41 to 43 filed: an improvements sweep
+
+Agents read this repo on 2026-12-22 for faults, dead code and structure, and each finding was read again in the code
+before it became a brief. Nothing was built.
+
+- [Task 41](briefs/todo/41-unsaved-edits-ask-before-they-go.md), Unsaved edits ask before they go: picking another
+  scene dropped the drawing and its undo history.
+- [Task 42](briefs/todo/42-a-drag-that-moves-nothing-leaves-the-history-alone.md), A drag that moves nothing leaves
+  the history alone: dragging a roof emptied Redo and added an empty Undo step.
+- [Task 43](briefs/todo/43-a-misspelled-time-zone-is-refused-by-the-schema.md), A misspelled time zone is refused by
+  the schema: it passed the linter and broke the editor.
