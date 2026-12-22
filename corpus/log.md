@@ -1941,3 +1941,7 @@ c676a24. `data-checked:focus-visible:outline-accent-ink` on the theme radio and 
 ## [2026-12-21] done | Task 40: house-style 1.10.0, the vendored check and fast check
 
 a7376fa. house-style 1.10.0 synced. `check` and `check:fast` call the vendored `check.mjs` and `check-fast.mjs`; the repo's own `scripts/check.mjs` and `scripts/check-fast.mjs` are deleted, and knip no longer lists `scripts/*.mjs`. The gate's steps pass; `test` flaked on 5 s timeouts under heavy machine load and passes alone with a longer timeout (1304 tests). See [the brief](briefs/done/40-house-style-1-10-0-the-vendored-check-and-fast-check.md).
+
+## [2026-12-22] security | Vite 8.3.8
+
+From . GHSA-p4f5-76q4-ffq7 (critical): a dev server reachable from the network could be made to run code. Only the dev server and the build use Vite, so nothing needs a deploy. `npm run check` and the build pass.
