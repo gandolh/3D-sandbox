@@ -5,7 +5,9 @@ import {
   editDocument,
   getState,
   HISTORY_LIMIT,
+  isUnsaved,
   loadDocument,
+  markSaved,
   redo,
   select,
   setAlert,
@@ -259,5 +261,41 @@ describe("a change that returns false", () => {
     expect(getState()).toBe(before);
     setSolar({ ...getState().document!.solar, time: "12:00" });
     expect(getState().undoStack).toHaveLength(before.undoStack.length);
+  });
+});
+
+describe("unsaved edits", () => {
+  beforeEach(() => loadDocument(doc()));
+  const retitle = (title: string): void => {
+    editDocument((draft) => {
+      draft.title = title;
+    });
+  };
+
+  it("start with the first edit and are gone when it is undone", () => {
+    expect(isUnsaved(getState())).toBe(false);
+    retitle("A");
+    expect(isUnsaved(getState())).toBe(true);
+    undo();
+    expect(isUnsaved(getState())).toBe(false);
+    redo();
+    expect(isUnsaved(getState())).toBe(true);
+  });
+
+  it("are gone after a save, and undoing past it brings them back", () => {
+    retitle("A");
+    markSaved(getState().document!);
+    expect(isUnsaved(getState())).toBe(false);
+    undo();
+    expect(isUnsaved(getState())).toBe(true);
+  });
+
+  it("can be undone back to a save made in the middle of a drag of the sun", () => {
+    setSolar({ ...getState().document!.solar, time: "09:00" });
+    markSaved(getState().document!);
+    setSolar({ ...getState().document!.solar, time: "10:00" });
+    undo();
+    expect(getState().document?.solar.time).toBe("09:00");
+    expect(isUnsaved(getState())).toBe(false);
   });
 });

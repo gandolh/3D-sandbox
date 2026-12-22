@@ -3,6 +3,7 @@ import { DEFAULT_SCENE_ID, SCENES, sceneById } from "../scenes.js";
 import {
   getState,
   loadDocument,
+  markSaved,
   type PlanTool,
   type SceneEntry,
   setAlert,
@@ -81,39 +82,46 @@ function download(doc: SceneDocument): void {
   URL.revokeObjectURL(url);
 }
 
-export async function saveOpenScene(): Promise<void> {
-  const doc = getState().document;
-  if (doc === null) return;
+/** True when the open document was written, to the API or, in a build without one, as a download. */
+export async function saveOpenScene(): Promise<boolean> {
+  const { document: doc, sceneMtime, loadId } = getState();
+  if (doc === null) return false;
   if (lintScene(doc).some((f) => f.severity === "error")) {
     setStatus("Not saved. The document has errors");
-    return;
+    return false;
   }
   if (apiBase() === "") {
     download(doc);
+    markSaved(doc);
     setStatus("No API in this build. Downloaded instead");
-    return;
+    return true;
   }
   setStatus("Saving…");
-  const outcome = await saveScene(doc, getState().sceneMtime);
+  const outcome = await saveScene(doc, sceneMtime);
   switch (outcome.kind) {
     case "saved":
-      setSceneMtime(outcome.mtime);
+      // Another scene may have been loaded while this one was on its way.
+      if (getState().loadId === loadId) {
+        markSaved(doc);
+        setSceneMtime(outcome.mtime);
+      }
       setStatus(`Saved · ${outcome.bytes} bytes`);
-      return;
+      return true;
     case "stale":
       setAlert(`Not saved. ${doc.id}.scene.json changed on disk since it was opened`);
       setDialog({ kind: "stale" });
-      return;
+      return false;
     case "unreachable":
       download(doc);
       setStatus("The API is not answering. Downloaded instead");
-      return;
+      return false;
     default:
       setStatus(
         outcome.kind === "refused"
           ? `The API refused the save (${outcome.status})${outcome.message === "" ? "" : `: ${outcome.message}`}`
           : "The API refused the save",
       );
+      return false;
   }
 }
 

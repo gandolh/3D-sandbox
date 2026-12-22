@@ -1,10 +1,19 @@
 import { useState } from "react";
 import { Dialog } from "../components/ui/Dialog.jsx";
 import { idFromTitle } from "../lib/api.js";
-import { createHouse, openScene } from "../lib/scene-source.js";
-import { allowDrawing, type PlanTool, setDialog, setPlanTool, useStore } from "../state/store.js";
+import { createHouse, openScene, saveOpenScene } from "../lib/scene-source.js";
+import {
+  allowDrawing,
+  getState,
+  isUnsaved,
+  type LeaveFor,
+  type PlanTool,
+  setDialog,
+  setPlanTool,
+  useStore,
+} from "../state/store.js";
 import { KeysManual, useKeysKey } from "./KeysManual.jsx";
-import { newHouseTitle } from "./Toolbar.jsx";
+import { goTo, newHouseTitle } from "./Toolbar.jsx";
 
 const button = (primary: boolean): string =>
   `rounded-sm border px-3 py-1.5 text-[12px] disabled:cursor-default disabled:opacity-40 ${
@@ -18,6 +27,7 @@ export function SceneDialogs() {
   if (dialog.kind === "keys") return <KeysManual />;
   if (dialog.kind === "builder") return <BuilderWarning tool={dialog.tool} />;
   if (dialog.kind === "stale") return <StaleSave />;
+  if (dialog.kind === "unsaved") return <Unsaved next={dialog.next} error={dialog.error} />;
   return <NewHouse copy={dialog.copy} tool={dialog.tool} error={dialog.error} />;
 }
 
@@ -137,6 +147,59 @@ function NewHouse({ copy, tool, error }: { copy: boolean; tool?: PlanTool | unde
           </p>
         )}
       </form>
+    </Dialog>
+  );
+}
+
+function Unsaved({ next, error }: { next: LeaveFor; error?: string | undefined }) {
+  const doc = useStore((s) => s.document);
+  const apiState = useStore((s) => s.apiState);
+  const [busy, setBusy] = useState(false);
+  if (doc === null) return null;
+  const close = (): void => setDialog(null);
+  const canSave = apiState !== "down";
+  const save = async (): Promise<void> => {
+    const asked = getState().dialog;
+    setBusy(true);
+    const saved = await saveOpenScene();
+    setBusy(false);
+    // Cancelled while saving, or the save opened the stale dialog: stay.
+    if (getState().dialog !== asked) return;
+    if (saved && !isUnsaved(getState())) goTo(next);
+    else setDialog({ kind: "unsaved", next, error: saved ? "Edited again while saving" : getState().status });
+  };
+  const then = next.kind === "open" ? `opening ${next.id}.scene.json` : "starting a new house";
+  return (
+    <Dialog
+      open
+      onOpenChange={close}
+      title={`${doc.title} has unsaved changes`}
+      footer={
+        <>
+          <button type="button" data-autofocus={canSave ? undefined : true} onClick={close} className={button(false)}>
+            Cancel
+          </button>
+          <button type="button" disabled={busy} onClick={() => goTo(next)} className={button(false)}>
+            Discard
+          </button>
+          {canSave && (
+            <button type="button" data-autofocus disabled={busy} onClick={() => void save()} className={button(true)}>
+              {busy ? "Saving…" : "Save"}
+            </button>
+          )}
+        </>
+      }
+    >
+      <p className="mb-4 text-[12px] leading-relaxed text-muted">
+        {canSave
+          ? `Save them before ${then}? Discard drops them and their undo history.`
+          : "The API is not answering, so they can't be saved. Discard drops them and their undo history."}
+      </p>
+      {error !== undefined && (
+        <p role="alert" className="mb-3 rounded-sm border border-danger/40 bg-danger/10 p-2 text-[11.5px] text-danger">
+          {error}
+        </p>
+      )}
     </Dialog>
   );
 }

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { estimateQueue, formatDuration, pickRenderDirectory, renderQueue } from "../engine/queue.js";
 import type { RenderRequest } from "../engine/SandboxEngine.js";
 import type { ViewMode } from "../engine/viewMode.js";
@@ -6,6 +7,9 @@ import { Select } from "../components/ui/Select.jsx";
 import { ThemeSwitch } from "../components/ui/ThemeSwitch.jsx";
 import { openScene } from "../lib/scene-source.js";
 import {
+  getState,
+  isUnsaved,
+  type LeaveFor,
   redo,
   setDialog,
   setShotId,
@@ -39,6 +43,19 @@ export function newHouseTitle(apiState: "checking" | "none" | "down" | "up"): st
   }
 }
 
+/** Go on to another scene or a new house, asking first if that would drop unsaved edits. */
+export function leaveFor(next: LeaveFor): void {
+  if (isUnsaved(getState())) setDialog({ kind: "unsaved", next });
+  else goTo(next);
+}
+
+export function goTo(next: LeaveFor): void {
+  if (next.kind === "open") {
+    setDialog(null);
+    void openScene(next.id);
+  } else setDialog({ kind: "new-house", copy: false });
+}
+
 export function Toolbar({ onSave }: { onSave: () => void }) {
   const doc = useStore((s) => s.document);
   const showContext = useStore((s) => s.showContext);
@@ -56,6 +73,17 @@ export function Toolbar({ onSave }: { onSave: () => void }) {
   const undoStep = useStore((s) => s.undoStack.at(-1));
   const redoStep = useStore((s) => s.redoStack.at(-1));
   useUndoKeys();
+  const unsaved = useStore(isUnsaved);
+  useEffect(() => {
+    if (!unsaved) return;
+    // The browser asks its own question before a reload or a closed tab.
+    const ask = (event: BeforeUnloadEvent): void => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [unsaved]);
 
   return (
     <header className="flex h-[46px] shrink-0 items-center gap-3 border-b border-line bg-chrome px-3.5">
@@ -65,7 +93,9 @@ export function Toolbar({ onSave }: { onSave: () => void }) {
           label="Scene"
           items={scenes.map((s) => ({ value: s.id, label: `${s.id}.scene.json${s.hasBuilder ? "" : " · drawn"}` }))}
           value={sceneId}
-          onValueChange={(id) => void openScene(id)}
+          onValueChange={(id) => {
+            if (id !== sceneId) leaveFor({ kind: "open", id });
+          }}
           disabled={rendering}
           title={
             duringRender ??
@@ -81,7 +111,7 @@ export function Toolbar({ onSave }: { onSave: () => void }) {
 
       <button
         type="button"
-        onClick={() => setDialog({ kind: "new-house", copy: false })}
+        onClick={() => leaveFor({ kind: "new-house" })}
         disabled={rendering || apiState !== "up"}
         title={duringRender ?? newHouseTitle(apiState)}
         className="rounded-sm border border-line bg-panel px-2.5 py-1.5 font-mono text-[10px] tracking-wider text-muted uppercase hover:text-ink disabled:opacity-40"

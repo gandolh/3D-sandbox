@@ -1951,7 +1951,7 @@ From 8.3.5. GHSA-p4f5-76q4-ffq7 (critical): a dev server reachable from the netw
 Agents read this repo on 2026-12-22 for faults, dead code and structure, and each finding was read again in the code
 before it became a brief. Nothing was built.
 
-- [Task 41](briefs/todo/41-unsaved-edits-ask-before-they-go.md), Unsaved edits ask before they go: picking another
+- [Task 41](briefs/done/41-unsaved-edits-ask-before-they-go.md), Unsaved edits ask before they go: picking another
   scene dropped the drawing and its undo history.
 - [Task 42](briefs/done/42-a-drag-that-moves-nothing-leaves-the-history-alone.md), A drag that moves nothing leaves
   the history alone: dragging a roof emptied Redo and added an empty Undo step.
@@ -1961,3 +1961,7 @@ before it became a brief. Nothing was built.
 ## [2026-12-22] done | Task 42: a drag that moves nothing leaves the history alone
 
 Dragging a roof, slab or room no longer adds an empty Undo step or empties Redo; `editDocument` takes a change that returns `false`. See [the brief](briefs/done/42-a-drag-that-moves-nothing-leaves-the-history-alone.md).
+
+## [2026-12-22] done | Task 41: unsaved edits ask before they go
+
+Another scene and New house ask Save, Discard or Cancel while the scene is unsaved, and a reload gets the browser's question. See [the brief](briefs/done/41-unsaved-edits-ask-before-they-go.md).

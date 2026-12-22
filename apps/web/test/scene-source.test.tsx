@@ -5,7 +5,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { idFromTitle, newHouseDocument } from "../src/lib/api.js";
 import { createHouse, openScene, refreshScenes, saveOpenScene } from "../src/lib/scene-source.js";
 import { SCENES, sceneById } from "../src/scenes.js";
-import { getState, loadDocument, pickTool, setDialog, setPlanTool, setScenes } from "../src/state/store.js";
+import {
+  editDocument,
+  getState,
+  isUnsaved,
+  loadDocument,
+  pickTool,
+  setDialog,
+  setPlanTool,
+  setScenes,
+} from "../src/state/store.js";
 import { SceneDialogs } from "../src/ui/SceneDialogs.jsx";
 import { Toolbar } from "../src/ui/Toolbar.jsx";
 
@@ -309,5 +318,133 @@ describe("the builder warning", () => {
     expect(getState().scenes.find((s) => s.id === "elm-copy")?.hasBuilder).toBe(false);
     expect(getState().planTool).toBe("wall");
     expect(getState().dialog).toBeNull();
+  });
+});
+
+describe("leaving a scene with unsaved edits", () => {
+  const files = () => ({
+    greenhollow: { json: sceneById("greenhollow")!.json, mtime: 5, hasBuilder: true },
+    "test-cottage": { json: { ...bundled("greenhollow"), id: "test-cottage" }, mtime: 7, hasBuilder: false },
+  });
+  const open = async (): Promise<ReturnType<typeof fakeApi>> => {
+    const api = fakeApi(files());
+    await refreshScenes();
+    await openScene("greenhollow");
+    render(
+      <>
+        <Toolbar onSave={vi.fn()} />
+        <SceneDialogs />
+      </>,
+    );
+    return api;
+  };
+  const edit = (): void =>
+    act(() => {
+      editDocument(
+        (draft) => {
+          draft.title = "Edited";
+        },
+        { label: "Retitle" },
+      );
+    });
+  const pickOther = async (): Promise<void> => {
+    await userEvent.click(screen.getByRole("combobox", { name: "Scene" }));
+    await userEvent.click(await screen.findByRole("option", { name: /test-cottage/ }));
+  };
+  const press = (name: string): Promise<void> => userEvent.click(screen.getByRole("button", { name }));
+  const reloadAsks = (): boolean => {
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  it("asks nothing on a clean document", async () => {
+    await open();
+    expect(reloadAsks()).toBe(false);
+    await pickOther();
+    await vi.waitFor(() => expect(getState().sceneId).toBe("test-cottage"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("keeps the edit and its undo step on Cancel", async () => {
+    await open();
+    edit();
+    const edited = getState().document;
+    expect(reloadAsks()).toBe(true);
+    await pickOther();
+    await press("Cancel");
+    expect(getState().sceneId).toBe("greenhollow");
+    expect(getState().document).toBe(edited);
+    expect(getState().undoStack.map((step) => step.label)).toEqual(["Retitle"]);
+  });
+
+  it("drops the edit on Discard and opens the other scene", async () => {
+    const api = await open();
+    edit();
+    await pickOther();
+    await press("Discard");
+    await vi.waitFor(() => expect(getState().sceneId).toBe("test-cottage"));
+    expect(api.calls.filter((c) => c.method === "PUT")).toEqual([]);
+    expect(reloadAsks()).toBe(false);
+  });
+
+  it("writes the file on Save, then opens the other scene", async () => {
+    const api = await open();
+    edit();
+    await pickOther();
+    await press("Save");
+    await vi.waitFor(() => expect(getState().sceneId).toBe("test-cottage"));
+    expect((api.files.greenhollow!.json as { title: string }).title).toBe("Edited");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("stays, and says why, when the save fails", async () => {
+    const api = await open();
+    edit();
+    delete (api.files as Record<string, unknown>).greenhollow;
+    await pickOther();
+    await press("Save");
+    expect((await screen.findByRole("alert")).textContent).toMatch(/refused the save \(404\)/);
+    expect(getState().sceneId).toBe("greenhollow");
+    expect(isUnsaved(getState())).toBe(true);
+  });
+
+  it("offers no Save while the API is down", async () => {
+    await open();
+    edit();
+    act(() => setScenes(getState().scenes, "down"));
+    await pickOther();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Discard" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
+  });
+
+  it("asks before a new house too, and goes on to its form", async () => {
+    await open();
+    edit();
+    await press("New house");
+    expect(screen.queryByRole("textbox", { name: "Title" })).toBeNull();
+    await press("Discard");
+    expect(await screen.findByRole("textbox", { name: "Title" })).toBeTruthy();
+  });
+
+  it("stays unsaved when more was drawn while the save was on its way", async () => {
+    await open();
+    edit();
+    const saving = saveOpenScene();
+    editDocument((draft) => {
+      draft.title = "Edited again";
+    });
+    expect(await saving).toBe(true);
+    expect(isUnsaved(getState())).toBe(true);
+  });
+
+  it("is not marked by a save of the scene that was open before", async () => {
+    await open();
+    edit();
+    const saving = saveOpenScene();
+    loadDocument(bundled("greenhollow"), "greenhollow");
+    await saving;
+    expect(isUnsaved(getState())).toBe(false);
   });
 });

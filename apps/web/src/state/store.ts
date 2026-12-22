@@ -54,6 +54,10 @@ export function readViewMode(): ViewMode {
 
 export interface AppState {
   document: SceneDocument | null;
+  /** The document as it was last loaded or saved. Another object in `document` means unsaved edits. */
+  savedDocument: SceneDocument | null;
+  /** Counts loads, so a save that ends after another load is ignored. */
+  loadId: number;
   selection: string | null;
   findings: readonly LintFinding[];
   revision: number;
@@ -99,7 +103,11 @@ export type SceneDialog =
   | { kind: "new-house"; copy: boolean; tool?: PlanTool; error?: string }
   | { kind: "builder"; tool: PlanTool }
   | { kind: "stale" }
+  | { kind: "unsaved"; next: LeaveFor; error?: string }
   | { kind: "keys" };
+
+/** Where the unsaved question leads once it is answered. */
+export type LeaveFor = { kind: "open"; id: string } | { kind: "new-house" };
 
 export type PlanTool = "select" | "wall" | "door" | "window" | "room" | "floor";
 
@@ -118,6 +126,8 @@ export const HISTORY_LIMIT = 100;
 
 let state: AppState = {
   document: null,
+  savedDocument: null,
+  loadId: 0,
   selection: null,
   findings: [],
   revision: 0,
@@ -182,6 +192,8 @@ export function loadDocument(document: SceneDocument, sceneId?: string): void {
   lastGroup = null;
   set({
     document,
+    savedDocument: document,
+    loadId: state.loadId + 1,
     findings: lintScene(document),
     revision: state.revision + 1,
     selection: null,
@@ -205,6 +217,8 @@ export const setLoadError = (loadError: string): void => {
   set({
     loadError,
     document: null,
+    savedDocument: null,
+    loadId: state.loadId + 1,
     undoStack: [],
     redoStack: [],
     findings: [],
@@ -213,6 +227,14 @@ export const setLoadError = (loadError: string): void => {
     alert: loadError,
   });
 };
+
+export const isUnsaved = (s: AppState): boolean => s.document !== s.savedDocument;
+
+export function markSaved(savedDocument: SceneDocument): void {
+  // Close the open group: a later edit folded into it would take the saved document out of the history.
+  lastGroup = null;
+  set({ savedDocument });
+}
 
 export const select = (selection: string | null): void => set({ selection });
 

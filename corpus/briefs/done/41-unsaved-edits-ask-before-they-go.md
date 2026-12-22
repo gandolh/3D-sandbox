@@ -50,3 +50,11 @@ All settled. None is open.
 - Draw a wall, pick another scene, press Cancel: the wall and its undo step are there.
 - On a clean document nothing asks.
 - `npm run check` exits 0. Deploy step: `solstice`, web only, the owner's.
+
+## Outcome (2026-12-22)
+
+Built in the commit ending (brief 41). The store keeps `savedDocument`; the scene is unsaved when the open document is another object, so undo back to the last load or save makes it clean, and so does a save. Picking another scene and New house ask first; a reload or closed tab gets the browser's question only while something is unsaved. "Save as a new house" and the stale dialog's Reload don't ask.
+
+**A save that fails** leaves the document unsaved. The question stays open with the reason and you stay where you are; a stale save shows the stale dialog instead. A save the API never received downloads the file, as before, and still counts as failed. A dead API behind a proxy answers 502, which reads "The API refused the save (502)". **A save that ends after more edits** marks only what it sent, so the newer edits stay unsaved and nothing is left behind. A save that ends after another load is ignored, its file time too.
+
+Two calls the brief didn't make: in a build with no API, Save downloads the file and that counts as saved, since it is the only save there is; and a save closes the open undo group, so a sun drag after it can be undone back to the saved state. Looked at in a browser at 1280x800, dark and light, on a throwaway server with a copy of the scenes; the browser's own reload question was not seen.
