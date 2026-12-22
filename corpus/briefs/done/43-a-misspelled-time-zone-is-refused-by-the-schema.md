@@ -43,3 +43,7 @@ All settled. None is open.
 
 - The wrong name is refused with its path, and every scene in the repo still loads.
 - `npm run check` exits 0. Deploy step: `solstice`, `all`, the owner's.
+
+## Outcome (2026-12-22)
+
+Built in the commit ending (brief 43). `Site.timezone` is refused when `Intl.DateTimeFormat` throws on it, at `site.timezone`, with the name and `Europe/Bucharest` as the example. The repo has four scene files, the three in `scenes/` and the lint fixture in `packages/scene-tools`, and all four validate (the fixture still fails the linter on its own deliberate fault). `npm run check` passes: 1322 tests in 76 files.

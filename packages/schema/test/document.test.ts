@@ -42,6 +42,21 @@ describe("strictness", () => {
     expect(() => SceneDocument.parse(doc)).toThrow();
   });
 
+  it.each(["Europe/Bucharest", "UTC"])("accepts the time zone %s", (timezone) => {
+    const doc = baseScene();
+    doc.site.timezone = timezone;
+    expect(SceneDocument.parse(doc).site.timezone).toBe(timezone);
+  });
+
+  it("refuses a misspelled time zone, naming it and where it is", () => {
+    const doc = baseScene();
+    doc.site.timezone = "Europe/Bucurest";
+    const issues = SceneDocument.safeParse(doc).error?.issues;
+    expect(issues?.map((issue) => [issue.path.join("."), issue.message])).toEqual([
+      ["site.timezone", 'unknown time zone "Europe/Bucurest", expected a name like "Europe/Bucharest"'],
+    ]);
+  });
+
   it("rejects a malformed clock time", () => {
     const doc = baseScene();
     doc.solar.time = "25:00";

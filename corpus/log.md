@@ -1955,7 +1955,7 @@ before it became a brief. Nothing was built.
   scene dropped the drawing and its undo history.
 - [Task 42](briefs/done/42-a-drag-that-moves-nothing-leaves-the-history-alone.md), A drag that moves nothing leaves
   the history alone: dragging a roof emptied Redo and added an empty Undo step.
-- [Task 43](briefs/todo/43-a-misspelled-time-zone-is-refused-by-the-schema.md), A misspelled time zone is refused by
+- [Task 43](briefs/done/43-a-misspelled-time-zone-is-refused-by-the-schema.md), A misspelled time zone is refused by
   the schema: it passed the linter and broke the editor.
 
 ## [2026-12-22] done | Task 42: a drag that moves nothing leaves the history alone
@@ -1965,3 +1965,7 @@ Dragging a roof, slab or room no longer adds an empty Undo step or empties Redo;
 ## [2026-12-22] done | Task 41: unsaved edits ask before they go
 
 Another scene and New house ask Save, Discard or Cancel while the scene is unsaved, and a reload gets the browser's question. See [the brief](briefs/done/41-unsaved-edits-ask-before-they-go.md).
+
+## [2026-12-22] done | Task 43: a misspelled time zone is refused by the schema
+
+A time zone name that does not exist is now a schema error; the repo's four scene files validate. See [the brief](briefs/done/43-a-misspelled-time-zone-is-refused-by-the-schema.md).

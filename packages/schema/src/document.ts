@@ -247,10 +247,26 @@ export const Terrain = z.strictObject({
   heights: z.number().array().optional(),
 });
 
+const isTimeZone = (timeZone: string): boolean => {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const TimeZone = z
+  .string()
+  .min(1)
+  .refine(isTimeZone, {
+    error: (issue) => `unknown time zone "${String(issue.input)}", expected a name like "Europe/Bucharest"`,
+  });
+
 export const Site = z.strictObject({
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
-  timezone: z.string().min(1),
+  timezone: TimeZone,
   northOffset: Degrees.default(0),
   terrain: Terrain,
 });
