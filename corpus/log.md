@@ -2022,3 +2022,9 @@ Under `npm run dev` a Save, `npm run scenes` or a hand edit emptied the open edi
 ## [2026-12-24] done | Task 45: Save says what happened and never writes blind
 
 With the API stopped, Save downloads the file as the docs say. Two presses no longer report a conflict with themselves, a scene opened without the API is compared with its file before it is written, and a late refusal opens no dialog over another scene. See [the brief](briefs/done/45-save-says-what-happened-and-never-writes-blind.md).
+
+## [2026-12-24] todo | Three save cases that tasks 44 and 45 left
+
+A save whose answer is lost reads as a conflict the next time, a file that holds no valid scene is missing from the
+API's list, and a waiting save with errors names no scene. Filed as
+[a todo](todos/three-save-cases-the-save-briefs-left.md), with what the two tasks did not check.
