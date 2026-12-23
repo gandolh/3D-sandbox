@@ -68,3 +68,22 @@ All settled. None is open.
 - After a reload the page shows the file as it is on disk, with the API running and without it.
 - The production build is unchanged: `import.meta.hot` is not in the built files.
 - `npm run check` exits 0. Deploy step: `solstice`, web only (or `all`), the owner's. Nothing changes for a visitor.
+
+## Outcome (2026-12-24)
+
+Built in the commit ending (brief 44), as written: one line in `scenes.ts`, and a test that starts Vite, reads
+`scenes.ts` and expects a change in one of its three scene files to stop there. It was red without the line.
+
+Walked in Chromium on a copy, with the dev server and the API, without WebGL:
+
+| Event | Before | After |
+| --- | --- | --- |
+| A Save of W-01 at 350 mm | no document, no undo, "Loading…" | the scene, W-01 selected, its undo step, "Saved · 59733 bytes" |
+| `elmsgate.scene.json` written with an unsaved edit open | the same, the edit lost | the edit and its undo steps stay |
+| `npm run scenes` with an unsaved edit open | the same, the edit lost | the edit stays, and a Save over the rebuilt file is refused as changed on disk |
+| A reload after a write from outside | the new file | the new file, with the API and with its requests blocked |
+
+- Edit, Save, edit again, Undo works in one sitting.
+- The production build has the same six files, byte for byte, and no `import.meta.hot` in them. The copy had no
+  downloaded models, so this compares the app and not the assets.
+- The API ran from its built `server.js`, which is what `npm run api` starts, without the watcher.

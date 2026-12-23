@@ -1,6 +1,6 @@
 ---
 summary: How drawing the house in the browser works (built 2026-10-27) — the plan view and its shared linework, undo and redo with grouped steps, the Wall tool's exact corners and snap order, doors, windows, rooms and floors (the linter as the fit check, faces from split walls), and New house with scenes read from the API; the calls made while building, how walls meet at their ends (mitred, 2026-11-03), and what the printed sheet draws: attached walls, low walls as seen, veranda posts (2026-12-08).
-updated: 2026-12-08
+updated: 2026-12-24
 ---
 
 # Drawing the house
@@ -131,6 +131,11 @@ square and left a notch outside every corner.
   id and the bundled one otherwise, through `SceneDocument.safeParse` either
   way. The listing gives up after 1.5 s, and a non-OK answer counts as down,
   because Vite's proxy answers 500 when the API is stopped.
+- **An open page keeps its scene when a scene file changes** (2026-12-24).
+  `scenes.ts` accepts its own hot update. Without that, every Save under
+  `npm run dev` made Vite replace the store as well, and the editor went empty.
+  The open scene does not follow the file: a reload shows it, and a Save over a
+  file that changed is refused as stale.
 - **`x-scene-mtime` on PUT and POST.** Without it the version kept from the read
   went stale on the first save and the second save was refused.
 - A drawn house is a `*.scene.json` with no TypeScript builder (`hasBuilder:

@@ -19,3 +19,7 @@ export const DEFAULT_SCENE_ID = "greenhollow";
 export function sceneById(id: string): BundledScene | undefined {
   return SCENES.find((s) => s.id === id);
 }
+
+// Under `npm run dev` every Save writes one of these files. Without this line Vite replaces the store as well, and the
+// open scene goes with it.
+import.meta.hot?.accept();

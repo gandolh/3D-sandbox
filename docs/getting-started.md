@@ -70,6 +70,8 @@ npm run scenes       # rebuilds and lints all three scene documents
 
 Editing the `.ts` with the dev server running and expecting the viewport to change is the first thing everyone tries. It does nothing until `npm run scenes` has run.
 
+An open page keeps its scene when a scene file changes, whether a Save, `npm run scenes` or an editor wrote it. Unsaved edits and the undo history stay too. Reload the page to see the new file.
+
 ## 5. Fetch the assets
 
 The scenes name CC0 models and textures from Poly Haven and ambientCG. The files are not committed, so fetch them:

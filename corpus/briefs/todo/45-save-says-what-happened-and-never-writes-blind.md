@@ -1,6 +1,6 @@
 # Task 45: Save says what happened and never writes blind
 
-**Depends on:** [task 44](44-a-changed-scene-file-leaves-the-open-scene-alone.md). Build that one first: today the page empties after a Save, so these changes can't be tried in a
+**Depends on:** [task 44](../done/44-a-changed-scene-file-leaves-the-open-scene-alone.md). Build that one first: today the page empties after a Save, so these changes can't be tried in a
 browser.
 
 **Builder:** Opus: four related cases in one small file, where a wrong order loses somebody's edits.

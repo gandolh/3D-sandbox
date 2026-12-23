@@ -1976,7 +1976,7 @@ The editor was run in a copy, under the dev server with the API beside it, in he
 rendering, and each finding was run a second time and checked in the code before it became a brief. Nothing was
 built. A finished render was not produced: the sizes were read off the canvas.
 
-- [Task 44](briefs/todo/44-a-changed-scene-file-leaves-the-open-scene-alone.md), A changed scene file leaves the open
+- [Task 44](briefs/done/44-a-changed-scene-file-leaves-the-open-scene-alone.md), A changed scene file leaves the open
   scene alone: under `npm run dev`, saving a scene or rebuilding the scenes no longer empties the open editor.
 - [Task 45](briefs/todo/45-save-says-what-happened-and-never-writes-blind.md), Save says what happened and never
   writes blind: Save downloads the scene when the API is stopped, a second press no longer reports a false conflict,
@@ -2014,3 +2014,7 @@ A browser without WebGL showed a blank page. Now the 3D area says it cannot draw
 [a todo](todos/the-toolbar-is-cut-off-at-1280.md), with two smaller things task 47's builder saw: a dropped model that
 may sit 1 cm inside the floor finish, and two status lines about the path tracer in a software browser. The status
 page no longer names a commit of `origin/main`.
+
+## [2026-12-24] done | Task 44: a changed scene file leaves the open scene alone
+
+Under `npm run dev` a Save, `npm run scenes` or a hand edit emptied the open editor. The page now keeps its scene, its unsaved edits and its undo history, and a reload shows the new file. See [the brief](briefs/done/44-a-changed-scene-file-leaves-the-open-scene-alone.md).
