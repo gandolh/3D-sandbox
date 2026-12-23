@@ -2007,3 +2007,10 @@ Moved from `blocked/` to `todo/`.
 ## [2026-12-23] done | Task 47: a browser without WebGL is told so
 
 A browser without WebGL showed a blank page. Now the 3D area says it cannot draw, the six controls that need it are off, and the plan, the tree, the inspector, Save and the sun study work. See [the brief](briefs/done/47-a-browser-without-webgl-is-told-so.md).
+
+## [2026-12-23] todo | The toolbar's last button is cut off at 1280 px
+
+"Render all" runs off the right edge in every 1280 px picture of the day, with and without WebGL. Filed as
+[a todo](todos/the-toolbar-is-cut-off-at-1280.md), with two smaller things task 47's builder saw: a dropped model that
+may sit 1 cm inside the floor finish, and two status lines about the path tracer in a software browser. The status
+page no longer names a commit of `origin/main`.

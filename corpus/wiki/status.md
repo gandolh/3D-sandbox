@@ -5,8 +5,7 @@ updated: 2026-12-23
 
 # Status — 2026-11-02
 
-`origin/main` is at `dbe161d`; the local commits after it (`f8f39a0` and the
-briefs reset) are not pushed. `npm run check` is the gate and runs by hand.
+`npm run check` is the gate and runs by hand.
 Brief numbering restarted at 01 on 2026-11-02 (see [log.md](../log.md),
 "Briefs reset"); brief 01 is open (2026-11-03).
 Base UI is on 1.9.0, pinned exactly (brief 04, 2026-11-10).
