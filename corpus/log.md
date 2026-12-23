@@ -1991,6 +1991,15 @@ One thing the third improvements sweep left as a question, which the owner answe
 says so in one sentence, drawn first. The blank page was proved by the sweep's script against a copy. The rest was
 read in the code. Nothing was built, and the drawing is still to be made.
 
-- [Task 47](briefs/blocked/47-a-browser-without-webgl-is-told-so.md), waits for its drawing, A browser without WebGL
+- [Task 47](briefs/todo/47-a-browser-without-webgl-is-told-so.md), waits for its drawing, A browser without WebGL
   is told so: where the 3D view would be, one sentence says the browser cannot draw it, and the toolbar, the plan, the
   scene tree, the inspector and Save keep working.
+
+## [2026-12-23] unblocked | Task 47: the owner's yes to the drawing, free to build
+
+The owner answered on 2026-12-23: yes to the drawing as drawn, the sentence included.
+
+- [Task 47](briefs/todo/47-a-browser-without-webgl-is-told-so.md): a browser without WebGL is told so. The pictures
+  and their README are in `design/47-a-browser-without-webgl-is-told-so/`, and the task names the drawing.
+
+Moved from `blocked/` to `todo/`.

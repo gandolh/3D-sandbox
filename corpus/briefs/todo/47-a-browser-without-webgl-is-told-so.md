@@ -1,11 +1,12 @@
 # Task 47: A browser without WebGL is told so
 
-**Blocked by:** the owner's yes to its drawing on the design board
+**Drawing:** design/47-a-browser-without-webgl-is-told-so/, approved 2026-12-23. Where a number here and the drawing
+differ, the drawing wins.
 
-**Depends on:** none for the code. [Task 44](../todo/44-a-changed-scene-file-leaves-the-open-scene-alone.md) and
-[task 45](../todo/45-save-says-what-happened-and-never-writes-blind.md) edit other sections of
+**Depends on:** none for the code. [Task 44](44-a-changed-scene-file-leaves-the-open-scene-alone.md) and
+[task 45](45-save-says-what-happened-and-never-writes-blind.md) edit other sections of
 `docs/getting-started.md`, the only file shared with them. If one of them is being built, this one waits for it.
-[Task 46](../todo/46-a-render-keeps-the-size-it-was-asked-for.md) stays in the engine and this one stays out of it, so
+[Task 46](46-a-render-keeps-the-size-it-was-asked-for.md) stays in the engine and this one stays out of it, so
 they share no file.
 
 **Builder:** Opus: the effect that starts the 3D view is cut in two, and playback, walking and renders for everybody go
@@ -41,12 +42,12 @@ they use are set up in the engine's effect, though, and would be lost if it only
 The owner's decision, 2026-12-23: yes. The 3D area says so in one sentence, and the plan, the scene tree and the
 inspector keep working. Drawn first.
 
-**To draw:** the app at 1280 x 800 in the dark theme, which a first visit gets, with Greenhollow open. First as it is
-today without WebGL: a blank page in the `chrome` colour. Then as proposed: the sentence in the middle of the 3D area,
-Keys in that area's bottom-right corner, the toolbar with its six 3D controls dimmed, and the scene tree, the inspector
-and the timeline as they are with WebGL. The toolbar is already wider than 1280 px (`corpus/wiki/status.md:165-167`), so
-"Render all" is clipped in the drawing too. There is no drawing at 390. The app has no phone layout: at 390 x 844 the
-same script measured the 3D view at 0 px wide in a page 1311 px wide, and `corpus/wiki/status.md:168` says the same.
+**Drawn:** the app at 1280 x 800 in the dark theme, which a first visit gets, with Greenhollow open. First as it was
+without WebGL: a blank page in the `chrome` colour. Then as approved: the sentence in the middle of the 3D area, Keys in
+that area's bottom-right corner, the toolbar with its six 3D controls dimmed, and the scene tree, the inspector and the
+timeline as they are with WebGL. The toolbar is already wider than 1280 px (`corpus/wiki/status.md:165-167`), so "Render
+all" is clipped in the drawing too. There is no drawing at 390. The app has no phone layout: at 390 x 844 the same
+script measured the 3D view at 0 px wide in a page 1311 px wide, and `corpus/wiki/status.md:168` says the same.
 
 ## Decisions
 
