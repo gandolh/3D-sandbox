@@ -20,6 +20,7 @@ import type { Vec3 } from "./cameraKeys.js";
 import { FirstPersonControls } from "./firstPersonControls.js";
 import { frameShot, shotCamera } from "./shot.js";
 import { BLUEPRINT, DEFAULT_VIEW_MODE, type ViewMode, ViewModeLayer } from "./viewMode.js";
+import { ViewportSize } from "./viewportSize.js";
 import { type CameraMode, type WalkRefusal, Walking } from "./walking.js";
 
 export interface AssetLibrary {
@@ -48,6 +49,7 @@ export class SandboxEngine {
   readonly camera: THREE.PerspectiveCamera;
 
   private readonly gizmo: TransformControls;
+  private readonly viewport: ViewportSize;
   private readonly controls: FirstPersonControls;
   private readonly sun = new THREE.DirectionalLight(0xffffff, 1);
   private readonly ambient = new THREE.HemisphereLight(0xbfd4ff, 0x6b6252, 0.4);
@@ -85,7 +87,6 @@ export class SandboxEngine {
     this.canvas = canvas;
     this.events = events;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -93,6 +94,7 @@ export class SandboxEngine {
 
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 2000);
     this.camera.position.set(-16, 9, -15);
+    this.viewport = new ViewportSize(this.renderer, this.camera, canvas.parentElement, () => window.devicePixelRatio);
 
     this.gizmo = new TransformControls(this.camera, canvas);
     this.gizmo.setMode("translate");
@@ -365,7 +367,6 @@ export class SandboxEngine {
         : this.lastSolar;
 
     const renderScene = this.inSavedLook(() => this.buildRenderScene(solar, tracer));
-    const viewportSize = this.renderer.getSize(new THREE.Vector2());
     const camera = shot === undefined ? this.viewportRenderCamera(settings) : shotCamera(shot);
     const session = new tracer.PathTraceSession(this.renderer, renderScene, camera, {
       ...settings,
@@ -383,18 +384,20 @@ export class SandboxEngine {
     this.selectionBox.visible = false;
 
     try {
-      await session.start((progress) => this.events.onRenderProgress(progress));
-      await new Promise<void>((resolve) => {
-        const poll = (): void => {
-          if (this.render !== session || session.complete) {
-            resolve();
-            return;
-          }
-          setTimeout(poll, 120);
-        };
-        poll();
+      return await this.viewport.during(settings, async () => {
+        await session.start((progress) => this.events.onRenderProgress(progress));
+        await new Promise<void>((resolve) => {
+          const poll = (): void => {
+            if (this.render !== session || session.complete) {
+              resolve();
+              return;
+            }
+            setTimeout(poll, 120);
+          };
+          poll();
+        });
+        return this.render === session ? await session.toBlob() : null;
       });
-      return this.render === session ? await session.toBlob() : null;
     } finally {
       const owned = this.render === session || this.render === null;
       if (owned) this.render = null;
@@ -407,7 +410,6 @@ export class SandboxEngine {
       renderScene.clear();
 
       if (owned) {
-        this.renderer.setSize(viewportSize.x, viewportSize.y, false);
         this.reattachSelection();
         this.events.onRenderProgress(null);
       }
@@ -503,13 +505,7 @@ export class SandboxEngine {
   private observeResize(): void {
     const parent = this.canvas.parentElement;
     if (parent === null) return;
-    this.resizeObserver = new ResizeObserver(() => {
-      const { clientWidth: w, clientHeight: h } = parent;
-      if (w === 0 || h === 0) return;
-      this.renderer.setSize(w, h, false);
-      this.camera.aspect = w / h;
-      this.camera.updateProjectionMatrix();
-    });
+    this.resizeObserver = new ResizeObserver(() => this.viewport.fit());
     this.resizeObserver.observe(parent);
   }
 

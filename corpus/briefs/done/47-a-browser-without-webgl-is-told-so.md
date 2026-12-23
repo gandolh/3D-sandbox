@@ -6,7 +6,7 @@ differ, the drawing wins.
 **Depends on:** none for the code. [Task 44](44-a-changed-scene-file-leaves-the-open-scene-alone.md) and
 [task 45](45-save-says-what-happened-and-never-writes-blind.md) edit other sections of
 `docs/getting-started.md`, the only file shared with them. If one of them is being built, this one waits for it.
-[Task 46](../todo/46-a-render-keeps-the-size-it-was-asked-for.md) stays in the engine and this one stays out of it, so
+[Task 46](46-a-render-keeps-the-size-it-was-asked-for.md) stays in the engine and this one stays out of it, so
 they share no file.
 
 **Builder:** Opus: the effect that starts the 3D view is cut in two, and playback, walking and renders for everybody go

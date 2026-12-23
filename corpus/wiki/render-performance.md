@@ -1,6 +1,6 @@
 ---
 summary: What a render actually costs — end-to-end timings, the sample-convergence curve behind the 600-sample default, and the measured finding that the bundled denoiser makes things worse.
-updated: 2026-11-02
+updated: 2026-12-24
 ---
 
 # Render performance
@@ -42,3 +42,22 @@ the foreground, then 332 at 68.2 s after 48 s completely covered by another
 maximised window — 4.87 samples/s across both. A genuinely backgrounded *tab* is
 still untested; the in-tick capture means such a stall would delay a render
 rather than corrupt it.
+
+## The canvas is the size that was asked for (2026-12-24)
+
+Three facts that make a render cost more than its numbers say:
+
+- **three.js multiplies `setSize` by the pixel ratio**, and the viewport uses the screen's, up to 2. A render takes a
+  ratio of 1, or a 1280 × 720 render on a screen scaled to 200% runs at 2560 × 1440, four times the pixels.
+- **The path tracer compares the canvas size before every sample** (`_updateScale` in `three-gpu-pathtracer` 0.0.24)
+  and starts again from zero when it changed. A resize, or opening the plan, must not reach the canvas during a render.
+- **The viewport is fitted afterwards to its parent's size at that moment**, not to a size remembered from the start.
+  With the parent hidden, the resize observer fits it when it shows again.
+
+All three live in `apps/web/src/engine/viewportSize.ts`, tested with a stand-in renderer
+(`apps/web/test/viewport-size.test.ts`). The resize observer and `startRender` both go through it, and
+`PathTraceSession` no longer sizes the canvas itself. A render cancelled while its BVH is still building ends only when
+the build does; until then the canvas keeps the render's size and the viewport is drawn stretched.
+
+The timings above are for the size named in the table: the canvas they ran on was that size times the screen's ratio,
+which was not recorded.

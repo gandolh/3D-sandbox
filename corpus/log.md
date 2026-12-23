@@ -1981,7 +1981,7 @@ built. A finished render was not produced: the sizes were read off the canvas.
 - [Task 45](briefs/done/45-save-says-what-happened-and-never-writes-blind.md), Save says what happened and never
   writes blind: Save downloads the scene when the API is stopped, a second press no longer reports a false conflict,
   and a scene opened without the API is compared with the file before it is written.
-- [Task 46](briefs/todo/46-a-render-keeps-the-size-it-was-asked-for.md), A render keeps the size it was asked for: a
+- [Task 46](briefs/done/46-a-render-keeps-the-size-it-was-asked-for.md), A render keeps the size it was asked for: a
   render is taken at its own width and height on every screen, and a resized window or an opened plan no longer
   restarts it.
 
@@ -2028,3 +2028,9 @@ With the API stopped, Save downloads the file as the docs say. Two presses no lo
 A save whose answer is lost reads as a conflict the next time, a file that holds no valid scene is missing from the
 API's list, and a waiting save with errors names no scene. Filed as
 [a todo](todos/three-save-cases-the-save-briefs-left.md), with what the two tasks did not check.
+
+## [2026-12-24] done | Task 46: a render keeps the size it was asked for
+
+A render is drawn at its own width and height on every screen, a resized window or an opened plan leaves it running, and
+the viewport is fitted again when it ends. Ships with the next `node cli.ts solstice deploy`. See
+[the brief](briefs/done/46-a-render-keeps-the-size-it-was-asked-for.md).

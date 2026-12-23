@@ -75,8 +75,6 @@ export class PathTraceSession {
   }
 
   async start(onProgress: (progress: RenderProgress) => void): Promise<void> {
-    this.renderer.setSize(this.settings.width, this.settings.height, false);
-
     await this.tracer.setSceneAsync(this.scene, this.camera, {
       onProgress: (value) => {
         this.buildProgress = value;

@@ -68,3 +68,34 @@ All settled. None is open.
 - After a finished, cancelled or failed render the viewport is sharp and not stretched, also when the window was
   resized meanwhile.
 - `npm run check` exits 0. Deploy step: `solstice`, web only (or `all`), the owner's.
+
+## Outcome (2026-12-24)
+
+Built in the commit ending (brief 46). The size handling is `apps/web/src/engine/viewportSize.ts`. The resize observer
+and `startRender` go through it, and `PathTraceSession.start` no longer sizes the canvas.
+
+- Tests: 13 in `viewport-size.test.ts`, with a stand-in renderer that multiplies by the pixel ratio as three.js does.
+  Against the old behaviour, 7 of them failed. Then each rule was broken once: the ratio multiplied in (5 red), the
+  resize let through during a render (2), the size remembered from the start (4), and any render's end releasing the
+  canvas (1).
+- Run in headless Chromium with software WebGL, device scale factor 2, on a copy with a 64 × 36 shot, the old engine
+  files first and then the new ones. "Parent narrowed" sets the viewport's parent to 500 px by its style, which is what
+  the resize observer sees when a window shrinks.
+
+| Step | Old canvas, samples | New canvas, samples |
+| --- | --- | --- |
+| Rendering | 128 × 72, 0.556 | 64 × 36, 0.556 |
+| Plan open | 128 × 72, 0.889 | 64 × 36, 0.889 |
+| Plan closed | 1692 × 1226, 0.222 | 64 × 36, 1.222 |
+| Parent narrowed to 500 px | 1000 × 1226, 0.222 | 64 × 36, 1.556 |
+| Cancelled | 1692 × 1226, stretched | 1000 × 1226, fitted |
+
+- Also seen with the new files: a 2-sample render finishes and downloads, and the viewport is 1332 × 1026 for a parent
+  of 666 × 513; a render cancelled with the plan open is fitted when the plan closes.
+- Not run: a full-size render, "Render all", a real GPU, a failed render and a queue in a browser (the tests cover
+  both). The software renderer stops producing frames a few samples in, with the old code too, so no long accumulation
+  was watched.
+- A render cancelled while its acceleration structure is still building ends when the build does; until then the
+  viewport is drawn at the render's size, stretched. It was so before.
+
+`npm run check` passes: 1365 tests in 79 files. Deploy: `node cli.ts solstice deploy`, the owner's.
