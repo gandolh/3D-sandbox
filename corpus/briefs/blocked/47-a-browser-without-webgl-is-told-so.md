@@ -44,7 +44,7 @@ inspector keep working. Drawn first.
 **To draw:** the app at 1280 x 800 in the dark theme, which a first visit gets, with Greenhollow open. First as it is
 today without WebGL: a blank page in the `chrome` colour. Then as proposed: the sentence in the middle of the 3D area,
 Keys in that area's bottom-right corner, the toolbar with its six 3D controls dimmed, and the scene tree, the inspector
-and the timeline as they are with WebGL. The toolbar is already wider than 1280 px (`corpus/wiki/status.md:164-167`), so
+and the timeline as they are with WebGL. The toolbar is already wider than 1280 px (`corpus/wiki/status.md:165-167`), so
 "Render all" is clipped in the drawing too. There is no drawing at 390. The app has no phone layout: at 390 x 844 the
 same script measured the 3D view at 0 px wide in a page 1311 px wide, and `corpus/wiki/status.md:168` says the same.
 
@@ -74,8 +74,8 @@ All settled. None is open.
 **What the 3D area shows**
 
 - **The sentence, word for word:** "This browser cannot draw the 3D view, but the plan, the scene tree and the
-  inspector still work." "This browser cannot" is how the app words the folder notice (`apps/web/src/ui/Toolbar.tsx:247`),
-  and "3D view" is the name in the keys manual.
+  inspector still work." "This browser cannot" is how the app words the folder notice
+  (`apps/web/src/ui/Toolbar.tsx:247`), and "3D view" is the name in the keys manual (`apps/web/src/ui/keys.ts:15`).
 - **Where:** `Viewport` returns it instead of the canvas, in the box the canvas was in, centred both ways:
 
   ```tsx
@@ -97,8 +97,8 @@ All settled. None is open.
 
 **Each control without WebGL**
 
-Disabled, with the dimmed look each one already has (`disabled:opacity-40`, or `data-disabled:opacity-40` in `Select` and
-`Checkbox`):
+Disabled, with the dimmed look each one already has (`disabled:opacity-40`, or `data-disabled:opacity-40` in `Select`
+and `Checkbox`):
 
 | Control | Where | Why |
 |---|---|---|
@@ -117,13 +117,15 @@ Left working, with no change to the component:
 
 | Control | What it needs |
 |---|---|
-| Scene, New house, Undo, Redo, Save, the theme, Plan and all its tools, Sheet | the store only |
-| Scene tree, every inspector field | the store only |
+| Scene, New house, Save | the store and the API |
+| Undo, Redo, the theme, Plan and all its tools, Sheet | the store |
+| Scene tree, every inspector field, Solar time | the store |
 | Drop to floor | the physics engine, which has no graphics, and the asset sizes |
-| Solar time | the store only |
-| Play and Animation time | the player. The clock, the sun's altitude and azimuth and the mark on the day band move, and the time is kept at the end, as today |
-| Keys, `?` | the store only |
+| Play and Animation time | the player |
+| Keys, `?` | the store |
 
+- **Play is still worth having:** the clock, the sun's altitude and azimuth and the mark on the day band move, and the
+  time is kept at the end, as today.
 - **The camera keys and G do nothing**, because `bindCameraKeys` is not called. So Ctrl+W closes the tab without the
   question that guards the "down" key.
 - **There is no screenshot or export button** besides Render and Render all.
@@ -133,8 +135,8 @@ Left working, with no change to the component:
 **The assets**
 
 - **Without an engine only the models are loaded.** A size comes from a model and from nothing else
-  (`apps/web/src/engine/AssetLoader.ts:174-175`). The impostors and the material maps are only drawn, and they are 10.9 of
-  the 18.1 MB the build ships (`corpus/wiki/assets.md`).
+  (`apps/web/src/engine/AssetLoader.ts:174-175`). The impostors and the material maps are only drawn, and they are 10.9
+  of the 18.1 MB the build ships (`corpus/wiki/assets.md:176-181`).
 
 ## Files you OWN
 
@@ -175,10 +177,11 @@ Left working, with no change to the component:
    - Run it. The first group is red because `render` throws three.js's error.
 2. **Add `webgl` and `setWebgl(webgl: boolean)`** to `store.ts`.
 3. **Cut the effect at `Viewport.tsx:56-284` in two**, in this order in the file, both with `[]`:
-   - *The engine's effect* keeps the canvas, the engine, the first `setDocument`, the render and frame listeners, walking
-     and the camera keys. Make the engine in a function above the component that returns `SandboxEngine | null` and holds
-     the `try`/`catch`. On null, call `setWebgl(false)` and return before anything is bound. `onTranslate` reaches the
-     engine through `engineRef.current`. Its cleanup is `setRendering(false)`, the keys, its listeners and the engine.
+   - *The engine's effect* keeps the canvas, the engine, the first `setDocument`, the render and frame listeners,
+     walking and the camera keys. Make the engine in a function above the component that returns `SandboxEngine | null`
+     and holds the `try`/`catch`. On null, call `setWebgl(false)` and return before anything is bound. `onTranslate`
+     reaches the engine through `engineRef.current`. Its cleanup is `setRendering(false)`, the keys, its listeners and
+     the engine.
    - *The second effect* takes the player, `lastMinutes`, `commit`, the transport listener and the asset loader, and
      reaches the engine as `engineRef.current?.setSolarMinutes(…)`. Its cleanup is the loader, `assetRequest`,
      `disposePhysics()`, the player and its listener.
@@ -192,9 +195,9 @@ Left working, with no change to the component:
 5. **Return the sentence** when `webgl` is false, after the last hook.
 6. **In `Toolbar.tsx`** add the title as one constant, used by the six controls before their own title, and `!webgl` to
    their `disabled`.
-7. **Docs.** `docs/getting-started.md:6`: "A browser with WebGL2 for the 3D view. Without it the plan, the scene tree and
-   the inspector still work." In `corpus/wiki/architecture.md`, step 6 of the pipeline (line 103): what happens without
-   WebGL, that the player and the asset sizes don't depend on the engine, and why there is no check beforehand.
+7. **Docs.** `docs/getting-started.md:6`: "A browser with WebGL2 for the 3D view. Without it the plan, the scene tree
+   and the inspector still work." In `corpus/wiki/architecture.md`, step 6 of the pipeline (line 103): what happens
+   without WebGL, that the player and the asset sizes don't depend on the engine, and why there is no check beforehand.
 8. **Try it in a browser**, both ways, as the acceptance says.
 
 ## Acceptance
