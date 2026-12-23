@@ -2034,3 +2034,10 @@ API's list, and a waiting save with errors names no scene. Filed as
 A render is drawn at its own width and height on every screen, a resized window or an opened plan leaves it running, and
 the viewport is fitted again when it ends. Ships with the next `node cli.ts solstice deploy`. See
 [the brief](briefs/done/46-a-render-keeps-the-size-it-was-asked-for.md).
+
+## [2026-12-24] todo | Three things seen around a render
+
+The overlay shows parts of a sample, the footer keeps "Loading the renderer…" after a cancel, and a render cancelled
+while its scene is being prepared keeps the canvas until that ends. Filed as
+[a todo](todos/three-things-seen-around-a-render.md), with what task 46 did not check.
+
