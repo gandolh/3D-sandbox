@@ -1978,7 +1978,7 @@ built. A finished render was not produced: the sizes were read off the canvas.
 
 - [Task 44](briefs/done/44-a-changed-scene-file-leaves-the-open-scene-alone.md), A changed scene file leaves the open
   scene alone: under `npm run dev`, saving a scene or rebuilding the scenes no longer empties the open editor.
-- [Task 45](briefs/todo/45-save-says-what-happened-and-never-writes-blind.md), Save says what happened and never
+- [Task 45](briefs/done/45-save-says-what-happened-and-never-writes-blind.md), Save says what happened and never
   writes blind: Save downloads the scene when the API is stopped, a second press no longer reports a false conflict,
   and a scene opened without the API is compared with the file before it is written.
 - [Task 46](briefs/todo/46-a-render-keeps-the-size-it-was-asked-for.md), A render keeps the size it was asked for: a
@@ -2018,3 +2018,7 @@ page no longer names a commit of `origin/main`.
 ## [2026-12-24] done | Task 44: a changed scene file leaves the open scene alone
 
 Under `npm run dev` a Save, `npm run scenes` or a hand edit emptied the open editor. The page now keeps its scene, its unsaved edits and its undo history, and a reload shows the new file. See [the brief](briefs/done/44-a-changed-scene-file-leaves-the-open-scene-alone.md).
+
+## [2026-12-24] done | Task 45: Save says what happened and never writes blind
+
+With the API stopped, Save downloads the file as the docs say. Two presses no longer report a conflict with themselves, a scene opened without the API is compared with its file before it is written, and a late refusal opens no dialog over another scene. See [the brief](briefs/done/45-save-says-what-happened-and-never-writes-blind.md).

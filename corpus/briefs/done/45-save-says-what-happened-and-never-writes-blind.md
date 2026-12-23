@@ -1,6 +1,6 @@
 # Task 45: Save says what happened and never writes blind
 
-**Depends on:** [task 44](../done/44-a-changed-scene-file-leaves-the-open-scene-alone.md). Build that one first: today the page empties after a Save, so these changes can't be tried in a
+**Depends on:** [task 44](44-a-changed-scene-file-leaves-the-open-scene-alone.md). Build that one first: today the page empties after a Save, so these changes can't be tried in a
 browser.
 
 **Builder:** Opus: four related cases in one small file, where a wrong order loses somebody's edits.
@@ -76,3 +76,34 @@ All settled. None is open.
 - A refusal for a scene that is no longer open leaves the open scene's dialog state alone.
 - The build with an empty `SOLSTICE_API_BASE` still downloads as before.
 - `npm run check` exits 0. Deploy step: `solstice`, web only (or `all`), the owner's.
+
+## Outcome (2026-12-24)
+
+Built in the commit ending (brief 45). The four repairs are in `scene-source.ts` and `api.ts`; the API, the dialogs and
+the store are unchanged.
+
+- Tests: 22 new ones in `scene-source.test.tsx`, 19 of them red before the change. The other three hold what had to stay:
+  a 500 is still a refusal, a build with no API still downloads, and another scene is saved with its own version.
+  Sixteen breaks of the new rules, one at a time, each turned at least one test red.
+- Walked in Chromium on a copy, with the dev server and the real API, without WebGL:
+
+| Step | Status line | Written |
+| --- | --- | --- |
+| Save with the API stopped (the proxy answers 502) | "The API is not answering. Downloaded instead", still unsaved | the download |
+| The API started, Save again | "Saved · 59733 bytes", New house is on | one PUT with the file's version |
+| An edit and a double click on Save | "Saved", no dialog | one PUT |
+| The API stopped later, Save, then New house | the download, then "The API is not answering, so nothing was created" | nothing |
+| The page reloaded with the API stopped, the title changed by hand, the API started, Save | "changed on disk", the dialog; Reload from disk shows the title | nothing |
+| Save, then Elmsgate opened before the refusal came | "Not saved. greenhollow.scene.json changed on disk since it was opened", no dialog | nothing |
+
+- A build with an empty `SOLSTICE_API_BASE` downloads, counts as saved and asks no API.
+- Calls made while building:
+  - A Save writes the document it was pressed for. A second press that waits still writes it when another scene is open
+    by then.
+  - Two presses with the API stopped download one file.
+  - A late refusal by the API reads "The API refused the save of greenhollow.scene.json (500)".
+  - A file that is gone (404) is a refusal with the API's words, not "changed on disk".
+- Left, read in the code and not run: an API started over a file that holds no valid scene doesn't list it, so "Reload
+  from disk" opens the bundled copy there. The file stays untouched, and the next Save opens the dialog again.
+
+`npm run check` passes: 1352 tests in 78 files.

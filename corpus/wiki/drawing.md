@@ -130,7 +130,7 @@ square and left a notch outside every corner.
   save all call `openScene`, which takes the API's copy when the API lists the
   id and the bundled one otherwise, through `SceneDocument.safeParse` either
   way. The listing gives up after 1.5 s, and a non-OK answer counts as down,
-  because Vite's proxy answers 500 when the API is stopped.
+  because Vite's proxy answers 502 when the API is stopped.
 - **An open page keeps its scene when a scene file changes** (2026-12-24).
   `scenes.ts` accepts its own hot update. Without that, every Save under
   `npm run dev` made Vite replace the store as well, and the editor went empty.
@@ -138,6 +138,18 @@ square and left a notch outside every corner.
   file that changed is refused as stale.
 - **`x-scene-mtime` on PUT and POST.** Without it the version kept from the read
   went stale on the first save and the second save was refused.
+- **What Save does with each answer** (2026-12-24). A 502, 503 or 504 is a proxy
+  speaking for a stopped API: Save downloads the file and the edits stay
+  unsaved. The API's own failures are a 500 and read as a refusal.
+  - Saves run one at a time. A second press waits, then writes only if the
+    document changed since, with the version the first one brought back. It
+    writes the scene it was pressed for, even if another one is open by then.
+  - A scene opened from the bundled copy has no version. Its first Save lists the
+    scenes again, reads the file and compares both through `serializeScene`. It
+    writes with the file's version if they match, and says "changed on disk" if
+    they don't, or if the file does not parse.
+  - A refusal for a scene that is no longer open is one status line with the file's
+    name, and no dialog.
 - A drawn house is a `*.scene.json` with no TypeScript builder (`hasBuilder:
   false` in `GET /api/scenes`); `npm run scenes` leaves it byte-identical.
   Drawing in a scene that has a builder warns once, because the next

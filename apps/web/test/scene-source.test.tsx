@@ -20,7 +20,17 @@ import { Toolbar } from "../src/ui/Toolbar.jsx";
 
 const bundled = (id: string): SceneDocument => SceneDocument.parse(sceneById(id)!.json);
 
-function fakeApi(files: Record<string, { json: unknown; mtime: number; hasBuilder: boolean }>) {
+interface FakeFile {
+  json: unknown;
+  mtime: number;
+  hasBuilder: boolean;
+  /** The API's own answer to a read of a file that holds no scene. */
+  unreadable?: { status: number; error: string };
+}
+
+function fakeApi(files: Record<string, FakeFile>) {
+  const answers: { PUT?: number; POST?: number } = {};
+  let held: Promise<void> | null = null;
   const calls: { method: string; url: string; mtime: string | null }[] = [];
   const reply = (status: number, body: unknown, mtime?: number): Response =>
     new Response(JSON.stringify(body), {
@@ -34,13 +44,29 @@ function fakeApi(files: Record<string, { json: unknown; mtime: number; hasBuilde
     const method = init.method ?? "GET";
     const headers = new Headers(init.headers);
     calls.push({ method, url, mtime: headers.get("x-scene-mtime") });
+    const answer = handle(method, url, headers, init);
+    if (method !== "PUT" || held === null) return answer;
+    const until = held;
+    held = null;
+    await until;
+    return answer;
+  });
+  const handle = (method: string, url: string, headers: Headers, init: RequestInit): Response => {
+    if ((method === "PUT" || method === "POST") && answers[method] !== undefined) {
+      return new Response("", { status: answers[method] });
+    }
     if (method === "GET" && url === "/api/scenes") {
       return reply(200, {
         scenes: Object.entries(files).map(([id, f]) => ({ id, title: id, hasBuilder: f.hasBuilder })),
       });
     }
     const id = decodeURIComponent(url.replace("/api/scenes/", ""));
-    if (method === "GET") return files[id] === undefined ? reply(404, {}) : reply(200, files[id].json, files[id].mtime);
+    if (method === "GET") {
+      const file = files[id];
+      if (file === undefined) return reply(404, { error: "not_found" });
+      if (file.unreadable !== undefined) return reply(file.unreadable.status, { error: file.unreadable.error });
+      return reply(200, file.json, file.mtime);
+    }
     if (method === "POST") {
       const doc = JSON.parse(String(init.body)) as { id: string };
       if (files[doc.id] !== undefined) return reply(409, { error: "exists" });
@@ -57,17 +83,54 @@ function fakeApi(files: Record<string, { json: unknown; mtime: number; hasBuilde
       return reply(200, { ok: true, id, bytes: String(init.body).length }, file.mtime);
     }
     return reply(405, {});
-  });
+  };
   vi.stubGlobal("fetch", fetch);
-  return { files, calls, fetch };
+  return {
+    files,
+    calls,
+    fetch,
+    /** What PUT and POST answer instead, with no body, as Vite's proxy does for a stopped API. */
+    answers,
+    puts: () => calls.filter((c) => c.method === "PUT"),
+    /** The next PUT is carried out, and its answer waits until the returned function is called. */
+    holdPut: (): (() => void) => {
+      let answer = (): void => undefined;
+      held = new Promise((resolve) => {
+        answer = resolve;
+      });
+      return () => answer();
+    },
+  };
 }
+
+function watchDownloads(): string[] {
+  const names: string[] = [];
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+    names.push(this.download);
+  });
+  return names;
+}
+
+const retitle = (title: string): void =>
+  act(() => {
+    editDocument(
+      (draft) => {
+        draft.title = title;
+      },
+      { label: "Retitle" },
+    );
+  });
+const titleOf = (file: FakeFile | undefined): string => (file?.json as { title: string }).title;
 
 beforeEach(() => {
   vi.stubGlobal("__API_BASE__", "/api");
   setDialog(null);
   setPlanTool("select");
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe("titles and new documents", () => {
   it("derives an id from a title", () => {
@@ -183,6 +246,256 @@ describe("saving", () => {
     await userEvent.click(screen.getByRole("button", { name: "Reload from disk" }));
     await vi.waitFor(() => expect(getState().document?.title).toBe("By hand"));
     expect(getState().sceneMtime).toBe(99);
+  });
+
+  it("downloads the file and marks it saved in a build with no API", async () => {
+    await openFromApi();
+    vi.stubGlobal("__API_BASE__", "");
+    const downloads = watchDownloads();
+    retitle("Edited");
+    expect(await saveOpenScene()).toBe(true);
+    expect(downloads).toEqual(["greenhollow.scene.json"]);
+    expect(getState().status).toBe("No API in this build. Downloaded instead");
+    expect(isUnsaved(getState())).toBe(false);
+  });
+});
+
+describe("a stopped API behind a proxy", () => {
+  const openEdited = async () => {
+    const api = fakeApi({ greenhollow: { json: sceneById("greenhollow")!.json, mtime: 42, hasBuilder: true } });
+    await refreshScenes();
+    await openScene("greenhollow");
+    retitle("Edited");
+    return api;
+  };
+
+  it.each([502, 503, 504])(
+    "downloads the file when Save is answered %i, and keeps the edits unsaved",
+    async (status) => {
+      const api = await openEdited();
+      const downloads = watchDownloads();
+      api.answers.PUT = status;
+      expect(await saveOpenScene()).toBe(false);
+      expect(downloads).toEqual(["greenhollow.scene.json"]);
+      expect(getState().status).toBe("The API is not answering. Downloaded instead");
+      expect(isUnsaved(getState())).toBe(true);
+    },
+  );
+
+  it.each([502, 503, 504])("says that New house created nothing when it is answered %i", async (status) => {
+    const api = await openEdited();
+    api.answers.POST = status;
+    expect(await createHouse("Test Cottage", { copy: false })).toBe("The API is not answering, so nothing was created");
+    expect(getState().document?.title).toBe("Edited");
+  });
+
+  it("takes a 500 as the API's own refusal, and downloads nothing", async () => {
+    const api = await openEdited();
+    const downloads = watchDownloads();
+    api.answers.PUT = 500;
+    api.answers.POST = 500;
+    expect(await saveOpenScene()).toBe(false);
+    expect(getState().status).toBe("The API refused the save (500)");
+    expect(downloads).toEqual([]);
+    expect(await createHouse("Test Cottage", { copy: false })).toBe("The API refused it (500)");
+  });
+
+  it("downloads once for two presses", async () => {
+    const api = await openEdited();
+    const downloads = watchDownloads();
+    api.answers.PUT = 502;
+    expect(await Promise.all([saveOpenScene(), saveOpenScene()])).toEqual([false, false]);
+    expect(downloads).toEqual(["greenhollow.scene.json"]);
+  });
+});
+
+describe("a Save pressed while another is on its way", () => {
+  const openEdited = async () => {
+    const api = fakeApi({
+      greenhollow: { json: sceneById("greenhollow")!.json, mtime: 42, hasBuilder: true },
+      "test-cottage": { json: { ...bundled("greenhollow"), id: "test-cottage" }, mtime: 7, hasBuilder: false },
+    });
+    await refreshScenes();
+    await openScene("greenhollow");
+    retitle("Edited");
+    return api;
+  };
+
+  it("sends nothing more when the document has not changed", async () => {
+    const api = await openEdited();
+    const answer = api.holdPut();
+    const presses = [saveOpenScene(), saveOpenScene()];
+    answer();
+    expect(await Promise.all(presses)).toEqual([true, true]);
+    expect(api.puts().map((c) => c.mtime)).toEqual(["42"]);
+    expect(getState().dialog).toBeNull();
+    expect(getState().status).toMatch(/^Saved/);
+    expect(isUnsaved(getState())).toBe(false);
+  });
+
+  it("waits, then writes the later edit with the version the first one brought back", async () => {
+    const api = await openEdited();
+    const answer = api.holdPut();
+    const first = saveOpenScene();
+    retitle("Edited again");
+    const second = saveOpenScene();
+    expect(api.puts()).toHaveLength(1);
+    answer();
+    expect(await Promise.all([first, second])).toEqual([true, true]);
+    expect(api.puts().map((c) => c.mtime)).toEqual(["42", "43"]);
+    expect(titleOf(api.files.greenhollow)).toBe("Edited again");
+    expect(getState().dialog).toBeNull();
+    expect(getState().sceneMtime).toBe(44);
+    expect(isUnsaved(getState())).toBe(false);
+  });
+
+  it("still writes the scene it was pressed for when another one was opened meanwhile", async () => {
+    const api = await openEdited();
+    const answer = api.holdPut();
+    const first = saveOpenScene();
+    retitle("Edited again");
+    const second = saveOpenScene();
+    await openScene("test-cottage");
+    answer();
+    expect(await Promise.all([first, second])).toEqual([true, true]);
+    expect(api.puts().map((c) => [c.url, c.mtime])).toEqual([
+      ["/api/scenes/greenhollow", "42"],
+      ["/api/scenes/greenhollow", "43"],
+    ]);
+    expect(titleOf(api.files.greenhollow)).toBe("Edited again");
+    expect(getState().sceneId).toBe("test-cottage");
+    expect(getState().sceneMtime).toBe(7);
+  });
+
+  it("saves another scene with that scene's own version", async () => {
+    const api = await openEdited();
+    const answer = api.holdPut();
+    const first = saveOpenScene();
+    await openScene("test-cottage");
+    retitle("Cottage");
+    const second = saveOpenScene();
+    answer();
+    expect(await Promise.all([first, second])).toEqual([true, true]);
+    expect(api.puts().map((c) => [c.url, c.mtime])).toEqual([
+      ["/api/scenes/greenhollow", "42"],
+      ["/api/scenes/test-cottage", "7"],
+    ]);
+    expect(getState().sceneMtime).toBe(8);
+    expect(isUnsaved(getState())).toBe(false);
+  });
+});
+
+describe("saving a scene whose file was never read", () => {
+  /** The page loads while the API is stopped, so the bundled copy opens. Then the API starts. */
+  const openBundled = async (file: Partial<FakeFile> = {}) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("", { status: 502 })),
+    );
+    await refreshScenes();
+    await openScene("greenhollow");
+    retitle("Edited");
+    expect(getState().sceneMtime).toBeNull();
+    return fakeApi({
+      greenhollow: { json: sceneById("greenhollow")!.json, mtime: 42, hasBuilder: true, ...file },
+    });
+  };
+
+  it("reads the file first, and writes with its version when it holds the same scene", async () => {
+    const sameInAnotherOrder = Object.fromEntries(Object.entries(bundled("greenhollow")).reverse());
+    const api = await openBundled({ json: sameInAnotherOrder });
+    expect(await saveOpenScene()).toBe(true);
+    expect(api.calls).toEqual([
+      { method: "GET", url: "/api/scenes", mtime: null },
+      { method: "GET", url: "/api/scenes/greenhollow", mtime: null },
+      { method: "PUT", url: "/api/scenes/greenhollow", mtime: "42" },
+    ]);
+    expect(titleOf(api.files.greenhollow)).toBe("Edited");
+    expect(getState().sceneMtime).toBe(43);
+    expect(isUnsaved(getState())).toBe(false);
+    expect(getState().apiState).toBe("up");
+  });
+
+  it("writes nothing over another scene, and Reload from disk shows that file", async () => {
+    const api = await openBundled({ json: { ...bundled("greenhollow"), title: "By hand" } });
+    expect(await saveOpenScene()).toBe(false);
+    expect(api.puts()).toEqual([]);
+    expect(titleOf(api.files.greenhollow)).toBe("By hand");
+    expect(getState().dialog).toEqual({ kind: "stale" });
+    expect(isUnsaved(getState())).toBe(true);
+
+    render(<SceneDialogs />);
+    await userEvent.click(screen.getByRole("button", { name: "Reload from disk" }));
+    await vi.waitFor(() => expect(getState().document?.title).toBe("By hand"));
+    expect(getState().sceneMtime).toBe(42);
+  });
+
+  it.each<[string, Partial<FakeFile>]>([
+    ["is not JSON", { unreadable: { status: 400, error: "invalid_json" } }],
+    ["the API refuses as a scene", { unreadable: { status: 422, error: "invalid_document" } }],
+    ["this page cannot parse", { json: { id: "greenhollow" } }],
+  ])("writes nothing over a file that %s", async (_what, file) => {
+    const api = await openBundled(file);
+    expect(await saveOpenScene()).toBe(false);
+    expect(api.puts()).toEqual([]);
+    expect(getState().dialog).toEqual({ kind: "stale" });
+    expect(isUnsaved(getState())).toBe(true);
+  });
+
+  it("passes on the API's answer when there is no such file", async () => {
+    const api = await openBundled();
+    delete api.files.greenhollow;
+    expect(await saveOpenScene()).toBe(false);
+    expect(api.puts()).toEqual([]);
+    expect(getState().status).toBe("The API refused the save (404): not_found");
+    expect(getState().dialog).toBeNull();
+  });
+
+  it("downloads the file while the API is still stopped", async () => {
+    await openBundled();
+    const stopped = vi.fn(async (_url: string, _init?: RequestInit) => new Response("", { status: 502 }));
+    vi.stubGlobal("fetch", stopped);
+    const downloads = watchDownloads();
+    expect(await saveOpenScene()).toBe(false);
+    expect(stopped.mock.calls.map(([url]) => url)).toEqual(["/api/scenes"]);
+    expect(downloads).toEqual(["greenhollow.scene.json"]);
+    expect(getState().status).toBe("The API is not answering. Downloaded instead");
+    expect(isUnsaved(getState())).toBe(true);
+  });
+});
+
+describe("a refusal that comes after another scene was opened", () => {
+  const refusedLate = async (refuse: (api: ReturnType<typeof fakeApi>) => void) => {
+    const api = fakeApi({
+      greenhollow: { json: sceneById("greenhollow")!.json, mtime: 42, hasBuilder: true },
+      "test-cottage": { json: { ...bundled("greenhollow"), id: "test-cottage" }, mtime: 7, hasBuilder: false },
+    });
+    await refreshScenes();
+    await openScene("greenhollow");
+    retitle("Edited");
+    refuse(api);
+    const answer = api.holdPut();
+    const saving = saveOpenScene();
+    await openScene("test-cottage");
+    setDialog({ kind: "keys" });
+    answer();
+    expect(await saving).toBe(false);
+    expect(getState().sceneId).toBe("test-cottage");
+    expect(getState().dialog).toEqual({ kind: "keys" });
+  };
+
+  it("names the scene that changed on disk, and opens no dialog", async () => {
+    await refusedLate((api) => {
+      api.files.greenhollow!.mtime = 99;
+    });
+    expect(getState().status).toBe("Not saved. greenhollow.scene.json changed on disk since it was opened");
+  });
+
+  it("names the scene the API refused", async () => {
+    await refusedLate((api) => {
+      api.answers.PUT = 500;
+    });
+    expect(getState().status).toBe("The API refused the save of greenhollow.scene.json (500)");
   });
 });
 
@@ -338,15 +651,7 @@ describe("leaving a scene with unsaved edits", () => {
     );
     return api;
   };
-  const edit = (): void =>
-    act(() => {
-      editDocument(
-        (draft) => {
-          draft.title = "Edited";
-        },
-        { label: "Retitle" },
-      );
-    });
+  const edit = (): void => retitle("Edited");
   const pickOther = async (): Promise<void> => {
     await userEvent.click(screen.getByRole("combobox", { name: "Scene" }));
     await userEvent.click(await screen.findByRole("option", { name: /test-cottage/ }));

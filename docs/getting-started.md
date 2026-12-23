@@ -39,6 +39,8 @@ npm run api
 
 It starts a Fastify server on <http://127.0.0.1:5174> and prints the scenes folder and index file it uses. The Vite dev server proxies `/api` to that port. With the API running, Save writes the scene back to its `scenes/*.scene.json`, and the API validates and lints the document before it touches the file. Without it, Save downloads the canonical JSON instead, and New house is disabled, because only the API can write a new scene file.
 
+A download does not count as saved: the edits stay unsaved in the page. If the API starts after the page loaded, the next Save reads the scene file first. It writes only if the file still holds the scene the page opened; otherwise it says that the file changed on disk and offers to reload it. That Save also turns New house on.
+
 The API reads and writes `scenes/*.scene.json`; those files are the truth. The SQLite index in `apps/api/.data/` only lists them and is rebuilt by rescanning.
 
 | Variable | Default | Purpose |

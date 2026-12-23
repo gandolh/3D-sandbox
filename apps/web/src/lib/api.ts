@@ -42,30 +42,41 @@ const mtimeOf = (response: Response): number | null => {
   return Number.isFinite(value) ? value : null;
 };
 
-export async function readScene(id: string): Promise<{ json: unknown; mtime: number | null } | null> {
-  try {
-    const response = await fetch(`${apiBase()}/scenes/${encodeURIComponent(id)}`);
-    if (!response.ok) return null;
-    return { json: await response.json(), mtime: mtimeOf(response) };
-  } catch {
-    return null;
-  }
-}
-
-export type WriteOutcome =
-  | { kind: "saved"; bytes: number; mtime: number | null }
-  | { kind: "created"; mtime: number | null }
+type Refusal =
   | { kind: "stale" }
   | { kind: "exists" }
   | { kind: "refused"; status: number; message: string }
   | { kind: "unreachable" };
 
-const refusal = async (response: Response): Promise<WriteOutcome> => {
+type ReadOutcome = { kind: "read"; json: unknown; mtime: number | null } | { kind: "unreadable" } | Refusal;
+
+export type WriteOutcome =
+  { kind: "saved"; bytes: number; mtime: number | null } | { kind: "created"; mtime: number | null } | Refusal;
+
+// The API's own failures are a 500. These three come from a proxy in front of it, Vite's included, when it is stopped.
+const PROXY_ERRORS: readonly number[] = [502, 503, 504];
+
+const refusal = async (response: Response): Promise<Refusal> => {
+  if (PROXY_ERRORS.includes(response.status)) return { kind: "unreachable" };
   const body = (await response.json().catch(() => ({}))) as { error?: string; message?: string };
   if (response.status === 409 && body.error === "stale") return { kind: "stale" };
   if (response.status === 409 && body.error === "exists") return { kind: "exists" };
   return { kind: "refused", status: response.status, message: body.message ?? body.error ?? "" };
 };
+
+// What the API answers when the file is there and is not JSON (400), or is no valid scene (422).
+const FILE_ERRORS: readonly number[] = [400, 422];
+
+export async function readScene(id: string): Promise<ReadOutcome> {
+  try {
+    const response = await fetch(`${apiBase()}/scenes/${encodeURIComponent(id)}`);
+    if (FILE_ERRORS.includes(response.status)) return { kind: "unreadable" };
+    if (!response.ok) return await refusal(response);
+    return { kind: "read", json: await response.json(), mtime: mtimeOf(response) };
+  } catch {
+    return { kind: "unreachable" };
+  }
+}
 
 export async function saveScene(doc: SceneDocument, mtime: number | null): Promise<WriteOutcome> {
   try {

@@ -15,7 +15,16 @@ import {
   setShowPlan,
   setStatus,
 } from "../state/store.js";
-import { apiBase, createScene, idFromTitle, listScenes, newHouseDocument, readScene, saveScene } from "./api.js";
+import {
+  apiBase,
+  createScene,
+  idFromTitle,
+  listScenes,
+  newHouseDocument,
+  readScene,
+  saveScene,
+  type WriteOutcome,
+} from "./api.js";
 
 const bundledEntries = (): SceneEntry[] =>
   SCENES.map((scene) => ({ id: scene.id, title: scene.title, hasBuilder: true, source: "bundled" }));
@@ -40,7 +49,7 @@ export async function openScene(id: string): Promise<boolean> {
   if (entry?.source === "api") {
     setStatus(`Opening ${id}…`);
     const read = await readScene(id);
-    if (read !== null) {
+    if (read.kind === "read") {
       const parsed = SceneSchema.safeParse(read.json);
       if (!parsed.success) {
         setLoadError(`${id}.scene.json failed to parse: ${parsed.error.issues[0]?.message ?? "unknown"}`);
@@ -82,47 +91,96 @@ function download(doc: SceneDocument): void {
   URL.revokeObjectURL(url);
 }
 
-/** True when the open document was written, to the API or, in a build without one, as a download. */
+/** The scene the file held when this page last read or wrote it. With no version, the file was never read. */
+interface OnDisk {
+  doc: SceneDocument | null;
+  mtime: number | null;
+}
+
+interface Save {
+  doc: SceneDocument;
+  loadId: number;
+  ended: Promise<{ saved: boolean; onDisk: OnDisk }>;
+}
+
+let lastSave: Save | null = null;
+
+/**
+ * True when the document open at the call was written, to the API or, in a build without one, as a download. Saves run
+ * one at a time, each with the version the one before it brought back.
+ */
 export async function saveOpenScene(): Promise<boolean> {
-  const { document: doc, sceneMtime, loadId } = getState();
+  const { document: doc, savedDocument, sceneMtime, loadId } = getState();
   if (doc === null) return false;
+  const before = lastSave;
+  if (before?.doc === doc) return (await before.ended).saved;
+  const save: Save = { doc, loadId, ended: write(doc, loadId, { doc: savedDocument, mtime: sceneMtime }, before) };
+  lastSave = save;
+  try {
+    return (await save.ended).saved;
+  } finally {
+    if (lastSave === save) lastSave = null;
+  }
+}
+
+async function write(doc: SceneDocument, loadId: number, opened: OnDisk, before: Save | null): Save["ended"] {
+  let onDisk = opened;
+  if (before !== null) {
+    const end = await before.ended;
+    if (before.loadId === loadId) onDisk = end.onDisk;
+  }
   if (lintScene(doc).some((f) => f.severity === "error")) {
     setStatus("Not saved. The document has errors");
-    return false;
+    return { saved: false, onDisk };
   }
   if (apiBase() === "") {
     download(doc);
     markSaved(doc);
     setStatus("No API in this build. Downloaded instead");
-    return true;
+    return { saved: true, onDisk };
   }
   setStatus("Saving…");
-  const outcome = await saveScene(doc, sceneMtime);
+  const outcome = onDisk.mtime === null ? await saveUnread(doc, onDisk.doc) : await saveScene(doc, onDisk.mtime);
+  // Another scene may have been loaded while this one was on its way.
+  const isOpen = getState().loadId === loadId;
   switch (outcome.kind) {
     case "saved":
-      // Another scene may have been loaded while this one was on its way.
-      if (getState().loadId === loadId) {
+      if (isOpen) {
         markSaved(doc);
         setSceneMtime(outcome.mtime);
       }
       setStatus(`Saved · ${outcome.bytes} bytes`);
-      return true;
+      return { saved: true, onDisk: { doc, mtime: outcome.mtime } };
     case "stale":
       setAlert(`Not saved. ${doc.id}.scene.json changed on disk since it was opened`);
-      setDialog({ kind: "stale" });
-      return false;
+      if (isOpen) setDialog({ kind: "stale" });
+      break;
     case "unreachable":
       download(doc);
       setStatus("The API is not answering. Downloaded instead");
-      return false;
-    default:
+      break;
+    default: {
+      const what = isOpen ? "the save" : `the save of ${doc.id}.scene.json`;
       setStatus(
         outcome.kind === "refused"
-          ? `The API refused the save (${outcome.status})${outcome.message === "" ? "" : `: ${outcome.message}`}`
-          : "The API refused the save",
+          ? `The API refused ${what} (${outcome.status})${outcome.message === "" ? "" : `: ${outcome.message}`}`
+          : `The API refused ${what}`,
       );
-      return false;
+    }
   }
+  return { saved: false, onDisk };
+}
+
+/** Saves over a file this page never read, once the file turns out to hold the scene the page opened. */
+async function saveUnread(doc: SceneDocument, opened: SceneDocument | null): Promise<WriteOutcome> {
+  await refreshScenes();
+  if (getState().apiState !== "up") return { kind: "unreachable" };
+  const read = await readScene(doc.id);
+  if (read.kind === "unreadable") return { kind: "stale" };
+  if (read.kind !== "read") return read;
+  const file = SceneSchema.safeParse(read.json);
+  const same = file.success && opened !== null && serializeScene(file.data) === serializeScene(opened);
+  return same ? saveScene(doc, read.mtime) : { kind: "stale" };
 }
 
 export async function createHouse(title: string, options: { copy: boolean; tool?: PlanTool }): Promise<string | null> {
