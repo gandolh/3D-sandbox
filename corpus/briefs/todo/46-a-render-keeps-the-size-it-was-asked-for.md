@@ -1,0 +1,70 @@
+# Task 46: A render keeps the size it was asked for
+
+**Depends on:** none.
+
+**Builder:** Sonnet: two files in the engine and one test with a stand-in renderer.
+
+**Before you start:** run `brief-board guide`.
+
+Filed 2026-12-23 by the third improvements sweep over the estate's repos. The code was read again before filing. Line
+numbers are from that day.
+
+## Context
+
+A path-traced render is not always the size it was asked for. On a screen scaled to 125% or 200% it is larger and
+slower, and a window that changes size while it runs restarts it at the wrong size.
+
+The README says a shot renders "at each shot's own camera, clock and resolution". Two things break that:
+
+1. **The screen's scale is multiplied in.** `SandboxEngine.ts:88` sets the pixel ratio to the screen's, up to 2.
+   `PathTracer.ts:78` then calls `setSize(width, height)`, and three.js multiplies that by the pixel ratio. A 1280 ×
+   720 render ran at 1600 × 900 with a ratio of 1.25 and at 2560 × 1440 with a ratio of 2. The second has four times
+   the pixels, so it takes about four times as long. "Render all" shows its estimate, "~58 min" for Greenhollow, for
+   the size that was asked for.
+2. **The viewport's resize reaches the render.** The observer at `SandboxEngine.ts:506-512` calls `setSize` with the
+   viewport's size whenever its parent changes size, also while a render runs. Resizing the window does that, and so
+   does opening and closing the plan, because the 3D view is hidden meanwhile. A running 1280 × 720 render went to
+   1006 × 713 after the plan was opened and closed. The path tracer compares the canvas size before every sample and
+   starts again from zero when it changed (`_updateScale` in `three-gpu-pathtracer` 0.0.24). A 600-sample render at
+   1920 × 1080 takes 14.5 minutes by `corpus/wiki/render-performance.md`, so a press on Plan near the end costs that
+   time again, and the image is then taken at the viewport's size and shape.
+
+## Decisions
+
+All settled. None is open.
+
+- **While a render runs, the pixel ratio is 1** and the canvas is exactly the width and height that were asked for.
+- **While a render runs, a resize changes nothing.** Plan stays enabled and the render goes on behind it.
+- **When it ends, in any way, the viewport is fitted again** to the size its parent has now, with the screen's pixel
+  ratio and the camera's aspect. Today it goes back to the size remembered from the start, which is wrong if the
+  window changed meanwhile. If the parent is hidden, the observer fits it when it shows again.
+- **No larger render for sharp screens.** Who wants a larger image sets it in the shot.
+
+## Files you OWN
+
+- `apps/web/src/engine/SandboxEngine.ts`, `apps/web/src/engine/PathTracer.ts`
+- one small module beside them for the size handling, and its test in `apps/web/test/`
+- `corpus/wiki/render-performance.md`
+
+## Files you must NOT touch
+
+- `apps/web/src/engine/queue.ts`, the shots in `scenes/`, `apps/web/src/ui/`
+
+## What to do
+
+1. Move "take the render's size" and "give the viewport its size back" into functions that take the renderer, so a
+   test can pass a stand-in with `getPixelRatio`, `setPixelRatio` and `setSize`.
+2. Test them: ratios 1, 1.25 and 2, a resize during the render, a resize while the parent is hidden, a cancelled
+   render and a failed one, and two shots in a queue.
+3. Use them in the engine. Leave the observer in place and let it return early during a render.
+4. Check in a browser with a device scale factor of 2: start a render, read the canvas's width and height, open and
+   close the plan, read them again, cancel, and look at the viewport.
+
+## Acceptance
+
+- A render of width × height draws on a canvas of exactly that size with a pixel ratio of 1, 1.25 and 2.
+- Opening and closing the plan, or resizing the window, during a render leaves the canvas size and the sample count
+  alone.
+- After a finished, cancelled or failed render the viewport is sharp and not stretched, also when the window was
+  resized meanwhile.
+- `npm run check` exits 0. Deploy step: `solstice`, web only (or `all`), the owner's.

@@ -1969,3 +1969,18 @@ Another scene and New house ask Save, Discard or Cancel while the scene is unsav
 ## [2026-12-22] done | Task 43: a misspelled time zone is refused by the schema
 
 A time zone name that does not exist is now a schema error; the repo's four scene files validate. See [the brief](briefs/done/43-a-misspelled-time-zone-is-refused-by-the-schema.md).
+
+## [2026-12-23] todo | Tasks 44 to 46 filed: the third improvements sweep
+
+The editor was run in a copy, under the dev server with the API beside it, in headless Chromium with software
+rendering, and each finding was run a second time and checked in the code before it became a brief. Nothing was
+built. A finished render was not produced: the sizes were read off the canvas.
+
+- [Task 44](briefs/todo/44-a-changed-scene-file-leaves-the-open-scene-alone.md), A changed scene file leaves the open
+  scene alone: under `npm run dev`, saving a scene or rebuilding the scenes no longer empties the open editor.
+- [Task 45](briefs/todo/45-save-says-what-happened-and-never-writes-blind.md), Save says what happened and never
+  writes blind: Save downloads the scene when the API is stopped, a second press no longer reports a false conflict,
+  and a scene opened without the API is compared with the file before it is written.
+- [Task 46](briefs/todo/46-a-render-keeps-the-size-it-was-asked-for.md), A render keeps the size it was asked for: a
+  render is taken at its own width and height on every screen, and a resized window or an opened plan no longer
+  restarts it.
