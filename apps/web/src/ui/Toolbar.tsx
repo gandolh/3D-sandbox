@@ -68,6 +68,8 @@ export function Toolbar({ onSave }: { onSave: () => void }) {
   const apiState = useStore((s) => s.apiState);
   const rendering = useStore((s) => s.rendering);
   const duringRender = rendering ? "A render is running" : undefined;
+  const webgl = useStore((s) => s.webgl);
+  const without3D = webgl ? undefined : "This browser has no WebGL, so there is no 3D view";
   const shots = doc?.shots ?? [];
   const shot = shots.find((s) => s.id === shotId);
   const undoStep = useStore((s) => s.undoStack.at(-1));
@@ -123,17 +125,19 @@ export function Toolbar({ onSave }: { onSave: () => void }) {
 
       <Checkbox
         label="Context"
-        title={duringRender}
+        title={without3D ?? duringRender}
         checked={showContext}
         onCheckedChange={setShowContext}
-        disabled={rendering}
+        disabled={!webgl || rendering}
         className="font-mono text-[10px] tracking-wider text-muted uppercase"
       />
 
       <Checkbox
         label="Colliders"
+        title={without3D}
         checked={showColliders}
         onCheckedChange={setShowColliders}
+        disabled={!webgl}
         className="font-mono text-[10px] tracking-wider text-muted uppercase"
       />
 
@@ -146,7 +150,8 @@ export function Toolbar({ onSave }: { onSave: () => void }) {
           items={VIEW_MODE_ITEMS}
           value={viewMode}
           onValueChange={setViewMode}
-          title="How the viewport draws the scene. Renders and the scene file ignore it."
+          disabled={!webgl}
+          title={without3D ?? "How the viewport draws the scene. Renders and the scene file ignore it."}
           className="bg-panel px-2 py-1.5 text-[12px] text-ink"
         />
       </div>
@@ -207,7 +212,8 @@ export function Toolbar({ onSave }: { onSave: () => void }) {
               window.dispatchEvent(new CustomEvent("solstice:frame", { detail: picked }));
             }
           }}
-          title="Which shot the Render button reproduces"
+          disabled={!webgl}
+          title={without3D ?? "Which shot the Render button reproduces"}
           focusAfterPick={viewForKeys}
           className="bg-panel px-2 py-1.5 text-[12px] text-ink"
         />
@@ -221,12 +227,13 @@ export function Toolbar({ onSave }: { onSave: () => void }) {
           window.dispatchEvent(new CustomEvent("solstice:render", { detail: { requests: request } }));
         }}
         title={
+          without3D ??
           duringRender ??
           (shot === undefined
             ? "Path-trace the current viewport at 1280 × 720"
             : `Path-trace "${shot.name}" · ${shot.render.width} × ${shot.render.height} · ${shot.render.samples} samples${shot.solar === undefined ? "" : ` · ${shot.solar.time}`}`)
         }
-        disabled={rendering}
+        disabled={!webgl || rendering}
         className="rounded-sm border border-accent bg-accent px-3 py-1.5 text-[12px] font-semibold text-accent-ink disabled:opacity-40"
       >
         Render
@@ -253,12 +260,15 @@ export function Toolbar({ onSave }: { onSave: () => void }) {
               );
             })();
           }}
-          title={`Path-trace all ${String(shots.length)} shots in order. ${String(
-            estimateQueue(renderQueue(shots)).samples,
-          )} samples, about ${formatDuration(
-            estimateQueue(renderQueue(shots)).seconds,
-          )} on the machine this was measured on. Each image downloads as it finishes; cancelling stops the queue.`}
-          disabled={rendering}
+          title={
+            without3D ??
+            `Path-trace all ${String(shots.length)} shots in order. ${String(
+              estimateQueue(renderQueue(shots)).samples,
+            )} samples, about ${formatDuration(
+              estimateQueue(renderQueue(shots)).seconds,
+            )} on the machine this was measured on. Each image downloads as it finishes; cancelling stops the queue.`
+          }
+          disabled={!webgl || rendering}
           className="rounded-sm border border-line bg-panel px-3 py-1.5 text-[12px] text-ink disabled:opacity-40"
         >
           Render all · ~{formatDuration(estimateQueue(renderQueue(shots)).seconds)}

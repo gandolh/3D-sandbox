@@ -3,7 +3,7 @@
 ## Prerequisites
 
 - Node 26 and npm 11.21.3 or later. `.nvmrc` names Node 26.15.0, which comes with that npm, so `nvm install` at the root picks it. The scripts run TypeScript through Node's built-in type stripping, and `.npmrc` sets `engine-strict=true`, so npm stops on an older Node instead of failing later with a syntax error.
-- A browser with WebGL2 for the editor.
+- A browser with WebGL2 for the 3D view. Without it the plan, the scene tree and the inspector still work.
 - For path-traced renders, a GPU the browser can actually reach. See [Rendering on a GPU](#rendering-on-a-gpu).
 
 ## 1. Install and build

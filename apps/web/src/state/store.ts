@@ -71,6 +71,8 @@ export interface AppState {
   themeChoice: ThemeChoice;
   theme: Theme;
   viewMode: ViewMode;
+  /** False once the browser has refused the 3D view a WebGL context. Only a reload asks again. */
+  webgl: boolean;
   status: string;
   loadError: string | null;
   alert: string | null;
@@ -141,6 +143,7 @@ let state: AppState = {
   themeChoice: DEFAULT_THEME,
   theme: DEFAULT_THEME,
   viewMode: readViewMode(),
+  webgl: true,
   status: "Loading…",
   loadError: null,
   alert: null,
@@ -273,6 +276,8 @@ export const setViewMode = (viewMode: ViewMode): void => {
   }
   set({ viewMode });
 };
+
+export const setWebgl = (webgl: boolean): void => set({ webgl });
 
 export const setShowColliders = (showColliders: boolean): void => set({ showColliders });
 

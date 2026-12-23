@@ -3,10 +3,10 @@
 **Drawing:** design/47-a-browser-without-webgl-is-told-so/, approved 2026-12-23. Where a number here and the drawing
 differ, the drawing wins.
 
-**Depends on:** none for the code. [Task 44](44-a-changed-scene-file-leaves-the-open-scene-alone.md) and
-[task 45](45-save-says-what-happened-and-never-writes-blind.md) edit other sections of
+**Depends on:** none for the code. [Task 44](../todo/44-a-changed-scene-file-leaves-the-open-scene-alone.md) and
+[task 45](../todo/45-save-says-what-happened-and-never-writes-blind.md) edit other sections of
 `docs/getting-started.md`, the only file shared with them. If one of them is being built, this one waits for it.
-[Task 46](46-a-render-keeps-the-size-it-was-asked-for.md) stays in the engine and this one stays out of it, so
+[Task 46](../todo/46-a-render-keeps-the-size-it-was-asked-for.md) stays in the engine and this one stays out of it, so
 they share no file.
 
 **Builder:** Opus: the effect that starts the 3D view is cut in two, and playback, walking and renders for everybody go
@@ -214,3 +214,15 @@ Left working, with no change to the component:
   Play moves the sun. A render started while the sun study plays pauses it first, and Cancel ends the render.
 - `viewport-drag.test.tsx`, `view-menu.test.tsx`, `shot-menu-focus.test.tsx` and `undo.test.tsx` pass unchanged.
 - `npm run check` exits 0. Deploy step: `solstice`, web only (or `all`), the owner's.
+
+## Outcome (2026-12-23)
+
+Built in the commit ending (brief 47), as drawn. `Viewport.tsx` makes the engine in `startEngine`, which returns null only for three.js's "Error creating WebGL context"; the store's `webgl` then turns to `false`, the sentence takes the canvas's place, and the six toolbar controls are off with the reason on their title. The player and the asset loader have an effect of their own.
+
+- Tests: `no-webgl.test.tsx`, 7 tests with the real engine and the real three.js. Six were red before the change, on three.js's own error. The seventh, a 3D view that fails for another reason, passed from the start and goes red when every error is caught. Each rule was broken once and a test failed each time.
+- Without WebGL, in Chromium at 1280 x 800 with the API running on a copy: W-01 changed, undone, changed again, saved and still there after a reload; a wall drawn in the plan; the sun study played, paused and kept its time; `stove-hearth`, raised to 1.5 m, settled on the house's slab. No page error, and no impostor or library material was asked for. Pictures, dark and light: [verify/2026-12-23-no-webgl](../../verify/2026-12-23-no-webgl/).
+- With WebGL, drawn in software: the 3D view is the same as before the change in every pixel, G walks and flies, an arrow drags a placement in one undo step, Play moves the light, and a render started during the study pauses it, keeps the time and ends on Cancel. The old code gave the same results up to Cancel, which timed out there on the slow software renderer.
+- Not run: a finished render, and a real graphics card.
+- The status line reads "16 assets loaded" where the drawing has "Greenhollow loaded": the drawing was made without the model sizes.
+
+`npm run check` passes: 1329 tests in 77 files.

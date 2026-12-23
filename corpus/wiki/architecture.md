@@ -1,6 +1,6 @@
 ---
 summary: Layer map, dependency direction, apps/api's layout, and the document-to-pixels pipeline — how a scene JSON file becomes a rendered image.
-updated: 2026-11-11
+updated: 2026-12-23
 ---
 
 # Architecture
@@ -102,6 +102,13 @@ in `npm run check:conventions`.
    a matched HDRI provides image-based lighting.
 6. **Render** — the real-time WebGL2 viewport for work; `three-gpu-pathtracer` for
    the final progressive still, which downloads to the user's machine.
+   In a browser without WebGL (2026-12-23) `Viewport.tsx` shows one sentence where the
+   canvas was, and `webgl: false` in the store turns off the six toolbar controls only
+   the 3D view answers. The player and the asset sizes sit in an effect of their own,
+   because the timeline, the inspector and Drop to floor use them without an engine; only
+   the models are loaded then. Nothing checks for WebGL beforehand: three.js's own failure
+   on the real canvas is the answer, a trial canvas could get a context where the real one
+   doesn't, and it would cost every visitor a second one. Any other error is thrown on.
 
 ## Two fidelity tiers
 

@@ -5,7 +5,7 @@ import { AssetLoader, assetsNamedBy } from "../engine/AssetLoader.js";
 import type { RenderProgress } from "../engine/PathTracer.js";
 import { Player } from "../engine/Player.js";
 import type { RenderRequestEvent } from "../engine/queue.js";
-import { type RenderRequest, SandboxEngine } from "../engine/SandboxEngine.js";
+import { type EngineEvents, type RenderRequest, SandboxEngine } from "../engine/SandboxEngine.js";
 import type { CameraMode, WalkRefusal } from "../engine/walking.js";
 import { findEntity, translateEntity } from "../lib/entities.js";
 import { collidersFor, disposePhysics, physicsFor, physicsReady, sizesFromMap } from "../lib/physics.js";
@@ -19,6 +19,7 @@ import {
   setPlaying,
   setRendering,
   setStatus,
+  setWebgl,
   useStore,
 } from "../state/store.js";
 import { bindCameraKeys, blurFocusedControl, type CameraKeys } from "./cameraKeyRules.js";
@@ -30,6 +31,16 @@ const REFUSED: Record<WalkRefusal, string> = {
   "nothing below": "Nothing to stand on below the camera",
   "no room": "No room to stand below the camera",
 };
+
+/** Null when the browser gives the canvas no WebGL context. Any other failure is a fault here, and is thrown on. */
+function startEngine(canvas: HTMLCanvasElement, events: EngineEvents): SandboxEngine | null {
+  try {
+    return new SandboxEngine(canvas, events);
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("Error creating WebGL context")) return null;
+    throw error;
+  }
+}
 
 export function Viewport() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -49,6 +60,7 @@ export function Viewport() {
   const showColliders = useStore((s) => s.showColliders);
   const showPlan = useStore((s) => s.showPlan);
   const viewMode = useStore((s) => s.viewMode);
+  const webgl = useStore((s) => s.webgl);
   const assetSizes = useStore((s) => s.assetSizes);
   const shotId = useStore((s) => s.shotId);
   const framedShot = doc?.shots.find((s) => s.id === shotId);
@@ -57,7 +69,7 @@ export function Viewport() {
     const canvas = canvasRef.current;
     if (canvas === null) return;
 
-    const engine = new SandboxEngine(canvas, {
+    const engine = startEngine(canvas, {
       onSelect: select,
       onTranslate: (id, dx, dz) => {
         const current = getState().document;
@@ -75,7 +87,8 @@ export function Viewport() {
         );
         // The gizmo has already moved the mesh. With no new document nothing redraws it, so rebuild it here.
         const unchanged = getState().document;
-        if (!changed && unchanged !== null) engine.setDocument(unchanged, { includeContext: getState().showContext });
+        if (!changed && unchanged !== null)
+          engineRef.current?.setDocument(unchanged, { includeContext: getState().showContext });
         if (!moved) setAlert(`${id} cannot be moved by dragging`);
       },
       onStats: setStats,
@@ -83,6 +96,10 @@ export function Viewport() {
       onRenderLoading: () => setStatus("Loading the renderer…"),
       onCameraMode: setCameraMode,
     });
+    if (engine === null) {
+      setWebgl(false);
+      return;
+    }
     engineRef.current = engine;
 
     const current = getState().document;
@@ -137,10 +154,8 @@ export function Viewport() {
       const queue = Array.isArray(detail.requests) ? detail.requests : [detail.requests];
       const directory = detail.directory ?? null;
       if (queue.length === 0) return;
-      if (player.playing) {
-        player.stop();
-        setPlaying(false);
-        commit();
+      if (playerRef.current?.playing) {
+        window.dispatchEvent(new CustomEvent("solstice:transport", { detail: { action: "pause" } }));
       }
       if (getState().rendering || engine.isRendering) {
         setStatus("A render is already running");
@@ -212,12 +227,26 @@ export function Viewport() {
     window.addEventListener("solstice:render", onRenderRequest);
     window.addEventListener("solstice:frame", onFrame);
 
+    return () => {
+      setRendering(false);
+      keys.unbind();
+      keysRef.current = null;
+      canvas.removeEventListener("pointerdown", blurFocusedControl);
+      window.removeEventListener("solstice:render", onRenderRequest);
+      window.removeEventListener("solstice:frame", onFrame);
+      engine.dispose();
+      engineRef.current = null;
+    };
+  }, []);
+
+  // The player and the asset sizes serve the timeline and the inspector too, so they run without an engine.
+  useEffect(() => {
     let lastMinutes: number | null = null;
     const player = new Player(
       (sample, seconds) => {
         const minutes = sample["solar.minutes"];
         if (minutes !== undefined) {
-          engine.setSolarMinutes(minutes);
+          engineRef.current?.setSolarMinutes(minutes);
           lastMinutes = minutes;
         }
         setPlayhead(seconds);
@@ -269,17 +298,9 @@ export function Viewport() {
       loaderRef.current = null;
       assetRequest.current = { key: "", latest: 0, applied: 0 };
       disposePhysics();
-      setRendering(false);
       player.dispose();
       playerRef.current = null;
       window.removeEventListener("solstice:transport", onTransport);
-      keys.unbind();
-      keysRef.current = null;
-      canvas.removeEventListener("pointerdown", blurFocusedControl);
-      window.removeEventListener("solstice:render", onRenderRequest);
-      window.removeEventListener("solstice:frame", onFrame);
-      engine.dispose();
-      engineRef.current = null;
     };
   }, []);
 
@@ -290,18 +311,19 @@ export function Viewport() {
   useEffect(() => {
     const loader = loaderRef.current;
     if (doc === null || loader === null) return;
-    const needs = assetsNamedBy(doc);
+    const named = assetsNamedBy(doc);
+    // Without an engine nothing is drawn, and only the models have sizes.
+    const needs = engineRef.current === null ? { ...named, impostors: [], materials: [] } : named;
     const key = JSON.stringify(needs);
     const request = assetRequest.current;
     if (key === request.key) return;
     request.key = key;
     const id = ++request.latest;
     void loader.load(needs).then((loaded) => {
-      const engine = engineRef.current;
-      if (assetRequest.current !== request || id !== request.latest || engine === null) return;
+      if (assetRequest.current !== request || id !== request.latest) return;
       if (loaded.count === request.applied) return;
       request.applied = loaded.count;
-      engine.setAssets(loaded, { includeContext: getState().showContext });
+      engineRef.current?.setAssets(loaded, { includeContext: getState().showContext });
       setAssetSizes(loaded.sizes);
       if (loaded.sizes.size > 0)
         setStatus(`${loaded.sizes.size} ${loaded.sizes.size === 1 ? "asset" : "assets"} loaded`);
@@ -342,6 +364,17 @@ export function Viewport() {
     if (doc === null) return;
     engineRef.current?.setColliderOverlay(showColliders ? collidersFor(doc, sizesFromMap(assetSizes)) : null);
   }, [doc, showColliders, assetSizes]);
+
+  if (!webgl) {
+    return (
+      <div className="relative flex min-w-0 flex-1 items-center justify-center bg-chrome px-6 text-center text-[11.5px] text-muted">
+        <p role="alert">
+          This browser cannot draw the 3D view, but the plan, the scene tree and the inspector still work.
+        </p>
+        <KeysButton className="right-2.5 bottom-2.5" />
+      </div>
+    );
+  }
 
   return (
     <div className="relative min-w-0 flex-1 bg-viewport">
