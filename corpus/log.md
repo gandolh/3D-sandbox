@@ -1984,3 +1984,13 @@ built. A finished render was not produced: the sizes were read off the canvas.
 - [Task 46](briefs/todo/46-a-render-keeps-the-size-it-was-asked-for.md), A render keeps the size it was asked for: a
   render is taken at its own width and height on every screen, and a resized window or an opened plan no longer
   restarts it.
+
+## [2026-12-23] blocked | Task 47 filed: a browser without WebGL is told so, waits for its drawing
+
+One thing the third improvements sweep left as a question, which the owner answered on 2026-12-23: yes, the 3D area
+says so in one sentence, drawn first. The blank page was proved by the sweep's script against a copy. The rest was
+read in the code. Nothing was built, and the drawing is still to be made.
+
+- [Task 47](briefs/blocked/47-a-browser-without-webgl-is-told-so.md), waits for its drawing, A browser without WebGL
+  is told so: where the 3D view would be, one sentence says the browser cannot draw it, and the toolbar, the plan, the
+  scene tree, the inspector and Save keep working.
