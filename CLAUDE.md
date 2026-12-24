@@ -29,6 +29,9 @@ Read [corpus/index.md](corpus/index.md) first.
   [corpus/wiki/running-on-a-gpu.md](corpus/wiki/running-on-a-gpu.md).
 - Five typechecks, not one: `tsc --build` (the packages and the API),
   `typecheck:web`, `typecheck:scenes`, `typecheck:tools` and `typecheck:tests`.
+- `loadDocument` in the store writes the status line: a message set just before
+  it is never seen, so set it after. A test of a status message reads the
+  footer's text, not the store's `alert`.
 - `vendor/house-style/` is a generated copy. Never edit it;
   `npm run house-style:sync` refreshes it.
 

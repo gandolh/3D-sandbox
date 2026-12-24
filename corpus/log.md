@@ -2041,3 +2041,31 @@ The overlay shows parts of a sample, the footer keeps "Loading the renderer…" 
 while its scene is being prepared keeps the canvas until that ends. Filed as
 [a todo](todos/three-things-seen-around-a-render.md), with what task 46 did not check.
 
+## [2026-12-24] todo | Tasks 48 to 57 filed: the open todos become briefs
+
+The owner had the Backlog's open todos read on 2026-12-24 and asked for every item to be built, with two rules: stored
+data stays as it is, and a person sees no difference without an approved drawing. Each item was checked again in the
+code before it became a brief. Nothing was built.
+
+- [Task 48](briefs/todo/48-a-save-whose-answer-was-lost-goes-on.md), A Save whose answer was lost goes on the next
+  time: a save whose answer was lost no longer reads as a conflict with itself the next time.
+- [Task 49](briefs/todo/49-a-refused-save-says-so-while-its-scene-is-open.md), A refused Save says so while its scene
+  is still open: a save of a document with errors is refused at the press, not after the save before it.
+- [Task 50](briefs/todo/50-a-bundled-scene-says-when-its-file-could-not-be-read.md), A bundled scene says when its
+  file could not be read: a bundled scene whose file on disk can't be read opens with the sentence that says so.
+- [Task 51](briefs/blocked/51-a-scene-file-that-cannot-be-read-stays-in-the-picker.md), waits for its drawing, A scene
+  file that cannot be read stays in the picker: a drawn scene whose file can't be read is still named in the scene
+  picker, with its fault.
+- [Task 52](briefs/todo/52-the-footer-says-a-cancelled-render-was-cancelled.md), The footer says that a cancelled
+  render was cancelled: after a cancelled render the footer no longer says that the renderer is loading.
+- [Task 53](briefs/todo/53-a-cancelled-render-gives-the-view-back-at-once.md), A cancelled render gives the 3D view
+  back at once: a render cancelled while its scene is being prepared ends at once, and the view isn't left stretched.
+- [Task 54](briefs/blocked/54-the-words-shown-during-a-render-are-right.md), waits for its drawing, The words shown
+  during a render are right: the render overlay counts whole samples, and the footer stops saying that the renderer is
+  loading once it runs.
+- [Task 55](briefs/todo/55-drop-to-floor-stands-on-the-finish-and-the-rug.md), Drop to floor stands a model on the
+  finish and the rug: a dropped model stands on the floor finish or the rug, no longer 1 or 2 cm inside it.
+- [Task 56](briefs/blocked/56-the-toolbar-fits-a-1280-px-window.md), waits for its drawing, The toolbar fits a 1280 px
+  window: Context and Colliders moved into the View menu, and the toolbar fits a 1280 px window.
+- [Task 57](briefs/todo/57-the-status-page-says-what-software-rendering-does.md), The status page says what software
+  rendering does: the status page no longer says that a software browser can't start the path tracer.
