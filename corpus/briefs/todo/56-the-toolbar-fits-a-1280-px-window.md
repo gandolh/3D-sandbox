@@ -1,6 +1,7 @@
 # Task 56: The toolbar fits a 1280 px window
 
-**Blocked by:** the owner's yes to its drawing on the design board
+**Drawing:** design/56-the-toolbar-fits-a-1280-px-window/, approved 2026-12-25. Where a number here and the drawing
+differ, the drawing wins.
 
 **Depends on:** none.
 
@@ -81,6 +82,8 @@ All settled. None is open.
 
 ## Acceptance
 
+- The built page or window is captured beside the pictures in `design/56-the-toolbar-fits-a-1280-px-window/`, and the
+  outcome names every difference.
 - At 1280 x 800 the toolbar isn't wider than the window for the three bundled scenes and the long name, no button
   breaks over
   two lines, and "Render all" is whole. The numbers before and after are in the outcome.

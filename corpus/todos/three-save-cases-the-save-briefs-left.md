@@ -8,7 +8,7 @@ tags: [web, api, fix]
 Promoted on 2026-12-24 to [task 48](../briefs/todo/48-a-save-whose-answer-was-lost-goes-on.md), [task
 49](../briefs/todo/49-a-refused-save-says-so-while-its-scene-is-open.md), [task
 50](../briefs/todo/50-a-bundled-scene-says-when-its-file-could-not-be-read.md) and [task
-51](../briefs/blocked/51-a-scene-file-that-cannot-be-read-stays-in-the-picker.md) (waits for its drawing).
+51](../briefs/todo/51-a-scene-file-that-cannot-be-read-stays-in-the-picker.md) (drawing approved).
 
 Read in the code by the builder of tasks 44 and 45, none of them run.
 

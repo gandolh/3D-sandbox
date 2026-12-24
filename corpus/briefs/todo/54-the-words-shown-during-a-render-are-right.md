@@ -1,6 +1,7 @@
 # Task 54: The words shown during a render are right
 
-**Blocked by:** the owner's yes to its drawing on the design board
+**Drawing:** design/54-the-words-shown-during-a-render-are-right/, approved 2026-12-25. Where a number here and the
+drawing differ, the drawing wins.
 
 **Depends on:** 52, which writes the same line in the footer.
 
@@ -71,6 +72,8 @@ All settled. None is open.
 
 ## Acceptance
 
+- The built page or window is captured beside the pictures in `design/54-the-words-shown-during-a-render-are-right/`,
+  and the outcome names every difference.
 - The picture looks like the approved drawing.
 - The overlay never shows a fraction, and a finished render shows the full number.
 - The footer says "Loading the renderer…" until the code has come and not after.

@@ -1,6 +1,7 @@
 # Task 51: A scene file that cannot be read stays in the picker
 
-**Blocked by:** the owner's yes to its drawing on the design board
+**Drawing:** design/51-a-scene-file-that-cannot-be-read-stays-in-the-picker/, approved 2026-12-25. Where a number here
+and the drawing differ, the drawing wins.
 
 **Depends on:** 50, which changes how a scene is opened.
 
@@ -70,6 +71,8 @@ All settled. None is open.
 
 ## Acceptance
 
+- The built page or window is captured beside the pictures in
+  `design/51-a-scene-file-that-cannot-be-read-stays-in-the-picker/`, and the outcome names every difference.
 - The picker looks like the approved drawing in both themes.
 - The row can't be picked with the mouse or the keyboard, and the open scene stays open.
 - An answer without `unreadable` gives the picker of today.
