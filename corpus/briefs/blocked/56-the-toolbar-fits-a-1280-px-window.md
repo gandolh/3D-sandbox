@@ -29,10 +29,9 @@ of the app at
 The toolbar at 1280 px in both themes, today and proposed, with Villa Carpathia open, whose file name is the longest:
 
 - **Context and Colliders move into the View menu,** and the menu holds all that says how the 3D view is drawn:
-  Current, No
-  roofs and Blueprint as one choice, a line, then the two boxes. By the size of their text the two take about 170 px
-out of
-  the row, and 145 are missing.
+  Current, No roofs and Blueprint as one choice, a line, then the two boxes. Measured while drawing (2026-12-24, system
+  fonts): that alone leaves the row 11 px too wide with Villa Carpathia open, so its two buttons would still break.
+- **The gaps between the controls go from 12 to 10 px,** and no button breaks its words.
 - The menu open, and the button with "View" and the current choice on it, as it looks today.
 - The menu during a render (Context is off) and in a browser without WebGL (the whole button is off).
 - A drawn house with a very long file name: the picker cuts the name, and its title gives it whole.
@@ -54,7 +53,10 @@ All settled. None is open.
   Its rows are
   the choices of today with the same words.
 - **What each control does, its title and its kept value don't change.** `solstice.viewMode` keeps its key.
-- **The picker's name is cut at the width of the longest bundled name.**
+- **The picker's name is cut at the width of the longest bundled name,** and the picker is the one control that gets
+  narrower when the row is short of room.
+- **The app draws in the system's font** (the two fonts it names aren't in the build), so the row is measured with the
+  widest one at hand, DejaVu Sans.
 
 ## Files you OWN
 
