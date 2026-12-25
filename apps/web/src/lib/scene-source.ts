@@ -45,28 +45,35 @@ export async function refreshScenes(): Promise<void> {
 }
 
 export async function openScene(id: string): Promise<boolean> {
-  const entry = getState().scenes.find((s) => s.id === id);
-  if (entry?.source === "api") {
+  const { scenes, apiState } = getState();
+  const listed = scenes.find((s) => s.id === id)?.source === "api";
+  const copy = sceneById(id);
+  let copyInstead = false;
+  // The API lists the files that were good when it started, so it is asked for a bundled scene too.
+  if (listed || (apiState === "up" && copy !== undefined)) {
     setStatus(`Opening ${id}…`);
     const read = await readScene(id);
     if (read.kind === "read") {
       const parsed = SceneSchema.safeParse(read.json);
-      if (!parsed.success) {
+      if (parsed.success) {
+        loadDocument(parsed.data, id);
+        setSceneMtime(read.mtime);
+        return true;
+      }
+      if (copy === undefined) {
         setLoadError(`${id}.scene.json failed to parse: ${parsed.error.issues[0]?.message ?? "unknown"}`);
         return false;
       }
-      loadDocument(parsed.data, id);
-      setSceneMtime(read.mtime);
-      return true;
     }
-    if (sceneById(id) === undefined) {
+    if (copy === undefined) {
       setLoadError(`The API did not return ${id}.scene.json`);
       return false;
     }
-    setAlert(`The API did not return ${id}.scene.json. Opened the bundled copy`);
+    // With a 404 there is no file, and nothing is wrong.
+    copyInstead = !(read.kind === "refused" && read.status === 404);
   }
 
-  const scene = sceneById(id) ?? sceneById(DEFAULT_SCENE_ID);
+  const scene = copy ?? sceneById(DEFAULT_SCENE_ID);
   if (scene === undefined) {
     setLoadError("No scenes are bundled in this build");
     return false;
@@ -78,6 +85,7 @@ export async function openScene(id: string): Promise<boolean> {
   }
   loadDocument(parsed.data, scene.id);
   setSceneMtime(null);
+  if (copyInstead) setAlert(`The API did not return ${id}.scene.json. Opened the bundled copy`);
   return true;
 }
 

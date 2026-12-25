@@ -325,7 +325,7 @@ export function Viewport() {
       request.applied = loaded.count;
       engineRef.current?.setAssets(loaded, { includeContext: getState().showContext });
       setAssetSizes(loaded.sizes);
-      if (loaded.sizes.size > 0)
+      if (loaded.sizes.size > 0 && getState().alert === null)
         setStatus(`${loaded.sizes.size} ${loaded.sizes.size === 1 ? "asset" : "assets"} loaded`);
     });
   }, [doc]);

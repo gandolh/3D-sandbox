@@ -127,9 +127,13 @@ square and left a notch outside every corner.
 `apps/web/src/lib/api.ts`, `lib/scene-source.ts` and `ui/SceneDialogs.tsx`.
 
 - **One path in.** First load, the picker, New house and a reload after a stale
-  save all call `openScene`, which takes the API's copy when the API lists the
-  id and the bundled one otherwise, through `SceneDocument.safeParse` either
-  way. The listing gives up after 1.5 s, and a non-OK answer counts as down,
+  save all call `openScene`, which asks the API for the file, also for a bundled
+  scene the API doesn't list, and opens the bundled copy otherwise, through
+  `SceneDocument.safeParse` either way. The API makes its list when it starts, so
+  a file mended since is opened too (2026-12-25). A 404 opens the bundled copy
+  without a word: there is no file. After any other answer the footer says "The
+  API did not return greenhollow.scene.json. Opened the bundled copy", and the
+  line about loaded assets leaves that sentence alone. The listing gives up after 1.5 s, and a non-OK answer counts as down,
   because Vite's proxy answers 502 when the API is stopped.
 - **An open page keeps its scene when a scene file changes** (2026-12-24).
   `scenes.ts` accepts its own hot update. Without that, every Save under

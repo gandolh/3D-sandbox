@@ -211,6 +211,7 @@ export function loadDocument(document: SceneDocument, sceneId?: string): void {
     redoStack: [],
     ...(sceneId === undefined ? {} : { sceneId }),
     status: `${document.title} loaded`,
+    alert: null,
     loadError: null,
   });
 }

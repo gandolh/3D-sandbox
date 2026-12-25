@@ -82,3 +82,31 @@ the text
 - On the copy, every scene file is byte for byte the same before and after.
 - The tests that were in `apps/web/test/scene-source.test.tsx` pass unchanged.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-25)
+
+Built in the commit ending (brief 50). `openScene` asks the API for a bundled scene while the API answers, and sets the
+sentence after `loadDocument`, which now clears `alert`. The line about loaded assets in `Viewport.tsx` leaves an alert
+alone.
+
+- Eight tests in `scene-source.test.tsx`, which render the whole editor and read its footer: a 400, 422, 500 and 502 for
+  the file, no file, a file mended since, "Reload from disk" on a broken one, and a plain "loaded" after an alert. Seven
+  failed on the old code; the one with no file is as it was.
+- Each rule broken once: the API asked only for what it lists (6 red), a 404 reported too (1), the sentence set before
+  the document (5), `loadDocument` keeping the alert (1), the assets line replacing it (4).
+- Run on a copy, a built page and the built API, in headless Chromium with WebGL off. The page loads the models there
+  too, for their sizes:
+
+| Step | The API's answer | Footer, last line | Models |
+| --- | --- | --- | --- |
+| `greenhollow.scene.json` cut in half | 400 | The API did not return greenhollow.scene.json. Opened the bundled copy | 16 |
+| An edit and Save | 400 | Not saved. … changed on disk since it was opened, with the dialog | |
+| Reload from disk | 400 | The API did not return greenhollow.scene.json. Opened the bundled copy | |
+| File mended while the API runs, page reloaded | 200 | Mended loaded, then 16 assets loaded | 16 |
+| No such file | 404 | Greenhollow loaded, then 16 assets loaded | 16 |
+
+- The cut file has the same checksum before and after every step, and the other scene files too.
+- A bundled scene whose file the API returns and this page can't parse opens its copy with the same sentence. Before, it
+  was a load error. A scene with no bundled copy still gets the load error.
+- Left: under `npm run dev` the bundled copy is the file itself, so a file that isn't JSON stops the page from loading
+  at all, before the API is asked. Seen on the copy; it was so before.

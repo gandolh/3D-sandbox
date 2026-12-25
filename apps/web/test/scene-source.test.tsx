@@ -12,6 +12,7 @@ import {
   isUnsaved,
   loadDocument,
   pickTool,
+  setAlert,
   setDialog,
   setPlanTool,
   setScenes,
@@ -19,10 +20,16 @@ import {
 import { SceneDialogs } from "../src/ui/SceneDialogs.jsx";
 import { Toolbar } from "../src/ui/Toolbar.jsx";
 
+const assets = vi.hoisted(() => ({ arrive: (): void => undefined }));
+
+/** One model with a size, which arrives when a test says so. */
 vi.mock("../src/engine/AssetLoader.js", () => ({
   assetsNamedBy: () => [],
   AssetLoader: class {
-    load = () => new Promise(() => undefined);
+    load = () =>
+      new Promise((resolve) => {
+        assets.arrive = () => resolve({ count: 1, sizes: new Map([["polyhaven/a-chair", [1, 1, 1]]]) });
+      });
   },
 }));
 
@@ -34,6 +41,8 @@ interface FakeFile {
   hasBuilder: boolean;
   /** The API's own answer to a read of a file that holds no scene. */
   unreadable?: { status: number; error: string };
+  /** A file that was mended or added after the API made its list. */
+  unlisted?: boolean;
 }
 
 /** How the answer to a PUT that was carried out is lost: the connection closes, or a proxy speaks for the API. */
@@ -84,7 +93,9 @@ function fakeApi(files: Record<string, FakeFile>) {
     }
     if (method === "GET" && url === "/api/scenes") {
       return reply(200, {
-        scenes: Object.entries(files).map(([id, f]) => ({ id, title: id, hasBuilder: f.hasBuilder })),
+        scenes: Object.entries(files)
+          .filter(([, f]) => f.unreadable === undefined && f.unlisted !== true)
+          .map(([id, f]) => ({ id, title: id, hasBuilder: f.hasBuilder })),
       });
     }
     const id = decodeURIComponent(url.replace("/api/scenes/", ""));
@@ -167,13 +178,16 @@ const twoScenes = () => ({
   "test-cottage": { json: { ...bundled("greenhollow"), id: "test-cottage" }, mtime: 7, hasBuilder: false },
 });
 
-/** The whole editor with Greenhollow open, from the API or as the bundled copy, and one edit made. */
-const openEditor = async (sceneMtime: number | null): Promise<void> => {
+const startEditor = async (): Promise<void> => {
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   loadDocument(bundled("greenhollow"), "greenhollow");
   const { loadId } = getState();
   render(<App />);
   await vi.waitFor(() => expect(getState().loadId).toBeGreaterThan(loadId));
+};
+/** The whole editor with Greenhollow open, from the API or as the bundled copy, and one edit made. */
+const openEditor = async (sceneMtime: number | null): Promise<void> => {
+  await startEditor();
   expect(getState().sceneMtime).toBe(sceneMtime);
   retitle("Edited");
 };
@@ -518,6 +532,71 @@ describe("saving a scene whose file was never read", () => {
     expect(downloads).toEqual(["greenhollow.scene.json"]);
     expect(getState().status).toBe("The API is not answering. Downloaded instead");
     expect(isUnsaved(getState())).toBe(true);
+  });
+});
+
+describe("a bundled scene and its file", () => {
+  const NOT_RETURNED = "The API did not return greenhollow.scene.json. Opened the bundled copy";
+  const file = (more: Partial<FakeFile> = {}): Record<string, FakeFile> => ({
+    greenhollow: { json: { ...bundled("greenhollow"), title: "In the file" }, mtime: 42, hasBuilder: true, ...more },
+  });
+  const isRed = (): boolean => document.querySelector("footer > [role=alert]") !== null;
+  const modelsArrive = async (): Promise<void> => {
+    await act(async () => assets.arrive());
+  };
+
+  it.each([
+    [400, "invalid_json"],
+    [422, "invalid_document"],
+    [500, "internal"],
+    [502, ""],
+  ])("says so when the API answers %i for the file, also once the models are there", async (status, error) => {
+    fakeApi(file({ unreadable: { status, error } }));
+    await startEditor();
+    expect(getState().document?.title).toBe("Greenhollow");
+    expect(getState().sceneMtime).toBeNull();
+    await vi.waitFor(() => expect(footer()).toBe(NOT_RETURNED));
+    expect(isRed()).toBe(true);
+    await modelsArrive();
+    expect(footer()).toBe(NOT_RETURNED);
+  });
+
+  it("opens the copy without a word when there is no file", async () => {
+    fakeApi({});
+    await startEditor();
+    await vi.waitFor(() => expect(footer()).toBe("Greenhollow loaded"));
+    expect(isRed()).toBe(false);
+    await modelsArrive();
+    expect(footer()).toBe("1 asset loaded");
+  });
+
+  it("opens a file that was mended after the API made its list", async () => {
+    fakeApi(file({ unlisted: true }));
+    await startEditor();
+    await vi.waitFor(() => expect(footer()).toBe("In the file loaded"));
+    expect(isRed()).toBe(false);
+    expect(getState().sceneMtime).toBe(42);
+  });
+
+  it("says it again after Reload from disk, and never writes the file", async () => {
+    const api = fakeApi(file({ unreadable: { status: 400, error: "invalid_json" } }));
+    await startEditor();
+    retitle("Edited");
+    await act(async () => void (await saveOpenScene()));
+    await userEvent.click(screen.getByRole("button", { name: "Reload from disk" }));
+    await vi.waitFor(() => expect(getState().document?.title).toBe("Greenhollow"));
+    await vi.waitFor(() => expect(footer()).toBe(NOT_RETURNED));
+    expect(api.puts()).toEqual([]);
+  });
+
+  it("never shows a plain loaded in red", async () => {
+    vi.stubGlobal("__API_BASE__", "");
+    await startEditor();
+    act(() => setAlert("W-01 cannot be moved by dragging"));
+    expect(isRed()).toBe(true);
+    await act(async () => void (await openScene("elmsgate")));
+    expect(footer()).toMatch(/ loaded$/);
+    expect(isRed()).toBe(false);
   });
 });
 

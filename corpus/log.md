@@ -2051,7 +2051,7 @@ code before it became a brief. Nothing was built.
   time: a save whose answer was lost no longer reads as a conflict with itself the next time.
 - [Task 49](briefs/done/49-a-refused-save-says-so-while-its-scene-is-open.md), A refused Save says so while its scene
   is still open: a save of a document with errors is refused at the press, not after the save before it.
-- [Task 50](briefs/todo/50-a-bundled-scene-says-when-its-file-could-not-be-read.md), A bundled scene says when its
+- [Task 50](briefs/done/50-a-bundled-scene-says-when-its-file-could-not-be-read.md), A bundled scene says when its
   file could not be read: a bundled scene whose file on disk can't be read opens with the sentence that says so.
 - [Task 51](briefs/todo/51-a-scene-file-that-cannot-be-read-stays-in-the-picker.md), waits for its drawing, A scene
   file that cannot be read stays in the picker: a drawn scene whose file can't be read is still named in the scene
@@ -2097,3 +2097,9 @@ now reads the file, and goes on if it holds what the page itself sent. A change 
 A Save of a document with errors says so at the press, also while an earlier Save is on its way. When another scene is
 open by the time that one ends, nothing is said about the old scene. See
 [the brief](briefs/done/49-a-refused-save-says-so-while-its-scene-is-open.md).
+
+## [2026-12-25] done | Task 50: a bundled scene says when its file could not be read
+
+With the API running, the page asks for a bundled scene's file too. If the file can't be read, the bundled copy opens
+and the footer says so, also after the models have loaded. See
+[the brief](briefs/done/50-a-bundled-scene-says-when-its-file-could-not-be-read.md).
