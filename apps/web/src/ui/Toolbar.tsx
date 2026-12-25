@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { estimateQueue, formatDuration, pickRenderDirectory, renderQueue } from "../engine/queue.js";
 import type { RenderRequest } from "../engine/SandboxEngine.js";
 import type { ViewMode } from "../engine/viewMode.js";
-import { Checkbox } from "../components/ui/Checkbox.jsx";
+import { Menu, MenuCheckbox, MenuChoice, MenuSeparator } from "../components/ui/Menu.jsx";
 import { Select, type SelectItem } from "../components/ui/Select.jsx";
 import { ThemeSwitch } from "../components/ui/ThemeSwitch.jsx";
 import { openScene } from "../lib/scene-source.js";
@@ -68,6 +68,7 @@ export function Toolbar({ onSave }: { onSave: () => void }) {
   const showColliders = useStore((s) => s.showColliders);
   const showPlan = useStore((s) => s.showPlan);
   const viewMode = useStore((s) => s.viewMode);
+  const viewModeLabel = VIEW_MODE_ITEMS.find((item) => item.value === viewMode)?.label;
   const shotId = useStore((s) => s.shotId);
   const sceneId = useStore((s) => s.sceneId);
   const scenes = useStore((s) => s.scenes);
@@ -94,7 +95,8 @@ export function Toolbar({ onSave }: { onSave: () => void }) {
   }, [unsaved]);
 
   return (
-    <header className="flex h-[46px] shrink-0 items-center gap-3 border-b border-line bg-chrome px-3.5">
+    // No button breaks its words, so only the picker gives way when the row is short of room.
+    <header className="flex h-[46px] shrink-0 items-center gap-2.5 border-b border-line bg-chrome px-3.5 whitespace-nowrap">
       <span className="text-[14px] font-semibold tracking-tight text-ink">Solstice</span>
       {scenes.length > 1 ? (
         <Select
@@ -105,11 +107,13 @@ export function Toolbar({ onSave }: { onSave: () => void }) {
             if (id !== sceneId) leaveFor({ kind: "open", id });
           }}
           disabled={rendering}
-          title={
+          title={`${sceneId}.scene.json. ${
             duringRender ??
             (apiState === "up" ? "Which scene is open, from the files the API serves" : "Which scene is open")
-          }
-          className="bg-panel px-2 py-[3px] font-mono text-[11.5px] text-muted"
+          }`}
+          className="min-w-0 bg-panel px-2 py-[3px] font-mono text-[11.5px] text-muted"
+          // "villa-carpathia.scene.json", the longest bundled name, has 26 letters.
+          valueClassName="max-w-[26ch]"
         />
       ) : (
         <span className="rounded-sm border border-line bg-panel px-2 py-[3px] font-mono text-[11.5px] text-muted">
@@ -129,37 +133,37 @@ export function Toolbar({ onSave }: { onSave: () => void }) {
 
       <div className="flex-1" />
 
-      <Checkbox
-        label="Context"
-        title={without3D ?? duringRender}
-        checked={showContext}
-        onCheckedChange={setShowContext}
-        disabled={!webgl || rendering}
-        className="font-mono text-[10px] tracking-wider text-muted uppercase"
-      />
-
-      <Checkbox
-        label="Colliders"
-        title={without3D}
-        checked={showColliders}
-        onCheckedChange={setShowColliders}
-        disabled={!webgl}
-        className="font-mono text-[10px] tracking-wider text-muted uppercase"
-      />
-
       <div className="flex items-center gap-1.5">
         <span aria-hidden className="font-mono text-[10px] tracking-wider text-muted uppercase">
           View
         </span>
-        <Select
-          label="View"
-          items={VIEW_MODE_ITEMS}
-          value={viewMode}
-          onValueChange={setViewMode}
+        <Menu
           disabled={!webgl}
-          title={without3D ?? "How the viewport draws the scene. Renders and the scene file ignore it."}
-          className="bg-panel px-2 py-1.5 text-[12px] text-ink"
-        />
+          trigger={
+            <button
+              type="button"
+              aria-label={`View: ${viewModeLabel}`}
+              title={without3D ?? "How the viewport draws the scene. Renders and the scene file ignore it."}
+              className="flex items-center gap-1.5 rounded-sm border border-line bg-panel px-2 py-1.5 text-[12px] text-ink"
+            >
+              {viewModeLabel}
+              <span aria-hidden className="text-[9px] text-subtle">
+                ▾
+              </span>
+            </button>
+          }
+        >
+          <MenuChoice label="View" items={VIEW_MODE_ITEMS} value={viewMode} onValueChange={setViewMode} />
+          <MenuSeparator />
+          <MenuCheckbox
+            label="Context"
+            title={duringRender}
+            checked={showContext}
+            onCheckedChange={setShowContext}
+            disabled={rendering}
+          />
+          <MenuCheckbox label="Colliders" checked={showColliders} onCheckedChange={setShowColliders} />
+        </Menu>
       </div>
 
       <ThemeSwitch />

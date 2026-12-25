@@ -90,3 +90,40 @@ All settled. None is open.
 - The pictures look like the approved drawing in both themes.
 - The menu opens, moves and closes with the keyboard, and G and the camera keys do nothing while it is open.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-25)
+
+Built in the commit ending (brief 56). `components/ui/Menu.tsx` is the new wrapper: `Menu`, `MenuChoice`, `MenuCheckbox` and
+`MenuSeparator`. The toolbar's gap is 10 px and none of its text breaks, so only the picker can get narrower. The name
+in it is cut at 26 letters, the length of "villa-carpathia.scene.json".
+
+Measured in headless Chromium at 1280 x 800, on a built page with the built API, in DejaVu Sans. "Needs" is the width of the
+row with no word broken, "ends at" the right edge of "Render all". The window ends at 1280 and the row's padding is 14:
+
+| Open | Needs, before | Ends at, before | Needs, after | Ends at, after |
+| --- | --- | --- | --- | --- |
+| elmsgate | 1411 | 1290 | 1221 | 1266 |
+| greenhollow | 1432 | 1311 | 1241 | 1266 |
+| villa-carpathia | 1459 | 1338 | 1269 | 1266 |
+| a drawn house with a name of 64 letters | 1854 | 1733 | 1269 | 1266 |
+
+- Before, "New house" and "Render all" broke in all four. After, no button does, in any of the three views. "Blueprint" is
+  the widest choice and needs 1279 with Villa Carpathia.
+- With a shot of a long name picked, the picker gives way: 130 px of 182 for Greenhollow with "Approach from the gate". The
+  title has the whole name.
+- Eight new tests: seven in `view-menu.test.tsx`, one in `no-webgl.test.tsx`. Four older ones find the controls another way
+  and hold what they held. All twelve failed on the old code.
+- Each rule broken once: the camera hears keys in the menu (1 red), a pick leaves it open (2), a box closes it (2), Context
+  can be pressed in a render (1), without its reason (1), the menu opens without WebGL (2), Colliders switches Context
+  (3), the button doesn't show the choice (3), the title without the name (1). The widths have no unit test, since the
+  test browser lays nothing out: the measurements above are their check, and the old build fails them.
+- The keys, against the real camera's position: G, W, A, S, D, Q, E, Shift, Ctrl and Space leave it where it is while the
+  menu is open, by mouse or by keyboard. Closed, W and E fly again and G is heard. The arrows go through the five rows
+  and around, Home and End jump, Enter picks, Space presses a box, Esc closes and gives focus back to the button. In a
+  running render Esc closes the menu and the render goes on.
+- Differences from the drawing: none seen in the toolbar and the menu, in both themes. The 3D view behind them has its
+  textures, which the drawing's didn't.
+- Different from the brief's list of files. `Select.tsx` got `valueClassName`, for the cut. `cameraKeyRules.ts` leaves every key
+  pressed in an open menu alone: Shift and Ctrl still flew there, and Space did while no row was highlighted.
+- The `Checkbox` wrapper has no user in the app any more, only its tests. It was left in place.
+- `npm run check` over this brief, 51 and 54 together: exit 0, 1445 tests in 81 files, the three scene files unchanged.

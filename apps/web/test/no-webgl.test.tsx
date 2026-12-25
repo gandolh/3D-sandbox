@@ -92,18 +92,29 @@ describe("the editor in a browser without WebGL", () => {
   it("turns off what only the 3D view answers, and says why", async () => {
     await openEditor();
     const off = [
-      screen.getByRole("checkbox", { name: "Context" }),
-      screen.getByRole("checkbox", { name: "Colliders" }),
-      screen.getByRole("combobox", { name: "View" }),
+      screen.getByRole("button", { name: /^View/ }),
       screen.getByRole("combobox", { name: "Shot to render" }),
       screen.getByRole("button", { name: "Render" }),
       screen.getByRole("button", { name: /^Render all/ }),
     ];
-    expect(off.map(isOff)).toEqual([true, true, true, true, true, true]);
+    expect(off.map(isOff)).toEqual([true, true, true, true]);
     expect(off.map((control) => control.closest("[title]")?.getAttribute("title"))).toEqual(off.map(() => TITLE));
 
     const on = ["Save", "Plan", "Play"].map((name) => screen.getByRole("button", { name }));
     expect(on.map(isOff)).toEqual([false, false, false]);
+  });
+
+  it("opens no View menu, so Context and Colliders cannot be pressed either", async () => {
+    await openEditor();
+    const { showContext, showColliders } = getState();
+    const view = screen.getByRole("button", { name: /^View/ });
+    await userEvent.click(view);
+    expect(view.getAttribute("aria-expanded")).not.toBe("true");
+    act(() => view.focus());
+    await userEvent.keyboard("{ArrowDown}");
+    expect(view.getAttribute("aria-expanded")).not.toBe("true");
+    expect(screen.queryByRole("menuitemcheckbox")).toBeNull();
+    expect(getState()).toMatchObject({ showContext, showColliders });
   });
 
   it("still moves the sun along its study", async () => {

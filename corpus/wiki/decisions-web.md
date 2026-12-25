@@ -1,6 +1,6 @@
 ---
-summary: Locked calls about the web app's controls (2026-11-11) — Base UI under components/ui, which wrapper does what, what stays native or on a title, the plan popovers, the Light, Dark and System switch with Solstice's dark first visit, the first-person camera and its Walk mode on G (2026-12-02), the View menu (Current, No roofs, Blueprint; 2026-11-30), and where the assets the live site ships and loads per scene are written up (2026-12-02). Read before adding a control, touching the theme or changing how the viewport draws.
-updated: 2026-12-02
+summary: Locked calls about the web app's controls (2026-11-11) — Base UI under components/ui, which wrapper does what, what stays native or on a title, the plan popovers, the Light, Dark and System switch with Solstice's dark first visit, the first-person camera and its Walk mode on G (2026-12-02), the View menu (Current, No roofs, Blueprint, and since 2026-12-25 Context and Colliders), and where the assets the live site ships and loads per scene are written up (2026-12-02). Read before adding a control, touching the theme or changing how the viewport draws.
+updated: 2026-12-25
 ---
 
 # Web decisions
@@ -19,7 +19,7 @@ The base rules sit in `@layer base`, so a utility beats them.
   that closes a dialog at the document, so the plan tools' window listeners never see it and a half-drawn wall stays.
 - **`Select`** takes `items`, so the scene picker reads `<id>.scene.json`, never the id. It replaces all six
   native selects (scene, shot, level, wall and floor material, room use). Tests open the popup and click the option.
-- **`Checkbox`** (Context, Colliders) and **`Slider`** (animation time; solar time as an invisible scrub strip over
+- **`Checkbox`** (unused since 2026-12-25) and **`Slider`** (animation time; solar time as an invisible scrub strip over
   the sun band, which shows only a focus outline). A slider's hidden input is a range, which `editsText` does not
   count, so Ctrl+Z still undoes from it.
 - **`ToggleToolbar`** is the plan tools: one Tab stop, arrow keys along it, the chosen tool pressed and kept when
@@ -167,16 +167,16 @@ Ctrl is a movement key. Code: `ui/KeysManual.tsx`, `ui/keys.ts`, `ui/SceneDialog
 ## The View menu
 
 Added 2026-11-30, after the owner asked for "a mode dropdown" with blueprint, rooms without roof, and the current look.
-A `Select` in the toolbar, labelled View, picks **Current** (the default), **No roofs** or **Blueprint**. It is a `Select`
-and not a `RadioGroup`, unlike the theme switch beside it and against the base-ui skill's rule 16 (a view mode kept on
-the device is a `RadioGroup`): the owner asked for a dropdown, and the toolbar has no room for a second row of three
-segments. Nothing is saved to a server, so the rule's real concern (an arrow key that writes) does not arise.
+The View button in the toolbar opens a `Menu`: **Current** (the default), **No roofs** or **Blueprint** as one choice,
+a line, then the boxes Context and Colliders, moved there on 2026-12-25 so that the toolbar fits a 1280 px window. A pick
+closes the menu and a box leaves it open. It is no `RadioGroup`, against the base-ui skill's rule 16 (a view mode kept on
+the device is one): the owner asked for a dropdown, and nothing is saved to a server, the rule's real concern.
 
 **A view setting, not scene data.** The store keeps it under `solstice.viewMode` (`readViewMode`, `setViewMode`, each
 storage call in a `try`). Picking one edits nothing: no revision bump, no undo step, nothing for Save to write.
 `Viewport` hands it to `SandboxEngine.setViewMode`. **Renders ignore it**: `startRender` builds its scene inside
 `inSavedLook`, which switches to Current, clones, and switches back, so the tracer gets the roofs, materials and sun as
-saved. The menu stays live during a render for the same reason.
+saved. The menu stays live during a render for the same reason, but Context is off then.
 
 **`engine/viewMode.ts`** (`ViewModeLayer`) records everything it changes and owns everything it makes. `apply(root,
 mode)` undoes the last mode first; `clear()` puts each mesh's material and each roof's visibility back and disposes the

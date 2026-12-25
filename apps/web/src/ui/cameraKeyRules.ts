@@ -48,6 +48,11 @@ export function takesLetters(target: EventTarget | null): boolean {
   return role !== null && LETTER_ROLES.has(role);
 }
 
+/** An open menu holds the focus, and every key pressed in it is its own. */
+function inMenu(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest("[role=menu]") !== null;
+}
+
 export function viewForKeys(): HTMLElement | null {
   return document.querySelector<HTMLElement>("[data-camera-view]");
 }
@@ -88,6 +93,7 @@ export function bindCameraKeys(
 
   const onKeyDown = (event: KeyboardEvent): void => {
     if (!event.ctrlKey && heldDown.size > 0) releaseDown();
+    if (inMenu(event.target)) return;
     const context = {
       editsText: editsText(event.target),
       takesSpace: takesSpace(event.target),

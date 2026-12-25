@@ -18,6 +18,8 @@ export interface SelectProps<Value extends string> {
   disabled?: boolean;
   title?: string | undefined;
   className?: string;
+  /** For the text on the button, such as how wide it may get. */
+  valueClassName?: string;
   focusAfterPick?: () => HTMLElement | null;
 }
 
@@ -29,6 +31,7 @@ export function Select<Value extends string>({
   disabled,
   title,
   className,
+  valueClassName,
   focusAfterPick,
 }: SelectProps<Value>) {
   const picked = useRef(false);
@@ -55,7 +58,7 @@ export function Select<Value extends string>({
           className,
         )}
       >
-        <BaseSelect.Value className="truncate" />
+        <BaseSelect.Value className={cn("truncate", valueClassName)} />
         <BaseSelect.Icon aria-hidden className="text-[9px] text-subtle">
           ▾
         </BaseSelect.Icon>

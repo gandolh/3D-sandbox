@@ -1,18 +1,34 @@
 import { SceneDocument } from "@solstice/schema";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_SCENE_ID, sceneById } from "../src/scenes.js";
-import { getState, loadDocument, readViewMode, setRendering, setViewMode } from "../src/state/store.js";
+import {
+  getState,
+  loadDocument,
+  readViewMode,
+  setRendering,
+  setScenes,
+  setShowColliders,
+  setShowContext,
+  setViewMode,
+} from "../src/state/store.js";
+import { bindCameraKeys } from "../src/ui/cameraKeyRules.js";
 import { Toolbar } from "../src/ui/Toolbar.jsx";
 
 const KEY = "solstice.viewMode";
-const menu = () => screen.getByRole("combobox", { name: "View" });
+const menu = () => screen.getByRole("button", { name: /^View/ });
+const choice = (name: string) => screen.findByRole("menuitemradio", { name });
+const box = (name: string) => screen.findByRole("menuitemcheckbox", { name });
+const isTicked = (item: HTMLElement): boolean => item.getAttribute("aria-checked") === "true";
+const gone = () => waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
 
 beforeEach(() => {
   localStorage.clear();
   setRendering(false);
   act(() => setViewMode("current"));
+  setShowContext(true);
+  setShowColliders(false);
   localStorage.clear();
   const scene = sceneById(DEFAULT_SCENE_ID);
   if (scene === undefined) throw new Error("No default scene");
@@ -56,9 +72,9 @@ describe("the View menu", () => {
     render(<Toolbar onSave={vi.fn()} />);
     expect(menu().textContent).toContain("Current");
     await userEvent.click(menu());
-    const options = await screen.findAllByRole("option");
-    expect(options.map((option) => option.textContent.replace("✓", ""))).toEqual(["Current", "No roofs", "Blueprint"]);
-    expect(screen.getByRole("option", { name: "Current" }).getAttribute("aria-selected")).toBe("true");
+    const choices = await screen.findAllByRole("menuitemradio");
+    expect(choices.map((item) => item.textContent.replace("✓", ""))).toEqual(["Current", "No roofs", "Blueprint"]);
+    expect(choices.map(isTicked)).toEqual([true, false, false]);
   });
 
   it("keeps the pick on the device and leaves the scene document alone", async () => {
@@ -66,7 +82,8 @@ describe("the View menu", () => {
     const revision = getState().revision;
     render(<Toolbar onSave={vi.fn()} />);
     await userEvent.click(menu());
-    await userEvent.click(await screen.findByRole("option", { name: "Blueprint" }));
+    await userEvent.click(await choice("Blueprint"));
+    await gone();
 
     expect(getState().viewMode).toBe("blueprint");
     expect(localStorage.getItem(KEY)).toBe("blueprint");
@@ -81,7 +98,135 @@ describe("the View menu", () => {
     setRendering(true);
     render(<Toolbar onSave={vi.fn()} />);
     await userEvent.click(menu());
-    await userEvent.click(await screen.findByRole("option", { name: "No roofs" }));
+    await userEvent.click(await choice("No roofs"));
     expect(getState().viewMode).toBe("no-roofs");
+  });
+
+  it("holds Context and Colliders below the choice, and stays open while they are pressed", async () => {
+    render(<Toolbar onSave={vi.fn()} />);
+    expect(screen.queryByText("Context")).toBeNull();
+    await userEvent.click(menu());
+    const boxes = await screen.findAllByRole("menuitemcheckbox");
+    expect(boxes.map((item) => item.textContent.replace("✓", ""))).toEqual(["Context", "Colliders"]);
+    expect(boxes.map(isTicked)).toEqual([true, false]);
+
+    await userEvent.click(await box("Context"));
+    await userEvent.click(await box("Colliders"));
+    expect([getState().showContext, getState().showColliders]).toEqual([false, true]);
+    expect(screen.getAllByRole("menuitemcheckbox").map(isTicked)).toEqual([false, true]);
+    expect(getState().viewMode).toBe("current");
+    expect(menu().textContent).toContain("Current");
+  });
+
+  it("turns Context off during a render and says why, and leaves Colliders on", async () => {
+    setRendering(true);
+    render(<Toolbar onSave={vi.fn()} />);
+    await userEvent.click(menu());
+    const context = await box("Context");
+    expect(context.getAttribute("aria-disabled")).toBe("true");
+    expect(context.title).toBe("A render is running");
+    await userEvent.click(context);
+    await userEvent.click(await box("Colliders"));
+    expect([getState().showContext, getState().showColliders]).toEqual([true, true]);
+  });
+});
+
+describe("the View menu from the keyboard", () => {
+  const open = async (): Promise<void> => {
+    act(() => menu().focus());
+    await userEvent.keyboard("{Enter}");
+    await screen.findByRole("menu");
+  };
+
+  it("opens on Enter, moves with the arrows, picks, and gives focus back", async () => {
+    render(<Toolbar onSave={vi.fn()} />);
+    await open();
+    await waitFor(async () => expect(document.activeElement).toBe(await choice("Current")));
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    expect(document.activeElement).toBe(await choice("Blueprint"));
+    await userEvent.keyboard("{Enter}");
+    await gone();
+    expect(getState().viewMode).toBe("blueprint");
+    expect(document.activeElement).toBe(menu());
+  });
+
+  it("presses a box with Space, and stays open", async () => {
+    render(<Toolbar onSave={vi.fn()} />);
+    await open();
+    await userEvent.keyboard("{End} ");
+    expect(getState().showColliders).toBe(true);
+    expect(document.activeElement).toBe(await box("Colliders"));
+  });
+
+  it("closes on Escape with nothing changed, and nothing behind it hears the key", async () => {
+    const behind = vi.fn();
+    window.addEventListener("keydown", behind);
+    render(<Toolbar onSave={vi.fn()} />);
+    await open();
+    await userEvent.keyboard("{ArrowDown}");
+    behind.mockClear();
+    await userEvent.keyboard("{Escape}");
+    window.removeEventListener("keydown", behind);
+    await gone();
+    expect(behind).not.toHaveBeenCalled();
+    expect(getState().viewMode).toBe("current");
+    expect(document.activeElement).toBe(menu());
+  });
+
+  it("keeps G and the camera keys to itself while it is open, wherever its focus is", async () => {
+    const flown: string[] = [];
+    const toggleWalk = vi.fn();
+    const sink = {
+      setFlyKey: (code: string, down: boolean) => down && flown.push(code),
+      clearFlyKeys: () => undefined,
+    };
+    const keys = bindCameraKeys(sink, () => false, toggleWalk);
+    const pressAll = (target: Element): void => {
+      for (const code of [
+        "KeyG",
+        "KeyW",
+        "KeyA",
+        "KeyS",
+        "KeyD",
+        "KeyQ",
+        "KeyE",
+        "Space",
+        "ShiftLeft",
+        "ControlLeft",
+      ]) {
+        const ctrlKey = code === "ControlLeft";
+        target.dispatchEvent(new KeyboardEvent("keydown", { code, ctrlKey, bubbles: true, cancelable: true }));
+      }
+    };
+    render(<Toolbar onSave={vi.fn()} />);
+    await open();
+    pressAll(screen.getByRole("menu"));
+    pressAll(await choice("Current"));
+    pressAll(await box("Colliders"));
+    expect(flown).toEqual([]);
+    expect(toggleWalk).not.toHaveBeenCalled();
+
+    await userEvent.keyboard("{Escape}");
+    await gone();
+    pressAll(document.body);
+    keys.unbind();
+    expect(flown).toEqual(["KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE", "Space", "ShiftLeft", "ControlLeft"]);
+    expect(toggleWalk).toHaveBeenCalledOnce();
+  });
+});
+
+describe("the scene picker's title", () => {
+  it("gives the whole file name, which the picker may cut", () => {
+    const id = "the-long-house-behind-the-orchard-on-the-hill-above-the-old-mill";
+    const scene = sceneById(DEFAULT_SCENE_ID);
+    if (scene === undefined) throw new Error("No default scene");
+    loadDocument(SceneDocument.parse({ ...(scene.json as object), id }), id);
+    const title = (): string => screen.getByRole("combobox", { name: "Scene" }).title;
+    const drawn = { id, title: "The long house", hasBuilder: false, source: "api" as const };
+    setScenes([...getState().scenes, drawn], "up");
+    render(<Toolbar onSave={vi.fn()} />);
+    expect(title()).toBe(`${id}.scene.json. Which scene is open, from the files the API serves`);
+    act(() => setRendering(true));
+    expect(title()).toBe(`${id}.scene.json. A render is running`);
   });
 });

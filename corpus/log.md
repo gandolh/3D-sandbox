@@ -2144,3 +2144,9 @@ disappear, as if it had been deleted. The live site has no API, so nothing chang
 The overlay counts whole samples, "2 / 2,000" where it said "2.889 / 2,000". The footer says "Loading the renderer…" only
 until the renderer's code has come, then "Path tracing", or "Rendered 1 of 4" in a queue. Ships with the next
 `node cli.ts solstice deploy`. See [the brief](briefs/done/54-the-words-shown-during-a-render-are-right.md).
+
+## [2026-12-25] done | Task 56: the toolbar fits a 1280 px window
+
+Context and Colliders moved into the View menu, and the gaps went from 12 to 10 px. "Render all" is whole and no button
+breaks its words. A long file name is cut in the scene picker, and its title gives it whole. Ships with the next
+`node cli.ts solstice deploy`. See [the brief](briefs/done/56-the-toolbar-fits-a-1280-px-window.md).

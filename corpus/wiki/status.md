@@ -20,7 +20,7 @@ The viewport camera is a first-person free flyer: drag to look, WASD, Space up, 
 A misspelled time zone is refused by the schema (brief 43, 2026-12-22). Ships with the next `node cli.ts solstice all`.
 Another scene and New house ask before unsaved edits go, and so does a reload (brief 41, 2026-12-22). Ships with the next `node cli.ts solstice deploy`.
 A drag that moves nothing leaves Undo and Redo alone (brief 42, 2026-12-22). Ships with the next `node cli.ts solstice deploy`.
-A browser without WebGL keeps the editor: one sentence stands where the 3D view was, and the six controls that need it are off (brief 47, 2026-12-23); see [architecture.md](architecture.md). Ships with the next `node cli.ts solstice deploy`.
+A browser without WebGL keeps the editor: one sentence stands where the 3D view was, and the toolbar controls that need it are off (brief 47, 2026-12-23); see [architecture.md](architecture.md). Ships with the next `node cli.ts solstice deploy`.
 An open page keeps its scene and its unsaved edits when a scene file changes under `npm run dev` (brief 44, 2026-12-24); see [drawing.md](drawing.md). Nothing in the live site changes.
 Save downloads when the API is stopped, runs one at a time, and reads a file it never read before it writes over it (brief 45, 2026-12-24); see [drawing.md](drawing.md). Nothing in the live site changes.
 A Save after one whose answer was lost goes on when the file holds what this page sent, and leaves any other change alone (brief 48, 2026-12-25); see [drawing.md](drawing.md). Nothing in the live site changes.
@@ -172,12 +172,13 @@ server yet.
 
 The two unbaked conifers were dropped from villa's forest on 2026-10-06.
 
+On 2026-12-25 the toolbar was made to fit a window of 1280 px, the narrowest the
+editor is meant for: Context and Colliders went into the View menu, no button
+breaks its words, and the scene picker alone gets narrower when room is short.
+
 ## Open
 
 - **Roofs** cannot be drawn in the browser yet.
-- **The toolbar is wider than a 1280 px window.** Its natural width was 1261 to 1310 px before the View menu
-  (2026-11-30) and is 1377 to 1425 px with it, so at 1280 px "New house" and "Render all" wrap and "Render all" is
-  clipped; at 1440 px everything fits. A layout call (an overflow menu, a smaller theme switch) is still to be made.
 - **The app has no phone width.** At 390x844 the side panels keep their width and the viewport's canvas measures 0 px
   wide, so nothing of the scene shows (found 2026-12-02, while taking the floor shots).
 - **Times and full renders need the real GPU.** A headless browser under WSL2
