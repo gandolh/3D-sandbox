@@ -39,9 +39,14 @@ export async function refreshScenes(): Promise<void> {
     setScenes(bundledEntries(), "down");
     return;
   }
-  const fromApi: SceneEntry[] = listed.map((s) => ({ ...s, source: "api" }));
+  const fromApi: SceneEntry[] = listed.scenes.map((s) => ({ ...s, source: "api" }));
   const ids = new Set(fromApi.map((s) => s.id));
-  setScenes([...fromApi, ...bundledEntries().filter((s) => !ids.has(s.id))], "up");
+  const readable = [...fromApi, ...bundledEntries().filter((s) => !ids.has(s.id))];
+  // A bundled scene has a copy to open, so it keeps its one row when its file is faulty.
+  const unreadable: SceneEntry[] = listed.unreadable
+    .filter((id) => !readable.some((s) => s.id === id))
+    .map((id) => ({ id, title: id, hasBuilder: false, source: "api", unreadable: true }));
+  setScenes([...readable, ...unreadable], "up");
 }
 
 export async function openScene(id: string): Promise<boolean> {

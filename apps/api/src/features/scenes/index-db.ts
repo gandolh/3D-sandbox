@@ -18,6 +18,8 @@ export interface SceneSummary {
 
 export class SceneIndex {
   private readonly db: DatabaseSync;
+  /** The files the last scan could not read. A write or a delete since then takes its id out. */
+  private readonly unreadableIds = new Set<string>();
 
   constructor(databasePath: string) {
     if (databasePath !== ":memory:") mkdirSync(dirname(databasePath), { recursive: true });
@@ -52,6 +54,10 @@ export class SceneIndex {
     return (row as unknown as SceneSummary | undefined) ?? null;
   }
 
+  unreadable(): string[] {
+    return [...this.unreadableIds];
+  }
+
   upsert(summary: SceneSummary): void {
     this.db
       .prepare(
@@ -73,10 +79,12 @@ export class SceneIndex {
         summary.scatterInstances,
         summary.warnings,
       );
+    this.unreadableIds.delete(summary.id);
   }
 
   remove(id: string): void {
     this.db.prepare("DELETE FROM scenes WHERE id = ?").run(id);
+    this.unreadableIds.delete(id);
   }
 
   close(): void {
@@ -89,6 +97,7 @@ export class SceneIndex {
     const failed: string[] = [];
 
     this.db.exec("DELETE FROM scenes");
+    this.unreadableIds.clear();
 
     for (const file of files) {
       const id = idFromFilename(file);
@@ -98,6 +107,7 @@ export class SceneIndex {
         indexed.push(id);
       } catch {
         failed.push(id);
+        this.unreadableIds.add(id);
       }
     }
 

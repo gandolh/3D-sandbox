@@ -52,6 +52,7 @@ function fakeApi(files: Record<string, FakeFile>) {
   const answers: { PUT?: number; POST?: number } = {};
   let held: Promise<void> | null = null;
   const lost: Lost[] = [];
+  let knowsUnreadable = true;
   let late = false;
   let land = (): void => undefined;
   let beforeNextPut = (): void => undefined;
@@ -92,7 +93,9 @@ function fakeApi(files: Record<string, FakeFile>) {
       return new Response("", { status: answers[method] });
     }
     if (method === "GET" && url === "/api/scenes") {
+      const unreadable = Object.keys(files).filter((id) => files[id]?.unreadable !== undefined);
       return reply(200, {
+        ...(knowsUnreadable ? { unreadable } : {}),
         scenes: Object.entries(files)
           .filter(([, f]) => f.unreadable === undefined && f.unlisted !== true)
           .map(([id, f]) => ({ id, title: id, hasBuilder: f.hasBuilder })),
@@ -146,6 +149,10 @@ function fakeApi(files: Record<string, FakeFile>) {
     delayPut: (): (() => void) => {
       late = true;
       return () => land();
+    },
+    /** Answers as an API did that did not yet name the files it cannot read. */
+    listScenesOnly: (): void => {
+      knowsUnreadable = false;
     },
     /** Runs once, after the page has sent its next PUT and before the API takes it. */
     beforePut: (run: () => void): void => {
@@ -597,6 +604,86 @@ describe("a bundled scene and its file", () => {
     await act(async () => void (await openScene("elmsgate")));
     expect(footer()).toMatch(/ loaded$/);
     expect(isRed()).toBe(false);
+  });
+});
+
+describe("a drawn house whose file cannot be read", () => {
+  const lakeHouse = (more: Record<string, FakeFile> = {}): Record<string, FakeFile> => ({
+    ...twoScenes(),
+    "lake-house": { json: null, mtime: 9, hasBuilder: false, unreadable: { status: 400, error: "invalid_json" } },
+    ...more,
+  });
+  const ROW = "lake-house.scene.json · cannot be read";
+  const TODAY = [
+    "greenhollow.scene.json",
+    "test-cottage.scene.json · drawn",
+    "elmsgate.scene.json",
+    "villa-carpathia.scene.json",
+  ];
+  const picker = (): HTMLElement => screen.getByRole("combobox", { name: "Scene" });
+  const rows = async (): Promise<string[]> =>
+    (await screen.findAllByRole("option")).map((option) => (option.textContent ?? "").replace("✓", ""));
+  const readsOfIt = (api: ReturnType<typeof fakeApi>): unknown[] =>
+    api.calls.filter((call) => call.url.endsWith("/lake-house"));
+  const stillGreenhollow = (loadId: number): void => {
+    expect(picker().textContent).toContain("greenhollow.scene.json");
+    expect(getState().document?.id).toBe("greenhollow");
+    expect(getState().loadId).toBe(loadId);
+    expect(getState().loadError).toBeNull();
+  };
+
+  it("keeps its row in the picker, last, dimmed and named", async () => {
+    fakeApi(lakeHouse());
+    await startEditor();
+    await userEvent.click(picker());
+    expect(await rows()).toEqual([...TODAY, ROW]);
+    const dimmed = screen.getAllByRole("option").filter((option) => option.getAttribute("aria-disabled") === "true");
+    expect(dimmed.map((option) => option.textContent)).toEqual([ROW]);
+  });
+
+  it("is not opened by a click, and the open scene stays open", async () => {
+    const api = fakeApi(lakeHouse());
+    await startEditor();
+    const { loadId } = getState();
+    await userEvent.click(picker());
+    await userEvent.click(await screen.findByRole("option", { name: ROW }), { pointerEventsCheck: 0 });
+    stillGreenhollow(loadId);
+    expect(readsOfIt(api)).toEqual([]);
+  });
+
+  it.each([
+    ["Enter on the last row of the open list", "{Enter}{End}{Enter}"],
+    ["Space on the last row of the open list", "{Enter}{End} "],
+    ["its first letter in the open list", "{Enter}l{Enter}"],
+    ["its first letter on the closed picker", "l"],
+  ])("is not opened by %s", async (_, keys) => {
+    const api = fakeApi(lakeHouse());
+    await startEditor();
+    const { loadId } = getState();
+    act(() => picker().focus());
+    await userEvent.keyboard(keys);
+    stillGreenhollow(loadId);
+    expect(readsOfIt(api)).toEqual([]);
+  });
+
+  it("is missing, as before, when the API's answer does not name it", async () => {
+    fakeApi(lakeHouse()).listScenesOnly();
+    await startEditor();
+    await userEvent.click(picker());
+    expect(await rows()).toEqual(TODAY);
+  });
+
+  it("is not a second row for a bundled scene, which opens its copy and says so", async () => {
+    const faulty = { json: null, mtime: 9, hasBuilder: true, unreadable: { status: 422, error: "invalid_document" } };
+    fakeApi(lakeHouse({ elmsgate: faulty }));
+    await startEditor();
+    await userEvent.click(picker());
+    expect(await rows()).toEqual([...TODAY, ROW]);
+    await userEvent.click(screen.getByRole("option", { name: "elmsgate.scene.json" }));
+    await vi.waitFor(() =>
+      expect(footer()).toBe("The API did not return elmsgate.scene.json. Opened the bundled copy"),
+    );
+    expect(getState().document?.id).toBe("elmsgate");
   });
 });
 

@@ -3,7 +3,7 @@ import { estimateQueue, formatDuration, pickRenderDirectory, renderQueue } from 
 import type { RenderRequest } from "../engine/SandboxEngine.js";
 import type { ViewMode } from "../engine/viewMode.js";
 import { Checkbox } from "../components/ui/Checkbox.jsx";
-import { Select } from "../components/ui/Select.jsx";
+import { Select, type SelectItem } from "../components/ui/Select.jsx";
 import { ThemeSwitch } from "../components/ui/ThemeSwitch.jsx";
 import { openScene } from "../lib/scene-source.js";
 import {
@@ -11,6 +11,7 @@ import {
   isUnsaved,
   type LeaveFor,
   redo,
+  type SceneEntry,
   setDialog,
   setShotId,
   setShowColliders,
@@ -29,6 +30,11 @@ const VIEW_MODE_ITEMS: readonly { value: ViewMode; label: string }[] = [
   { value: "no-roofs", label: "No roofs" },
   { value: "blueprint", label: "Blueprint" },
 ];
+
+function sceneItem({ id, hasBuilder, unreadable = false }: SceneEntry): SelectItem<string> {
+  const note = unreadable ? " · cannot be read" : hasBuilder ? "" : " · drawn";
+  return { value: id, label: `${id}.scene.json${note}`, disabled: unreadable };
+}
 
 export function newHouseTitle(apiState: "checking" | "none" | "down" | "up"): string {
   switch (apiState) {
@@ -93,7 +99,7 @@ export function Toolbar({ onSave }: { onSave: () => void }) {
       {scenes.length > 1 ? (
         <Select
           label="Scene"
-          items={scenes.map((s) => ({ value: s.id, label: `${s.id}.scene.json${s.hasBuilder ? "" : " · drawn"}` }))}
+          items={scenes.map(sceneItem)}
           value={sceneId}
           onValueChange={(id) => {
             if (id !== sceneId) leaveFor({ kind: "open", id });

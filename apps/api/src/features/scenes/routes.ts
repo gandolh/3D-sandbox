@@ -25,6 +25,7 @@ export const sceneRoutes: FastifyPluginAsyncZod<ScenesOptions> = async (app, { c
     scenes: await Promise.all(
       index.list().map(async (scene) => ({ ...scene, hasBuilder: await hasBuilder(config.scenesDir, scene.id) })),
     ),
+    unreadable: index.unreadable(),
   }));
 
   app.get(

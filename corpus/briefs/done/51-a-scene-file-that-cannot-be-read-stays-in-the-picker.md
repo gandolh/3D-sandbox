@@ -78,3 +78,27 @@ All settled. None is open.
 - An answer without `unreadable` gives the picker of today.
 - On the copy, the broken file is byte for byte the same before and after.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-25)
+
+Built in the commit ending (brief 51). `SceneIndex` keeps the ids that a scan could not read, `GET /api/scenes` sends them
+as `unreadable`, `refreshScenes` puts them after the scenes, and `SelectItem` has a `disabled`.
+
+- Sixteen new tests: six in `api.test.ts`, one in `replies.test.ts`, eight in `scene-source.test.tsx`, which render the
+  whole editor, and one in `select.test.tsx`. Three kinds of file: broken JSON, an empty one and one of schema version
+  99. Thirteen failed on the old code. The other three guard what stays: an answer without the new list, and a
+  letter typed on the open and on the closed picker.
+- Each rule broken once: a write leaves the id in the list (1 red), a delete does (1), a scan keeps the ids of the one
+  before (1), a scan forgets what failed (6), a scan removes the file (4), a scan writes over it (1), the row can be
+  picked (7), the row says nothing (3), a bundled scene gets a second row (1), an answer without the list breaks the
+  picker (1), the ids don't reach the picker (5).
+- Seen in headless Chromium, on a built page with the built API and a folder of its own, at 1280 x 800 in both themes: a
+  click on the row, End and Enter, and L on the closed picker leave Greenhollow open, and the page never asks for the
+  file. The six files of the folder have the same checksums and times before and after.
+- Differences from the drawing. The API sorts the scenes by name, so Elmsgate stands above Greenhollow; the drawing has the
+  bundled order. "New house" breaks over two lines, and the picker stands 2 px further right, until task 56. The popup,
+  its rows, the words and the dimming are the same.
+- Different from the brief: the broken file can't be written over through the API. `PUT` answers 400 or 422 for it, and
+  `POST` 409, as before, so the test mends the file by hand, saves it through the API and then reads the
+  list.
+- `npm run check` ran once for this batch, after its last code change. Its result is in the outcome of the last brief.

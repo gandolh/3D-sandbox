@@ -2132,3 +2132,9 @@ stretched until the build had ended. Ships with the next `node cli.ts solstice d
 A model that comes to rest on a slab is put on the highest finish or rug under it. It used to end 1 or 2 cm inside it.
 Scenes that are already saved don't change. Ships with the next `node cli.ts solstice deploy`. See
 [the brief](briefs/done/55-drop-to-floor-stands-on-the-finish-and-the-rug.md).
+
+## [2026-12-25] done | Task 51: a scene file that cannot be read stays in the picker
+
+A drawn house whose file can't be read keeps a dimmed row in the scene picker, with "cannot be read". It used to
+disappear, as if it had been deleted. The live site has no API, so nothing changes there. See
+[the brief](briefs/done/51-a-scene-file-that-cannot-be-read-stays-in-the-picker.md).

@@ -162,6 +162,9 @@ square and left a notch outside every corner.
   false` in `GET /api/scenes`); `npm run scenes` leaves it byte-identical.
   Drawing in a scene that has a builder warns once, because the next
   `npm run scenes` would erase the drawing.
+- A drawn house whose file can't be read keeps a dimmed row in the picker, "lake-house.scene.json · cannot be read",
+  after the scenes (2026-12-25). It can't be picked: there is no copy to open. It is a scene again after the file was
+  mended and the API has scanned its folder, at a start or by `POST /api/reindex`. A bundled scene keeps its one row.
 - The id is the title lowercased, accents stripped, words hyphenated
   ("Căsuța" → `casuta`); a title that cannot start with a letter is refused.
   "Save as a new house" copies the whole open document, unsaved edits included.

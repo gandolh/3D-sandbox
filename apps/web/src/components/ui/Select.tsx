@@ -6,6 +6,8 @@ import { panel, row } from "./looks.js";
 export interface SelectItem<Value extends string> {
   value: Value;
   label: string;
+  /** The row is shown dimmed and cannot be picked. */
+  disabled?: boolean;
 }
 
 export interface SelectProps<Value extends string> {
@@ -71,6 +73,7 @@ export function Select<Value extends string>({
                 <BaseSelect.Item
                   key={item.value}
                   value={item.value}
+                  disabled={item.disabled ?? false}
                   className={cn(row, "grid grid-cols-[0.75rem_1fr]")}
                 >
                   <BaseSelect.ItemIndicator aria-hidden className="col-start-1 text-[10px] text-accent">

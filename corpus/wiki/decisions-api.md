@@ -1,6 +1,6 @@
 ---
 summary: Locked calls about apps/api's code (2026-11-11) — the house code structure it follows, what it did not adopt while it stays undeployed and why, the error body and ApiError, config parsing, and the response-schema exceptions. Read before changing a route, the error plugin or config.ts.
-updated: 2026-11-11
+updated: 2026-12-25
 ---
 
 # API decisions
@@ -59,6 +59,12 @@ with no literal code, because a declared status encodes every reply on it, the s
   finding rather than "received undefined".
 - `PUT`'s `x-scene-mtime` header schema is a loose object, because Fastify replaces `request.headers` with what
   the validator returns.
+
+**Files that can't be read** (2026-12-25). `GET /api/scenes` has a second list, `unreadable`, with the ids of the files the
+last scan could not load: broken JSON, an empty file, no valid scene, a newer schema version. `scenes` keeps its
+fields. The cause isn't sent, `npm run solstice -- lint` on the file says it. The index holds the ids in memory, since
+it is rebuilt at every start, and a write or a delete of an id takes it out. The API never writes, moves or removes such
+a file by itself, and `PUT` and `POST` refuse to write over one, so it is mended by hand and then scanned again.
 
 **Tests** stay in `apps/api/test/`, the repo's convention, on Vitest. `replies.test.ts` holds the byte compare: each
 scene read and created through the API is `JSON.stringify` of the loaded document.

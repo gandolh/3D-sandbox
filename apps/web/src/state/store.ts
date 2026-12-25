@@ -99,6 +99,8 @@ export interface SceneEntry {
   title: string;
   hasBuilder: boolean;
   source: "api" | "bundled";
+  /** The file is there and holds no scene, so there is nothing to open. */
+  unreadable?: boolean;
 }
 
 export type SceneDialog =

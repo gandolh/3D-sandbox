@@ -210,6 +210,83 @@ describe("the index is derived, not authoritative", () => {
   });
 });
 
+describe("a scene file that cannot be read", () => {
+  const NEWER = JSON.stringify({ schemaVersion: 99, id: "newer", title: "From a later Solstice" });
+  const FAULTY = { broken: "{ not json", empty: "", newer: NEWER };
+  const lists = async () => {
+    const { scenes, unreadable } = (await get("/api/scenes")).json<{
+      scenes: { id: string }[];
+      unreadable: string[];
+    }>();
+    return { scenes: scenes.map((scene) => scene.id), unreadable };
+  };
+  const onDisk = async (): Promise<[string, string][]> =>
+    Promise.all(
+      (await readdir(dir))
+        .sort()
+        .map(async (file): Promise<[string, string]> => [file, await readFile(join(dir, file), "utf8")]),
+    );
+  const write = (id: string, contents: string): Promise<void> =>
+    writeFile(join(dir, `${id}.scene.json`), contents, "utf8");
+  const house = (id: string) => ({ ...structuredClone(reference), id, title: "A house" });
+
+  beforeEach(async () => {
+    for (const [id, contents] of Object.entries(FAULTY)) await write(id, contents);
+    await app.inject({ method: "POST", url: "/api/reindex" });
+  });
+
+  it("is listed by its id, apart from the scenes", async () => {
+    expect(await lists()).toEqual({ scenes: ["villa-carpathia"], unreadable: ["broken", "empty", "newer"] });
+  });
+
+  it("is listed from the start of the API", async () => {
+    const second = await buildApp(loadConfig({ scenesDir: dir, databasePath: ":memory:" }, {}));
+    const res = await second.app.inject({ method: "GET", url: "/api/scenes" });
+    await second.app.close();
+    expect(res.json<{ unreadable: string[] }>().unreadable).toEqual(["broken", "empty", "newer"]);
+  });
+
+  it("stays as it is on the disk through a scan, a list, a read and a refused write", async () => {
+    const before = await onDisk();
+    expect(before.map(([file]) => file)).toEqual([
+      "broken.scene.json",
+      "empty.scene.json",
+      "newer.scene.json",
+      "villa-carpathia.scene.json",
+    ]);
+    for (const id of Object.keys(FAULTY)) {
+      const url = `/api/scenes/${id}`;
+      const refused = id === "newer" ? 422 : 400;
+      expect((await get(url)).statusCode).toBe(refused);
+      expect((await app.inject({ method: "PUT", url, payload: house(id) })).statusCode).toBe(refused);
+      expect((await app.inject({ method: "POST", url: "/api/scenes", payload: house(id) })).statusCode).toBe(409);
+    }
+    await app.inject({ method: "POST", url: "/api/reindex" });
+    expect(await onDisk()).toEqual(before);
+    expect((await lists()).unreadable).toEqual(["broken", "empty", "newer"]);
+  });
+
+  it("leaves the list when it is mended by hand and then saved, and is a scene again", async () => {
+    await write("broken", serializeScene(house("broken") as never));
+    const res = await app.inject({ method: "PUT", url: "/api/scenes/broken", payload: house("broken") });
+    expect(res.statusCode).toBe(200);
+    expect(await lists()).toEqual({ scenes: ["broken", "villa-carpathia"], unreadable: ["empty", "newer"] });
+  });
+
+  it("leaves the list when it is deleted through the API", async () => {
+    expect((await app.inject({ method: "DELETE", url: "/api/scenes/empty" })).statusCode).toBe(200);
+    expect(await lists()).toEqual({ scenes: ["villa-carpathia"], unreadable: ["broken", "newer"] });
+  });
+
+  it("changes places with the scenes at the next scan", async () => {
+    await write("newer", serializeScene(house("newer") as never));
+    await write("villa-carpathia", "{ not json");
+    await rm(join(dir, "empty.scene.json"));
+    await app.inject({ method: "POST", url: "/api/reindex" });
+    expect(await lists()).toEqual({ scenes: ["newer"], unreadable: ["broken", "villa-carpathia"] });
+  });
+});
+
 describe("the cross-origin boundary", () => {
   const preflight = (origin: string) =>
     app.inject({

@@ -33,6 +33,15 @@ describe("the scene replies through their response schemas", () => {
     expect(FILES).toEqual(["elmsgate.scene.json", "greenhollow.scene.json", "villa-carpathia.scene.json"]);
   });
 
+  it("the list keeps every field of a scene, with the files that cannot be read beside it", async () => {
+    const body = (await app.inject({ method: "GET", url: "/api/scenes" })).json<{ scenes: object[] }>();
+    expect(Object.keys(body)).toEqual(["scenes", "unreadable"]);
+    expect(body).toMatchObject({ unreadable: [] });
+    expect(body.scenes.map((scene) => Object.keys(scene).join(" "))).toEqual(
+      FILES.map(() => "id title bytes mtime walls openings shots scatterInstances warnings hasBuilder"),
+    );
+  });
+
   it.each(FILES)("GET returns %s byte for byte", async (file) => {
     const res = await app.inject({ method: "GET", url: `/api/scenes/${file.replace(".scene.json", "")}` });
     expect(res.statusCode).toBe(200);

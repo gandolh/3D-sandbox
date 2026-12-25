@@ -13,7 +13,7 @@ const sceneListItemSchema = z.object({
   hasBuilder: z.boolean(),
 });
 
-export const sceneListSchema = z.object({ scenes: z.array(sceneListItemSchema) });
+export const sceneListSchema = z.object({ scenes: z.array(sceneListItemSchema), unreadable: z.array(z.string()) });
 
 export const sceneParamsSchema = z.object({ id: z.string() });
 

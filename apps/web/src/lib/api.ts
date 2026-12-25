@@ -10,25 +10,35 @@ export interface ApiScene {
   hasBuilder: boolean;
 }
 
+/** What the API found in its folder: the scenes, and the ids of the files it could not read. */
+interface SceneList {
+  scenes: ApiScene[];
+  unreadable: string[];
+}
+
 const LIST_TIMEOUT_MS = 1500;
 
-export async function listScenes(): Promise<ApiScene[] | null> {
+export async function listScenes(): Promise<SceneList | null> {
   if (apiBase() === "") return null;
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), LIST_TIMEOUT_MS);
   try {
     const response = await fetch(`${apiBase()}/scenes`, { signal: abort.signal });
     if (!response.ok) return null;
-    const body = (await response.json()) as { scenes?: unknown };
+    const body = (await response.json()) as { scenes?: unknown; unreadable?: unknown };
     if (!Array.isArray(body.scenes)) return null;
-    return body.scenes
-      .filter((s): s is Record<string, unknown> => typeof s === "object" && s !== null)
-      .filter((s) => typeof s.id === "string")
-      .map((s) => ({
-        id: s.id as string,
-        title: typeof s.title === "string" ? s.title : (s.id as string),
-        hasBuilder: s.hasBuilder === true,
-      }));
+    const unreadable: unknown[] = Array.isArray(body.unreadable) ? body.unreadable : [];
+    return {
+      scenes: body.scenes
+        .filter((s): s is Record<string, unknown> => typeof s === "object" && s !== null)
+        .filter((s) => typeof s.id === "string")
+        .map((s) => ({
+          id: s.id as string,
+          title: typeof s.title === "string" ? s.title : (s.id as string),
+          hasBuilder: s.hasBuilder === true,
+        })),
+      unreadable: unreadable.filter((id): id is string => typeof id === "string"),
+    };
   } catch {
     return null;
   } finally {

@@ -46,6 +46,21 @@ describe("Select", () => {
     expect(onChange.mock.calls).toEqual([["m-brick"], [""]]);
   });
 
+  it("shows a row that is off, and never picks it", async () => {
+    const onChange = vi.fn();
+    const items = [...ITEMS, { value: "m-slate", label: "Slate, missing", disabled: true }];
+    render(<Select label="Material" items={items} value="m-brick" onValueChange={onChange} />);
+    const trigger = screen.getByRole("combobox", { name: "Material" });
+    await userEvent.click(trigger);
+    const row = await screen.findByRole("option", { name: "Slate, missing" });
+    expect(row.getAttribute("aria-disabled")).toBe("true");
+    await userEvent.click(row, { pointerEventsCheck: 0 });
+    await userEvent.keyboard("{End}{Enter}{Escape}");
+    await userEvent.keyboard("s");
+    expect(onChange).not.toHaveBeenCalled();
+    expect(trigger.textContent).toContain("Brick");
+  });
+
   it("does not open while disabled", async () => {
     render(<Select label="Scene" items={ITEMS} value="m-brick" onValueChange={() => undefined} disabled />);
     await userEvent.click(screen.getByRole("combobox", { name: "Scene" }));
