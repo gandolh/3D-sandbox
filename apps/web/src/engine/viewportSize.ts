@@ -49,7 +49,6 @@ export class ViewportSize {
     try {
       return await work();
     } finally {
-      // A render cancelled while it was still building ends late, when the next one may hold the canvas.
       if (hold === this.holds) {
         this.held = false;
         this.fit();

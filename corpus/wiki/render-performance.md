@@ -1,6 +1,6 @@
 ---
 summary: What a render actually costs — end-to-end timings, the sample-convergence curve behind the 600-sample default, and the measured finding that the bundled denoiser makes things worse.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Render performance
@@ -56,8 +56,13 @@ Three facts that make a render cost more than its numbers say:
 
 All three live in `apps/web/src/engine/viewportSize.ts`, tested with a stand-in renderer
 (`apps/web/test/viewport-size.test.ts`). The resize observer and `startRender` both go through it, and
-`PathTraceSession` no longer sizes the canvas itself. A render cancelled while its BVH is still building ends only when
-the build does; until then the canvas keeps the render's size and the viewport is drawn stretched.
+`PathTraceSession` no longer sizes the canvas itself.
+
+A render cancelled while its BVH is still building ends at the press (since 2026-12-25). `renderedImage` in
+`apps/web/src/engine/renderWait.ts` waits for the preparation or the cancel, whichever comes first. The viewport is
+fitted at once, and disposing the session terminates the worker in the middle of its build. That is safe: the worker
+holds the path tracer's own merged geometry and none of the scene's. What comes before the worker, merging the
+scene's geometry, runs on the page's own thread and can't be cancelled.
 
 The timings above are for the size named in the table: the canvas they ran on was that size times the screen's ratio,
 which was not recorded.

@@ -29,6 +29,10 @@ export class PathTraceSession {
   private readonly bvhWorker: GenerateMeshBVHWorker;
   private readonly startedAt = performance.now();
   private cancelled = false;
+  private settleCancel: () => void = () => {};
+  readonly whenCancelled = new Promise<void>((resolve) => {
+    this.settleCancel = resolve;
+  });
   private building = true;
   private buildProgress = 0;
   private captured: Promise<Blob | null> | null = null;
@@ -105,8 +109,13 @@ export class PathTraceSession {
     return this.cancelled || (!this.building && this.tracer.samples >= this.settings.samples);
   }
 
+  get isCancelled(): boolean {
+    return this.cancelled;
+  }
+
   cancel(): void {
     this.cancelled = true;
+    this.settleCancel();
   }
 
   async toBlob(): Promise<Blob | null> {

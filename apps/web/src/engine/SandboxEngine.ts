@@ -18,6 +18,7 @@ type Tracer = typeof import("./PathTracer.js");
 
 import type { Vec3 } from "./cameraKeys.js";
 import { FirstPersonControls } from "./firstPersonControls.js";
+import { renderedImage } from "./renderWait.js";
 import { frameShot, shotCamera } from "./shot.js";
 import { BLUEPRINT, DEFAULT_VIEW_MODE, type ViewMode, ViewModeLayer } from "./viewMode.js";
 import { ViewportSize } from "./viewportSize.js";
@@ -384,20 +385,9 @@ export class SandboxEngine {
     this.selectionBox.visible = false;
 
     try {
-      return await this.viewport.during(settings, async () => {
-        await session.start((progress) => this.events.onRenderProgress(progress));
-        await new Promise<void>((resolve) => {
-          const poll = (): void => {
-            if (this.render !== session || session.complete) {
-              resolve();
-              return;
-            }
-            setTimeout(poll, 120);
-          };
-          poll();
-        });
-        return this.render === session ? await session.toBlob() : null;
-      });
+      return await this.viewport.during(settings, () =>
+        renderedImage(session, (progress) => this.events.onRenderProgress(progress)),
+      );
     } finally {
       const owned = this.render === session || this.render === null;
       if (owned) this.render = null;

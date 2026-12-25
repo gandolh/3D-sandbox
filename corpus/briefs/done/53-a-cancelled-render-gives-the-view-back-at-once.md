@@ -80,3 +80,31 @@ and
 - After three cancelled preparations, `renderer.info.memory` has the numbers it had before the first.
 - `apps/web/test/viewport-size.test.ts` and `apps/web/test/path-tracer-teardown.test.ts` pass unchanged.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-25)
+
+Built in the commit ending (brief 53). `renderedImage` in `apps/web/src/engine/renderWait.ts` waits for the preparation
+or the cancel, whichever comes first, then for the last sample as before. `cancel()` in
+`apps/web/src/engine/PathTracer.ts` settles the promise it waits for, and `startRender` calls it.
+
+Shown first and measured again after, in headless Chromium with software WebGL, on a built copy with Villa Carpathia and
+a window of 900 × 600. Its own build took less than half a second, so the copy's worker was made to work 6 s longer.
+
+| Cancel at "Building BVH", three times | Before | After |
+|---|---|---|
+| Overlay gone and canvas back from 1280 × 720 to 466 × 442 | 6.9, 7.3 and 6.7 s | 0.06, 0.10 and 0.04 s |
+| Overlay after the press | "Path tracing", 0 samples | none |
+| Textures in `renderer.info.memory`, 20 at first | 21, 22, 23 | 20, 20, 20 |
+| Geometries, 19 at first | 19, 19, 19 | 19, 19, 19 |
+
+- That copy drew boxes for the furniture. With the models loaded the same three cancels took 0.06, 0.26 and 0.14 s, and
+  the memory stayed at 38 textures and 19 geometries.
+- A build left alone stayed on the overlay for 6.3 s. Every worker that was made was also terminated.
+- A render of 96 × 64 with one sample, asked for right after the third cancel, ended and downloaded its image. The console
+  had no WebGL error.
+- Five tests in `apps/web/test/render-wait.test.ts`: the four cases asked for, with a stand-in, and the real session with a
+  worker that never answers. The two about a cancel during the preparation failed on the old code.
+- Each rule broken once: the wait ignores the cancel (2 red), `cancel()` settles nothing (1), the worker is not ended (1),
+  a cancelled render gives an image (3), nobody looks for the last sample (1), the wait ends with the preparation (2), a
+  failed preparation is swallowed (1).
+- Not run: a real graphics chip, a queue in a browser, and Firefox or Safari.

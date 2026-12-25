@@ -6,7 +6,7 @@ tags: [web, render, fix]
 ---
 
 Promoted on 2026-12-24 to [task 52](../briefs/done/52-the-footer-says-a-cancelled-render-was-cancelled.md), [task
-53](../briefs/todo/53-a-cancelled-render-gives-the-view-back-at-once.md) and [task
+53](../briefs/done/53-a-cancelled-render-gives-the-view-back-at-once.md) and [task
 54](../briefs/todo/54-the-words-shown-during-a-render-are-right.md) (drawing approved).
 
 Seen by the builder of task 46 in a browser with software WebGL. None of them was changed.

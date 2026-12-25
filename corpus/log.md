@@ -2058,7 +2058,7 @@ code before it became a brief. Nothing was built.
   picker, with its fault.
 - [Task 52](briefs/done/52-the-footer-says-a-cancelled-render-was-cancelled.md), The footer says that a cancelled
   render was cancelled: after a cancelled render the footer no longer says that the renderer is loading.
-- [Task 53](briefs/todo/53-a-cancelled-render-gives-the-view-back-at-once.md), A cancelled render gives the 3D view
+- [Task 53](briefs/done/53-a-cancelled-render-gives-the-view-back-at-once.md), A cancelled render gives the 3D view
   back at once: a render cancelled while its scene is being prepared ends at once, and the view isn't left stretched.
 - [Task 54](briefs/todo/54-the-words-shown-during-a-render-are-right.md), waits for its drawing, The words shown
   during a render are right: the render overlay counts whole samples, and the footer stops saying that the renderer is
@@ -2120,3 +2120,9 @@ real one needs the graphics chip. See
 
 Four save cases that were read in the code and not run; the first can lose a hand edit made in one short moment. See
 [the todo](todos/what-the-lost-answer-brief-left.md).
+
+## [2026-12-25] done | Task 53: a cancelled render gives the 3D view back at once
+
+Cancel during "Building BVH" now ends the render at the press. Until now the overlay stayed and the 3D view was drawn
+stretched until the build had ended. Ships with the next `node cli.ts solstice deploy`. See
+[the brief](briefs/done/53-a-cancelled-render-gives-the-view-back-at-once.md).
