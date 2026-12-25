@@ -396,7 +396,15 @@ export function Viewport() {
 
       <KeysButton className="right-2.5 bottom-2.5" />
 
-      {render !== null && <RenderOverlay progress={render} onCancel={() => engineRef.current?.cancelRender()} />}
+      {render !== null && (
+        <RenderOverlay
+          progress={render}
+          onCancel={() => {
+            engineRef.current?.cancelRender();
+            setStatus("Render cancelled");
+          }}
+        />
+      )}
     </div>
   );
 }

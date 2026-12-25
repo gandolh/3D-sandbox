@@ -2056,7 +2056,7 @@ code before it became a brief. Nothing was built.
 - [Task 51](briefs/todo/51-a-scene-file-that-cannot-be-read-stays-in-the-picker.md), waits for its drawing, A scene
   file that cannot be read stays in the picker: a drawn scene whose file can't be read is still named in the scene
   picker, with its fault.
-- [Task 52](briefs/todo/52-the-footer-says-a-cancelled-render-was-cancelled.md), The footer says that a cancelled
+- [Task 52](briefs/done/52-the-footer-says-a-cancelled-render-was-cancelled.md), The footer says that a cancelled
   render was cancelled: after a cancelled render the footer no longer says that the renderer is loading.
 - [Task 53](briefs/todo/53-a-cancelled-render-gives-the-view-back-at-once.md), A cancelled render gives the 3D view
   back at once: a render cancelled while its scene is being prepared ends at once, and the view isn't left stretched.
@@ -2103,3 +2103,9 @@ open by the time that one ends, nothing is said about the old scene. See
 With the API running, the page asks for a bundled scene's file too. If the file can't be read, the bundled copy opens
 and the footer says so, also after the models have loaded. See
 [the brief](briefs/done/50-a-bundled-scene-says-when-its-file-could-not-be-read.md).
+
+## [2026-12-25] done | Task 52: the footer says that a cancelled render was cancelled
+
+At the press on Cancel or Escape the footer says "Render cancelled". It used to go on saying that the renderer was
+loading. Ships with the next `node cli.ts solstice deploy`. See
+[the brief](briefs/done/52-the-footer-says-a-cancelled-render-was-cancelled.md).

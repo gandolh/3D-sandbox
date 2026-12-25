@@ -60,3 +60,18 @@ All settled. None is open.
   of 2".
 - Seen in a browser with software WebGL: a render started and cancelled, with a picture of the footer.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-25)
+
+Built in the commit ending (brief 52): `onCancel` in `apps/web/src/ui/Viewport.tsx` sets the line after it has told the
+engine to stop.
+
+- Five tests in `apps/web/test/viewport-render.test.tsx`, with a stand-in engine whose render ends only when the test
+  ends it. They render the whole editor and read its footer, where the brief said the store. The two about Cancel and
+  Escape failed on the old code. The other three guard the lines of a finished render, a failed one and a stopped queue.
+- Each rule broken once: no line on Cancel (2 red), the line set later than the press (2), a stopped queue that says
+  nothing (1).
+- Seen in headless Chromium with software WebGL, on a built copy: a render of the viewport at 1280 × 720 started, then
+  cancelled while the overlay said "Building BVH", once with Cancel and once with Escape. The footer went from "Loading
+  the renderer…" to "Render cancelled" at the press and kept it after the render had ended. A picture shows it.
+- Not run in a browser: a render that ends, one that fails, and a queue.
