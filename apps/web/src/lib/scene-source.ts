@@ -128,14 +128,19 @@ export async function saveOpenScene(): Promise<boolean> {
   }
 }
 
+const HAS_ERRORS = "Not saved. The document has errors";
+
 async function write(doc: SceneDocument, loadId: number, opened: OnDisk, before: Save | null): Save["ended"] {
+  const hasErrors = lintScene(doc).some((f) => f.severity === "error");
+  if (hasErrors) setStatus(HAS_ERRORS);
   let onDisk = opened;
   if (before !== null) {
     const end = await before.ended;
     if (before.loadId === loadId) onDisk = end.onDisk;
   }
-  if (lintScene(doc).some((f) => f.severity === "error")) {
-    setStatus("Not saved. The document has errors");
+  if (hasErrors) {
+    // The save before this one wrote its own line. Another scene may be open by now.
+    if (getState().loadId === loadId) setStatus(HAS_ERRORS);
     return { saved: false, onDisk };
   }
   if (apiBase() === "") {

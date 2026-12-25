@@ -1,5 +1,5 @@
 import { lintScene, SceneDocument, serializeScene } from "@solstice/schema";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/App.jsx";
@@ -161,6 +161,23 @@ const retitle = (title: string): void =>
     );
   });
 const titleOf = (file: FakeFile | undefined): string => (file?.json as { title: string }).title;
+
+const twoScenes = () => ({
+  greenhollow: { json: sceneById("greenhollow")!.json, mtime: 42, hasBuilder: true },
+  "test-cottage": { json: { ...bundled("greenhollow"), id: "test-cottage" }, mtime: 7, hasBuilder: false },
+});
+
+/** The whole editor with Greenhollow open, from the API or as the bundled copy, and one edit made. */
+const openEditor = async (sceneMtime: number | null): Promise<void> => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  loadDocument(bundled("greenhollow"), "greenhollow");
+  const { loadId } = getState();
+  render(<App />);
+  await vi.waitFor(() => expect(getState().loadId).toBeGreaterThan(loadId));
+  expect(getState().sceneMtime).toBe(sceneMtime);
+  retitle("Edited");
+};
+const footer = (): string | null | undefined => document.querySelector("footer > span")?.textContent;
 
 beforeEach(() => {
   vi.stubGlobal("__API_BASE__", "/api");
@@ -504,22 +521,79 @@ describe("saving a scene whose file was never read", () => {
   });
 });
 
-describe("a Save after one whose answer was lost", () => {
-  const files = () => ({
-    greenhollow: { json: sceneById("greenhollow")!.json, mtime: 42, hasBuilder: true },
-    "test-cottage": { json: { ...bundled("greenhollow"), id: "test-cottage" }, mtime: 7, hasBuilder: false },
-  });
-  const openEditor = async (sceneMtime: number | null): Promise<void> => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    loadDocument(bundled("greenhollow"), "greenhollow");
-    const { loadId } = getState();
-    render(<App />);
-    await vi.waitFor(() => expect(getState().loadId).toBeGreaterThan(loadId));
-    expect(getState().sceneMtime).toBe(sceneMtime);
-    retitle("Edited");
+describe("a Save of a document with errors, pressed while another Save is on its way", () => {
+  const REFUSED = "Not saved. The document has errors";
+  const breakDocument = (): void =>
+    act(() => {
+      editDocument((draft) => {
+        draft.subject.levels[0]!.walls[0]!.material = "no-such-material";
+      });
+    });
+  const twoPresses = async () => {
+    const api = fakeApi(twoScenes());
+    await openEditor(42);
+    const answer = api.holdPut();
+    const first = saveOpenScene();
+    breakDocument();
+    let second = first;
+    act(() => {
+      second = saveOpenScene();
+    });
+    return { api, answer, ended: async () => Promise.all([first, second]) };
   };
+  const onlyTheFirstWasSent = (api: ReturnType<typeof fakeApi>): void => {
+    expect(api.puts().map((c) => c.url)).toEqual(["/api/scenes/greenhollow"]);
+    expect(titleOf(api.files.greenhollow)).toBe("Edited");
+    expect((api.files.greenhollow!.json as SceneDocument).subject.levels[0]!.walls[0]!.material).not.toBe(
+      "no-such-material",
+    );
+  };
+
+  it("says so at the press, and again once the first has ended", async () => {
+    const { api, answer, ended } = await twoPresses();
+    expect(footer()).toBe(REFUSED);
+    await act(async () => {
+      answer();
+      expect(await ended()).toEqual([true, false]);
+    });
+    expect(footer()).toBe(REFUSED);
+    expect(isUnsaved(getState())).toBe(true);
+    onlyTheFirstWasSent(api);
+  });
+
+  it("says nothing about it over another scene", async () => {
+    const { api, answer, ended } = await twoPresses();
+    await act(async () => {
+      await openScene("test-cottage");
+      answer();
+      expect(await ended()).toEqual([true, false]);
+    });
+    expect(getState().sceneId).toBe("test-cottage");
+    expect(footer()).toMatch(/^Saved/);
+    onlyTheFirstWasSent(api);
+  });
+
+  it("gives the unsaved-changes dialog its reason", async () => {
+    const api = fakeApi(twoScenes());
+    await openEditor(42);
+    const answer = api.holdPut();
+    const first = saveOpenScene();
+    breakDocument();
+    act(() => setDialog({ kind: "unsaved", next: { kind: "open", id: "test-cottage" } }));
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
+    await act(async () => {
+      answer();
+      await first;
+    });
+    expect((await within(screen.getByRole("dialog")).findByRole("alert")).textContent).toBe(REFUSED);
+    expect(getState().sceneId).toBe("greenhollow");
+    onlyTheFirstWasSent(api);
+  });
+});
+
+describe("a Save after one whose answer was lost", () => {
   const openEdited = async () => {
-    const api = fakeApi(files());
+    const api = fakeApi(twoScenes());
     const downloads = watchDownloads();
     await openEditor(42);
     return { api, downloads };
@@ -530,9 +604,8 @@ describe("a Save after one whose answer was lost", () => {
     vi.stubGlobal("fetch", stopped);
     const downloads = watchDownloads();
     await openEditor(null);
-    return { api: fakeApi(files()), downloads };
+    return { api: fakeApi(twoScenes()), downloads };
   };
-  const footer = (): string | null | undefined => document.querySelector("footer > span")?.textContent;
   const save = async (): Promise<boolean> => {
     let saved = false;
     await act(async () => {

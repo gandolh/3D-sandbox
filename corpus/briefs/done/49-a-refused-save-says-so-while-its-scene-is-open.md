@@ -63,3 +63,17 @@ write
 - No PUT is sent for the document with errors, and the first save's PUT is the only one.
 - The tests that were in `apps/web/test/scene-source.test.tsx` pass unchanged.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-25)
+
+Built in the commit ending (brief 49). `write` in `apps/web/src/lib/scene-source.ts` lints the document before its first
+wait, so the sentence shows in the same moment as the press. After the wait it is said again only if `loadId` is still
+the scene's.
+
+- Shown first, on the old code: with the first save held and another scene opened, the footer ended on "Not saved. The
+  document has errors". Right after the second press it still said "Saving…".
+- Three tests, which read the editor's footer and the dialog's own line. Two failed on the old code. The dialog's one
+  passed there too and guards what it says. Then each rule was broken once: nothing said at the press, not said again
+  after the wait, and said over another scene. Each break turned its test red.
+- In all three the first save's PUT is the only one, and the file never gets the document with errors.
+- Not run in a browser.

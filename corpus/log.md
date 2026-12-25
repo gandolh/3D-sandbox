@@ -2049,7 +2049,7 @@ code before it became a brief. Nothing was built.
 
 - [Task 48](briefs/done/48-a-save-whose-answer-was-lost-goes-on.md), A Save whose answer was lost goes on the next
   time: a save whose answer was lost no longer reads as a conflict with itself the next time.
-- [Task 49](briefs/todo/49-a-refused-save-says-so-while-its-scene-is-open.md), A refused Save says so while its scene
+- [Task 49](briefs/done/49-a-refused-save-says-so-while-its-scene-is-open.md), A refused Save says so while its scene
   is still open: a save of a document with errors is refused at the press, not after the save before it.
 - [Task 50](briefs/todo/50-a-bundled-scene-says-when-its-file-could-not-be-read.md), A bundled scene says when its
   file could not be read: a bundled scene whose file on disk can't be read opens with the sentence that says so.
@@ -2091,3 +2091,9 @@ are in `design/54-the-words-shown-during-a-render-are-right/`. Moved from `block
 When the API had written the file and its answer never came, the next Save said that the file changed on disk. The page
 now reads the file, and goes on if it holds what the page itself sent. A change by hand still opens the dialog. See
 [the brief](briefs/done/48-a-save-whose-answer-was-lost-goes-on.md).
+
+## [2026-12-25] done | Task 49: a refused Save says so while its scene is still open
+
+A Save of a document with errors says so at the press, also while an earlier Save is on its way. When another scene is
+open by the time that one ends, nothing is said about the old scene. See
+[the brief](briefs/done/49-a-refused-save-says-so-while-its-scene-is-open.md).
