@@ -2115,3 +2115,8 @@ loading. Ships with the next `node cli.ts solstice deploy`. See
 The page said twice that a software browser never compiles the path tracer. It does, slowly: a tiny render ends, and a
 real one needs the graphics chip. See
 [the brief](briefs/done/57-the-status-page-says-what-software-rendering-does.md).
+
+## [2026-12-25] todo | What the brief on a lost answer left
+
+Four save cases that were read in the code and not run; the first can lose a hand edit made in one short moment. See
+[the todo](todos/what-the-lost-answer-brief-left.md).
