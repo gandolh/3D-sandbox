@@ -4,11 +4,11 @@ How each image was made, so the next refresh is a re-run. Re-take an image when 
 
 | File | Shows | How to reach that state | Viewport | Data | Taken |
 |---|---|---|---|---|---|
-| sun-path.gif | Greenhollow from above while the solar clock runs 07:30 to 19:30 | `npm run dev`, wait for "15 assets loaded" in the footer, pick the Overview shot in Shot to render, then set the Solar time slider from 07:30 to 19:30 in 12-minute steps, one screenshot per step | 1440×900 @1x, GIF 960 px wide, 61 frames at 8 fps, 64 colours | Greenhollow, CC0 assets downloaded | 2026-12-07 |
-| wall-inspector.webp | The garden side with wall W-02 selected and its fields in the inspector | same, pick the Garden three-quarter shot, set the Solar time slider to 10:15, click W-02 in the scene tree | 1440×900 @2x | Greenhollow, CC0 assets downloaded | 2026-12-07 |
-| living-room.webp | The furnished living room at eye height, roofs hidden | same, View: No roofs, an extra camera (below), Solar time 12:30; cropped to the 3D view | 1440×900 @2x, crop `2012:1426:392:92` | Greenhollow, CC0 assets downloaded | 2026-12-07 |
-| plan.webp | The generated ground-floor plan | same, press PLAN, then SHEET; cropped to the white sheet | 1440×1320 @2x, crop `1308:1552:744:208` | Greenhollow | 2026-12-07 |
-| draw-house.gif | New house, four typed walls, a door, two windows, a room, Save | `npm run dev` and `npm run api` against a scratch copy of `scenes/`, then the beats below, one screenshot per beat | 1440×900 @1x, GIF 960 px wide, 13 s | an empty level on Greenhollow's site, named Sample Cottage | 2026-12-07 |
+| sun-path.gif | Greenhollow from above while the solar clock runs 07:30 to 19:30 | `npm run dev`, wait for "16 assets loaded" in the footer, pick the Overview shot in Shot to render, then set the Solar time slider from 07:30 to 19:30 in 12-minute steps, one screenshot per step | 1440×900 @1x, GIF 960 px wide, 61 frames at 8 fps, 64 colours | Greenhollow, CC0 assets downloaded | 2026-12-25 |
+| wall-inspector.webp | The garden side with wall W-02 selected and its fields in the inspector | same, pick the Garden three-quarter shot, set the Solar time slider to 10:15, click W-02 in the scene tree | 1440×900 @2x | Greenhollow, CC0 assets downloaded | 2026-12-25 |
+| living-room.webp | The furnished living room at eye height, roofs hidden | same, View: No roofs, an extra camera (below), Solar time 12:30; cropped to the 3D view | 1440×900 @2x, crop `2012:1426:392:92` | Greenhollow, CC0 assets downloaded | 2026-12-25 |
+| plan.webp | The generated ground-floor plan | same, press PLAN, then SHEET; cropped to the white sheet | 1440×1320 @2x, crop `1308:1552:744:208` | Greenhollow | 2026-12-25 |
+| draw-house.gif | New house, four typed walls, a door, two windows, a room, Save | `npm run dev` and `npm run api` against a scratch copy of `scenes/`, then the beats below, one screenshot per beat | 1440×900 @1x, GIF 960 px wide, 13 s | an empty level on Greenhollow's site, named Sample Cottage | 2026-12-25 |
 
 ## How they were captured
 
@@ -20,9 +20,9 @@ Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el
 el.dispatchEvent(new Event("input", { bubbles: true }));
 ```
 
-Shot to render and View are Base UI selects: click the combobox by its name, then the option.
+Shot to render and View are Base UI selects. Drive them from the keyboard: focus the combobox by its name, press Enter, press ArrowDown until the option with `data-highlighted` is the one you want, press Enter. A pointer click on an option can time out, because the software renderer keeps the page too busy for Playwright to see it stand still. Take one image per run for the same reason: two pages at once take more than twice as long.
 
-Take the window 1440 wide. At 1280 the toolbar runs out of room and cuts "Render all · ~58 min" off at the right edge (seen on 2026-12-07).
+Take the window 1440 wide. At 1280 the toolbar runs out of room and cuts "Render all · ~58 min" off at the right edge.
 
 The 61 frames were joined at 8 fps:
 
@@ -69,4 +69,4 @@ The beats, at 1440×900, one screenshot after each. The plan opens at 27 px a me
 3. Door, click the middle of the south wall. Window, click the north wall, then the east wall. Move the pointer off the plan before each screenshot, or the next window's preview shows "Does not fit".
 4. Room, click inside, type "Living room", Add room. Select, then Save. The footer says "Saved".
 
-The tool buttons are named Door, Window, Room and Select; the capitals are CSS. Join the frames with an ffmpeg concat list, 0.45 s a frame, about 1 s on the dialog, the closed walls and the room, 2.2 s on the last, then the palette filter above at 96 colours and `fps=10`.
+The tool buttons are named Door, Window, Room and Select; the capitals are CSS. Join the 17 frames with an ffmpeg concat list, 0.45 s a frame, about 1 s on the dialog, the closed walls and the room, 2.2 s on the last, then the palette filter above at 96 colours and `fps=10`.
