@@ -15,3 +15,12 @@ Seen by the builder of briefs 53 and 55. Neither was changed, and the code befor
    `packages/physics/src/world.ts`), because the physics engine counts with single precision. Nobody sees it on the
    screen, but it makes a scene file's diff longer. Only Y changes in a drop, so X and Z can stay as they were when the
    model didn't slide.
+
+**From briefs 51, 54 and 56 (2026-12-25)**
+
+3. **The View button's title may be wrong.** It says "Renders and the scene file ignore it". Context sits in that menu since
+   brief 56, and a render copies the scene as it is built, with or without the context (read in the code, not run). If a
+   render follows it, the title should say so: a word on the screen, so it is shown first.
+4. **`apps/web/src/components/ui/Checkbox.tsx` has no user left,** only its tests. It can go with the next change there.
+5. **With a long shot name picked,** the scene picker gets narrow: 130 of its 182 px in Greenhollow. That is the rule of
+   brief 56, which lets only the picker give way.
