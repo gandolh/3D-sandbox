@@ -1,6 +1,6 @@
 ---
 summary: Dated snapshot (2026-11-02) of Solstice — what runs (three scenes, five packages, the API, the plan drawing), the audits of 2026-09-12 to 2026-10-01 and what they changed, the right-handed compass (2026-10-07), drawing the house in the browser (2026-10-27), the scene CLI (2026-11-06), what cannot be exercised on this machine, and what is open.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Status — 2026-11-02
@@ -23,6 +23,8 @@ A drag that moves nothing leaves Undo and Redo alone (brief 42, 2026-12-22). Shi
 A browser without WebGL keeps the editor: one sentence stands where the 3D view was, and the six controls that need it are off (brief 47, 2026-12-23); see [architecture.md](architecture.md). Ships with the next `node cli.ts solstice deploy`.
 An open page keeps its scene and its unsaved edits when a scene file changes under `npm run dev` (brief 44, 2026-12-24); see [drawing.md](drawing.md). Nothing in the live site changes.
 Save downloads when the API is stopped, runs one at a time, and reads a file it never read before it writes over it (brief 45, 2026-12-24); see [drawing.md](drawing.md). Nothing in the live site changes.
+
+A Save after one whose answer was lost goes on when the file holds what this page sent, and leaves any other change alone (brief 48, 2026-12-25); see [drawing.md](drawing.md). Nothing in the live site changes.
 G switches between flying and walking: the walker stands on what is below the camera, goes through doors, stops at walls, jumps on Space and crouches on Ctrl, and the corner says Fly or Walk; picking a shot hands the keys back to the view (brief 14, 2026-12-02); see [decisions-web.md](decisions-web.md). Ships with the next `node cli.ts solstice deploy`.
 The live site loads the models and textures: the web build ships what the bundled scenes use (41.8 MB, maps at 1k by sharp), and each scene loads only its own (brief 17, 2026-12-02); see [assets.md](assets.md), "Assets on the live site". Ships with the next `node cli.ts solstice deploy` from a checkout with `npm install` run and `assets-src/` downloaded.
 Placed models draw in their own glTF materials, one mesh per part, and the build ships their textures at 1k, 18.1 MB in all (brief 24, 2026-12-02); see [assets.md](assets.md), "Assets on the live site". Ships with the next `node cli.ts solstice deploy`.

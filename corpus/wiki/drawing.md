@@ -1,6 +1,6 @@
 ---
 summary: How drawing the house in the browser works (built 2026-10-27) — the plan view and its shared linework, undo and redo with grouped steps, the Wall tool's exact corners and snap order, doors, windows, rooms and floors (the linter as the fit check, faces from split walls), and New house with scenes read from the API; the calls made while building, how walls meet at their ends (mitred, 2026-11-03), and what the printed sheet draws: attached walls, low walls as seen, veranda posts (2026-12-08).
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Drawing the house
@@ -148,6 +148,10 @@ square and left a notch outside every corner.
     scenes again, reads the file and compares both through `serializeScene`. It
     writes with the file's version if they match, and says "changed on disk" if
     they don't, or if the file does not parse.
+  - The answer to a Save can be lost after the file was written (2026-12-25). The
+    page remembers each document it sent and got no answer for, until a Save is
+    answered or another scene is opened. On "changed on disk" it then reads the
+    file, and goes on with that version if the file holds one of them.
   - A refusal for a scene that is no longer open is one status line with the file's
     name, and no dialog.
 - A drawn house is a `*.scene.json` with no TypeScript builder (`hasBuilder:

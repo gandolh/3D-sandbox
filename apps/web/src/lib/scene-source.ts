@@ -105,6 +105,11 @@ interface Save {
 
 let lastSave: Save | null = null;
 
+/** What this page sent since the scene was opened, and got no answer for. The file may hold any of it. */
+let unanswered: { loadId: number; docs: SceneDocument[] } = { loadId: 0, docs: [] };
+
+const unansweredOf = (loadId: number): SceneDocument[] => (unanswered.loadId === loadId ? unanswered.docs : []);
+
 /**
  * True when the document open at the call was written, to the API or, in a build without one, as a download. Saves run
  * one at a time, each with the version the one before it brought back.
@@ -140,7 +145,8 @@ async function write(doc: SceneDocument, loadId: number, opened: OnDisk, before:
     return { saved: true, onDisk };
   }
   setStatus("Saving…");
-  const outcome = onDisk.mtime === null ? await saveUnread(doc, onDisk.doc) : await saveScene(doc, onDisk.mtime);
+  const outcome =
+    onDisk.mtime === null ? await saveUnread(doc, loadId, onDisk.doc) : await saveRead(doc, loadId, onDisk.mtime);
   // Another scene may have been loaded while this one was on its way.
   const isOpen = getState().loadId === loadId;
   switch (outcome.kind) {
@@ -171,16 +177,37 @@ async function write(doc: SceneDocument, loadId: number, opened: OnDisk, before:
   return { saved: false, onDisk };
 }
 
-/** Saves over a file this page never read, once the file turns out to hold the scene the page opened. */
-async function saveUnread(doc: SceneDocument, opened: SceneDocument | null): Promise<WriteOutcome> {
+async function send(doc: SceneDocument, loadId: number, mtime: number | null): Promise<WriteOutcome> {
+  const outcome = await saveScene(doc, mtime);
+  if (outcome.kind === "saved") unanswered = { loadId, docs: [] };
+  if (outcome.kind === "unreachable") {
+    unanswered = { loadId, docs: [...unansweredOf(loadId).filter((sent) => sent !== doc), doc] };
+  }
+  return outcome;
+}
+
+/** Saves with the version this page knows. A change on disk may be a write of its own whose answer was lost. */
+async function saveRead(doc: SceneDocument, loadId: number, mtime: number): Promise<WriteOutcome> {
+  const outcome = await send(doc, loadId, mtime);
+  const sent = unansweredOf(loadId);
+  return outcome.kind === "stale" && sent.length > 0 ? saveOver(doc, loadId, sent) : outcome;
+}
+
+async function saveUnread(doc: SceneDocument, loadId: number, opened: SceneDocument | null): Promise<WriteOutcome> {
   await refreshScenes();
   if (getState().apiState !== "up") return { kind: "unreachable" };
+  return saveOver(doc, loadId, [...(opened === null ? [] : [opened]), ...unansweredOf(loadId)]);
+}
+
+/** Reads the file, and saves over it only if it holds one of the scenes this page opened or sent. */
+async function saveOver(doc: SceneDocument, loadId: number, own: SceneDocument[]): Promise<WriteOutcome> {
   const read = await readScene(doc.id);
   if (read.kind === "unreadable") return { kind: "stale" };
   if (read.kind !== "read") return read;
   const file = SceneSchema.safeParse(read.json);
-  const same = file.success && opened !== null && serializeScene(file.data) === serializeScene(opened);
-  return same ? saveScene(doc, read.mtime) : { kind: "stale" };
+  if (!file.success) return { kind: "stale" };
+  const onDisk = serializeScene(file.data);
+  return own.some((scene) => serializeScene(scene) === onDisk) ? send(doc, loadId, read.mtime) : { kind: "stale" };
 }
 
 export async function createHouse(title: string, options: { copy: boolean; tool?: PlanTool }): Promise<string | null> {

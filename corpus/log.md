@@ -2047,7 +2047,7 @@ The owner had the Backlog's open todos read on 2026-12-24 and asked for every it
 data stays as it is, and a person sees no difference without an approved drawing. Each item was checked again in the
 code before it became a brief. Nothing was built.
 
-- [Task 48](briefs/todo/48-a-save-whose-answer-was-lost-goes-on.md), A Save whose answer was lost goes on the next
+- [Task 48](briefs/done/48-a-save-whose-answer-was-lost-goes-on.md), A Save whose answer was lost goes on the next
   time: a save whose answer was lost no longer reads as a conflict with itself the next time.
 - [Task 49](briefs/todo/49-a-refused-save-says-so-while-its-scene-is-open.md), A refused Save says so while its scene
   is still open: a save of a document with errors is refused at the press, not after the save before it.
@@ -2085,3 +2085,9 @@ are in `design/54-the-words-shown-during-a-render-are-right/`. Moved from `block
 
 [Task 56](briefs/todo/56-the-toolbar-fits-a-1280-px-window.md) is free to build. The pictures and their README are in
 `design/56-the-toolbar-fits-a-1280-px-window/`. Moved from `blocked/` to `todo/`.
+
+## [2026-12-25] done | Task 48: a Save whose answer was lost goes on the next time
+
+When the API had written the file and its answer never came, the next Save said that the file changed on disk. The page
+now reads the file, and goes on if it holds what the page itself sent. A change by hand still opens the dialog. See
+[the brief](briefs/done/48-a-save-whose-answer-was-lost-goes-on.md).
