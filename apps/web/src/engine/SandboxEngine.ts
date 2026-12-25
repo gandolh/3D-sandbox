@@ -38,7 +38,8 @@ export interface EngineEvents {
   onTranslate: (id: string, dx: number, dz: number) => void;
   onStats: (stats: { triangles: number; instances: number }) => void;
   onRenderProgress: (progress: RenderProgress | null) => void;
-  onRenderLoading?: () => void;
+  onRenderLoading?: (request: RenderRequest) => void;
+  onRenderLoaded?: (request: RenderRequest) => void;
   onCameraMode?: (mode: CameraMode) => void;
 }
 
@@ -356,11 +357,12 @@ export class SandboxEngine {
 
     let tracer: Tracer;
     try {
-      this.events.onRenderLoading?.();
+      this.events.onRenderLoading?.(request);
       tracer = await import("./PathTracer.js");
     } catch (error) {
       throw new Error(`Could not load the renderer: ${(error as Error).message}`, { cause: error });
     }
+    this.events.onRenderLoaded?.(request);
 
     const solar =
       shot?.solar !== undefined && this.lastDocument !== null

@@ -2138,3 +2138,9 @@ Scenes that are already saved don't change. Ships with the next `node cli.ts sol
 A drawn house whose file can't be read keeps a dimmed row in the scene picker, with "cannot be read". It used to
 disappear, as if it had been deleted. The live site has no API, so nothing changes there. See
 [the brief](briefs/done/51-a-scene-file-that-cannot-be-read-stays-in-the-picker.md).
+
+## [2026-12-25] done | Task 54: the words shown during a render are right
+
+The overlay counts whole samples, "2 / 2,000" where it said "2.889 / 2,000". The footer says "Loading the renderer…" only
+until the renderer's code has come, then "Path tracing", or "Rendered 1 of 4" in a queue. Ships with the next
+`node cli.ts solstice deploy`. See [the brief](briefs/done/54-the-words-shown-during-a-render-are-right.md).

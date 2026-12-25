@@ -42,6 +42,9 @@ function startEngine(canvas: HTMLCanvasElement, events: EngineEvents): SandboxEn
   }
 }
 
+/** After a queue's first shot the renderer is there, and the footer keeps how far the queue has come. */
+const isFirstShot = ({ queue }: RenderRequest): boolean => queue === undefined || queue.index === 1;
+
 export function Viewport() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<SandboxEngine | null>(null);
@@ -93,7 +96,12 @@ export function Viewport() {
       },
       onStats: setStats,
       onRenderProgress: setRender,
-      onRenderLoading: () => setStatus("Loading the renderer…"),
+      onRenderLoading: (request) => {
+        if (isFirstShot(request)) setStatus("Loading the renderer…");
+      },
+      onRenderLoaded: (request) => {
+        if (isFirstShot(request)) setStatus("Path tracing");
+      },
       onCameraMode: setCameraMode,
     });
     if (engine === null) {

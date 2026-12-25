@@ -33,6 +33,8 @@ export function RenderOverlay({ progress, onCancel }: { progress: RenderProgress
     .join(", ");
 
   const building = progress.phase === "building";
+  // The path tracer counts a ninth of a sample for each tile, and the bar shows that.
+  const samples = Math.floor(progress.samples);
   const pct = building ? progress.build * 100 : (progress.samples / Math.max(1, progress.targetSamples)) * 100;
 
   return (
@@ -53,7 +55,7 @@ export function RenderOverlay({ progress, onCancel }: { progress: RenderProgress
           <span className="text-ink tabular-nums">
             {building
               ? `${Math.round(progress.build * 100)}%`
-              : `${progress.samples.toLocaleString("en-GB")} / ${progress.targetSamples.toLocaleString("en-GB")} samples`}
+              : `${samples.toLocaleString("en-GB")} / ${progress.targetSamples.toLocaleString("en-GB")} samples`}
           </span>
           <span className="text-subtle tabular-nums">{seconds(progress.elapsedMs)}</span>
           {progress.label !== undefined && <span className="truncate text-subtle">{progress.label}</span>}

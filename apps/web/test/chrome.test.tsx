@@ -45,6 +45,29 @@ describe("the render overlay", () => {
     expect(live?.textContent).not.toContain("12");
   });
 
+  it.each([
+    [0.111, 2000, "0 / 2,000 samples"],
+    [2.889, 2000, "2 / 2,000 samples"],
+    [1999.889, 2000, "1,999 / 2,000 samples"],
+    [600, 600, "600 / 600 samples"],
+  ])("counts a sample when all of it is done: %d of %d", (samples, targetSamples, count) => {
+    render(<RenderOverlay progress={progress({ samples, targetSamples })} onCancel={vi.fn()} />);
+    expect(screen.getByText(/ samples$/).textContent).toBe(count);
+  });
+
+  it("moves the bar within a sample", () => {
+    const bar = (samples: number): number => {
+      const { container, unmount } = render(
+        <RenderOverlay progress={progress({ samples, targetSamples: 10 })} onCancel={vi.fn()} />,
+      );
+      const width = container.querySelector<HTMLElement>("[style*=width]")?.style.width ?? "";
+      unmount();
+      return Number.parseFloat(width);
+    };
+    expect(bar(0.5)).toBeCloseTo(5);
+    expect(bar(2.75)).toBeCloseTo(27.5);
+  });
+
   it("says it is building rather than tracing while the BVH is built", () => {
     const { container } = render(
       <RenderOverlay progress={progress({ phase: "building", build: 0.4 })} onCancel={vi.fn()} />,

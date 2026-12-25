@@ -6,7 +6,11 @@ import { getState, setWebgl } from "../src/state/store.js";
 
 // happy-dom has no WebGL. This engine says what the real one says when a render starts, and a render ends when a test
 // ends it: the real one also goes on for a moment after Cancel.
-const engine = vi.hoisted(() => ({ end: (_result: Blob | null | Error): void => undefined }));
+const engine = vi.hoisted(() => ({
+  end: (_result: Blob | null | Error): void => undefined,
+  /** The renderer's code on its way. */
+  code: Promise.resolve(),
+}));
 
 vi.mock("../src/engine/SandboxEngine.js", () => ({
   SandboxEngine: class {
@@ -15,11 +19,21 @@ vi.mock("../src/engine/SandboxEngine.js", () => ({
     constructor(_canvas: unknown, events: EngineEvents) {
       this.events = events;
     }
-    startRender(request: RenderRequest): Promise<Blob | null> {
+    async startRender(request: RenderRequest): Promise<Blob | null> {
       this.isRendering = true;
-      this.events.onRenderLoading?.();
+      this.events.onRenderLoading?.(request);
+      await engine.code;
+      this.events.onRenderLoaded?.(request);
       const { samples = 1 } = request;
-      this.events.onRenderProgress({ phase: "building", build: 0, samples: 0, targetSamples: samples, elapsedMs: 0 });
+      const { queue } = request;
+      this.events.onRenderProgress({
+        phase: "building",
+        build: 0,
+        samples: 0,
+        targetSamples: samples,
+        elapsedMs: 0,
+        ...(queue === undefined ? {} : { queue }),
+      });
       return new Promise<Blob | null>((resolve, reject) => {
         engine.end = (result) => {
           this.isRendering = false;
@@ -56,11 +70,22 @@ const startRender = async (): Promise<void> => {
   await vi.waitFor(() => expect(footer()).toMatch(/ loaded$/));
   fireEvent.click(screen.getByRole("button", { name: "Render" }));
   expect(footer()).toBe("Loading the renderer…");
+  await screen.findByRole("button", { name: /^Cancel/ });
+};
+
+const startQueue = async (shots: number): Promise<void> => {
+  render(<App />);
+  await vi.waitFor(() => expect(footer()).toMatch(/ loaded$/));
+  const requests = Array.from({ length: shots }, (): RenderRequest => ({ width: 64, height: 36, samples: 2 }));
+  act(() => {
+    window.dispatchEvent(new CustomEvent("solstice:render", { detail: { requests } }));
+  });
 };
 
 let downloads: string[];
 beforeEach(() => {
   setWebgl(true);
+  engine.code = Promise.resolve();
   downloads = [];
   vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
     downloads.push(this.download);
@@ -68,6 +93,48 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+describe("what the footer says while a render runs", () => {
+  it("says that the renderer is loading until its code has come, and not after", async () => {
+    let arrive = (): void => undefined;
+    engine.code = new Promise((resolve) => {
+      arrive = resolve;
+    });
+    render(<App />);
+    await vi.waitFor(() => expect(footer()).toMatch(/ loaded$/));
+    fireEvent.click(screen.getByRole("button", { name: "Render" }));
+    await act(async () => undefined);
+    expect(footer()).toBe("Loading the renderer…");
+    await act(async () => arrive());
+    expect(footer()).toBe("Path tracing");
+    await end(null);
+  });
+
+  it("says it again for the next render of the page", async () => {
+    await startRender();
+    expect(footer()).toBe("Path tracing");
+    await end(new Blob(["png"]));
+    expect(footer()).toBe("Render downloaded");
+    fireEvent.click(screen.getByRole("button", { name: "Render" }));
+    await act(async () => undefined);
+    expect(footer()).toBe("Path tracing");
+    await end(null);
+  });
+
+  it("keeps how far a queue has come through each shot after the first", async () => {
+    await startQueue(3);
+    await vi.waitFor(() => expect(footer()).toBe("Path tracing"));
+    await end(new Blob(["png"]));
+    expect(screen.getByText("Shot 2 / 3")).toBeDefined();
+    expect(footer()).toBe("Rendered 1 of 3");
+    await end(new Blob(["png"]));
+    expect(screen.getByText("Shot 3 / 3")).toBeDefined();
+    expect(footer()).toBe("Rendered 2 of 3");
+    await end(new Blob(["png"]));
+    expect(screen.queryByText(/^Shot/)).toBeNull();
+    expect(footer()).toBe("Rendered 3 of 3");
+  });
 });
 
 describe("what the footer says once a render is over", () => {
@@ -99,12 +166,8 @@ describe("what the footer says once a render is over", () => {
   });
 
   it("says how far a queue came that was cancelled in its second shot", async () => {
-    render(<App />);
-    await vi.waitFor(() => expect(footer()).toMatch(/ loaded$/));
-    const request: RenderRequest = { width: 64, height: 36, samples: 2 };
-    act(() => {
-      window.dispatchEvent(new CustomEvent("solstice:render", { detail: { requests: [request, request] } }));
-    });
+    await startQueue(2);
+    await screen.findByRole("button", { name: /^Cancel/ });
     await end(new Blob(["png"]));
     pressCancel();
     await end(null);

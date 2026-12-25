@@ -78,3 +78,33 @@ All settled. None is open.
 - The overlay never shows a fraction, and a finished render shows the full number.
 - The footer says "Loading the renderer…" until the code has come and not after.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-25)
+
+Built in the commit ending (brief 54). `RenderOverlay` rounds the count down and leaves the bar its fraction. The engine
+has a second event, `onRenderLoaded`, sent when `PathTracer.ts` has come, and both events carry the request. `Viewport.tsx`
+writes a line for a single render and for a queue's first shot only.
+
+- Eight new tests. Five in `chrome.test.tsx`: counts of 0.111, 2.889, 1999.889 and 600, and the bar within a sample.
+  Three in `viewport-render.test.tsx`: the renderer's code held back and let go, a second render on the same page, and a
+  queue of three. Six failed on the old code; the full number and the bar are as they were.
+- The stand-in engine of `viewport-render.test.tsx` now waits for the code before it shows progress, and sends the queue
+  with it. What its five older tests hold is the same.
+- Each rule broken once: the count rounded to the nearest (2 red), the bar without its fraction (1), no line once the code
+  has come (3), "Path tracing" for every shot (1), "Loading the renderer…" for every shot (1), no loading line (6), a
+  single render not counted as a first shot (6).
+- Seen in headless Chromium with software WebGL, on a built page at 1280 x 800, dark, with renders of 64 x 36. With the
+  renderer's file held back the footer said "Loading the renderer…"; once it had come, "Path tracing" from "Building BVH"
+  on. A list of every text the two places showed:
+
+| Render | Footer | Count |
+| --- | --- | --- |
+| One | Loading the renderer…, Path tracing | 0, 1, 2 … of 2,000, no fraction |
+| A queue of four, in its second shot | Path tracing, Rendered 1 of 4 | 0, 1, 2, 3 / 3, then 0, 1, 2 … of 2,000 |
+
+- Differences from the drawing: the text after the time names the shot, its size and its hour, "South front · 64 × 36 ·
+  17:20", as before; the drawing has "South front" alone. The picture behind the overlay is a small render, and the times
+  and counts are this run's. The words, their places and colours are the same.
+- Not run: a full-size render, a real graphics chip, and the "Render all" button in a browser. The walk sent the request
+  that the button sends, with small sizes.
+- `npm run check` ran once for this batch, after its last code change. Its result is in the outcome of the last brief.
