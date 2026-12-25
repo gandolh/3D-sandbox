@@ -7,7 +7,7 @@ tags: [web, fix]
 
 Promoted on 2026-12-24 to [task 55](../briefs/todo/55-drop-to-floor-stands-on-the-finish-and-the-rug.md), [task
 56](../briefs/todo/56-the-toolbar-fits-a-1280-px-window.md) (drawing approved) and [task
-57](../briefs/todo/57-the-status-page-says-what-software-rendering-does.md).
+57](../briefs/done/57-the-status-page-says-what-software-rendering-does.md).
 
 **What happens.** In a window 1280 px wide the toolbar is wider than the window. Its last button, "Render all", is cut
 off at the right edge: three lines of it show, "all", "~5" and "mi". It is in every 1280 px picture of

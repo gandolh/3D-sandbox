@@ -56,3 +56,14 @@ All settled. None is open.
   above.
 - `bash corpus/lint.sh` exits 0.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-25)
+
+Built in the commit ending (brief 57). Only `corpus/wiki/status.md` changed, in the two places. The paragraph in the
+story of the audit stays where it was and says what it used to claim, with the three runs beside it. The bullet under
+"Open" says what a headless browser is good for and what needs the graphics chip.
+
+- The numbers come from the three places the brief names: 0.22 samples in 74 seconds, 0.333 of 256 samples, 64 x 36
+  pixels and 2 samples. The outcome of brief 47 has no sample count; its 0.333 is written in this brief and in the todo
+  it came from.
+- Seen again on the same day, in the run for brief 52: in a headless browser a render started and was cancelled.

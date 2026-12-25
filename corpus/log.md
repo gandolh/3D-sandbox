@@ -2067,7 +2067,7 @@ code before it became a brief. Nothing was built.
   finish and the rug: a dropped model stands on the floor finish or the rug, no longer 1 or 2 cm inside it.
 - [Task 56](briefs/todo/56-the-toolbar-fits-a-1280-px-window.md), waits for its drawing, The toolbar fits a 1280 px
   window: Context and Colliders moved into the View menu, and the toolbar fits a 1280 px window.
-- [Task 57](briefs/todo/57-the-status-page-says-what-software-rendering-does.md), The status page says what software
+- [Task 57](briefs/done/57-the-status-page-says-what-software-rendering-does.md), The status page says what software
   rendering does: the status page no longer says that a software browser can't start the path tracer.
 
 ## [2026-12-25] unblocked | Task 51: the owner's yes to the drawing
@@ -2109,3 +2109,9 @@ and the footer says so, also after the models have loaded. See
 At the press on Cancel or Escape the footer says "Render cancelled". It used to go on saying that the renderer was
 loading. Ships with the next `node cli.ts solstice deploy`. See
 [the brief](briefs/done/52-the-footer-says-a-cancelled-render-was-cancelled.md).
+
+## [2026-12-25] done | Task 57: the status page says what software rendering does
+
+The page said twice that a software browser never compiles the path tracer. It does, slowly: a tiny render ends, and a
+real one needs the graphics chip. See
+[the brief](briefs/done/57-the-status-page-says-what-software-rendering-does.md).

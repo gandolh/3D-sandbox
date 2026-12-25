@@ -123,11 +123,16 @@ test goes red — rather than by inspection.
 The first-paint bundle went **4 264 KB → 1 247 KB** raw, **1 474 KB → 349 KB**
 gzipped, by deferring Rapier and the path tracer out of it.
 
-**Nothing in this repo can path-trace on the current machine.** WSL2 with no
-hardware GL — the browser reports no `KHR_parallel_shader_compile`, and the
-path-tracing shader's synchronous compile does not finish. The viewport, the
-generator and everything headless are unaffected; only the render path cannot be
-exercised end-to-end here ([running-on-a-gpu.md](running-on-a-gpu.md)).
+**Software cannot make a real render on the current machine.** WSL2 with no
+hardware GL: the browser reports no `KHR_parallel_shader_compile`, and the
+path-tracing shader compiles slowly. The viewport, the generator and everything
+headless are unaffected. Corrected 2026-12-25: this paragraph used to say that
+nothing here can path-trace. In a headless browser the path tracer does start.
+One run took 0.22 samples in 74 seconds
+([running-on-a-gpu.md](running-on-a-gpu.md)), and one reached 0.333 of 256
+samples (brief 47). A render of 64 x 36 pixels and 2 samples ended and
+downloaded its image (brief 46). After a few samples the browser stopped drawing
+frames, so no long render was seen.
 
 The theme across the audit was one thing said three ways — this codebase's tests
 asserted that output exists and is roughly the right size, not that it is
@@ -173,7 +178,8 @@ The two unbaked conifers were dropped from villa's forest on 2026-10-06.
   clipped; at 1440 px everything fits. A layout call (an overflow menu, a smaller theme switch) is still to be made.
 - **The app has no phone width.** At 390x844 the side panels keep their width and the viewport's canvas measures 0 px
   wide, so nothing of the scene shows (found 2026-12-02, while taking the floor shots).
-- **Path tracing needs the real GPU.** A headless browser under WSL2 falls back
-  to software, where the path tracer's shader compile does not finish; the
-  flags that reach the GPU through X11 are in
+- **Times and full renders need the real GPU.** A headless browser under WSL2
+  falls back to software. There the path tracer starts and a tiny render ends,
+  so starting, cancelling and the size of the canvas can be checked. The flags
+  that reach the GPU through X11 are in
   [running-on-a-gpu.md](running-on-a-gpu.md).
