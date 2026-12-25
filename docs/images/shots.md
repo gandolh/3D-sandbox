@@ -20,9 +20,9 @@ Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el
 el.dispatchEvent(new Event("input", { bubbles: true }));
 ```
 
-Shot to render and View are Base UI selects. Drive them from the keyboard: focus the combobox by its name, press Enter, press ArrowDown until the option with `data-highlighted` is the one you want, press Enter. A pointer click on an option can time out, because the software renderer keeps the page too busy for Playwright to see it stand still. Take one image per run for the same reason: two pages at once take more than twice as long.
+Shot to render is a Base UI select and View is a menu. Drive both from the keyboard. For the select, focus the combobox by its name, press Enter, press ArrowDown until the option with `data-highlighted` is the one you want, press Enter. For the menu, focus the button whose name starts with "View:", press Enter, press ArrowDown until the choice has the focus, press Enter, then Escape. A pointer click on an option can time out, because the software renderer keeps the page too busy for Playwright to see it stand still. Take one image per run for the same reason: two pages at once take more than twice as long.
 
-Take the window 1440 wide. At 1280 the toolbar runs out of room and cuts "Render all · ~58 min" off at the right edge.
+Take the window 1440 wide, so a new image has the same layout as the others. The toolbar fits from 1280 up.
 
 The 61 frames were joined at 8 fps:
 
