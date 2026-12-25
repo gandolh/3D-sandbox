@@ -7,6 +7,22 @@ import { baseScene } from "./fixtures.js";
 
 const CHAIR: [number, number, number] = [0.25, 0.4, 0.25];
 
+/** A scene document before it is parsed, with the lists the tests fill in. */
+interface RawLevel {
+  slabs: object[];
+  [key: string]: unknown;
+}
+interface Raw {
+  subject: { levels: [RawLevel, ...RawLevel[]]; fixtures?: object[]; placements?: object[] };
+}
+
+const rectangle = (minX: number, minZ: number, maxX: number, maxZ: number): [number, number][] => [
+  [minX, minZ],
+  [maxX, minZ],
+  [maxX, maxZ],
+  [minX, maxZ],
+];
+
 let world: PhysicsWorld;
 
 beforeAll(async () => {
@@ -147,6 +163,113 @@ describe("resting positions are snapped to the surface", () => {
     const tall: [number, number, number] = [0.3, 1.1, 0.3];
     const result = world.dropToRest([3, 6, 2.5], { halfExtents: tall });
     expect(result.position[1]).toBeCloseTo(tall[1], 4);
+  });
+});
+
+describe("a floor finish and a rug under a dropped box", () => {
+  const FINISHED_X = 1.5;
+  const BARE_X = 4.5;
+  /** 0.6 m along X and 1.6 m along Z, as it is turned. */
+  const TURNED_RUG = {
+    id: "rug-1",
+    kind: "rug",
+    position: [1.5, 0.01, 3.5],
+    width: 1.6,
+    depth: 0.6,
+    rotationY: 90,
+    material: "m",
+  };
+  const sizes = {
+    get: (id: string) => (id === "a/table" ? ([1.4, 0.75, 0.9] as const) : undefined),
+  };
+
+  const rooms = () => [
+    { id: "r-finished", name: "Finished", use: "living", polygon: rectangle(0, 0, 3, 5), floor: "m" },
+    { id: "r-bare", name: "Bare", use: "hall", polygon: rectangle(3, 0, 6, 5) },
+  ];
+
+  const dropIn = async (fixtures: object[], from: [number, number, number], change: (doc: Raw) => void = () => {}) => {
+    const doc = structuredClone(baseScene()) as unknown as Raw;
+    doc.subject.levels[0].rooms = rooms();
+    doc.subject.fixtures = fixtures;
+    change(doc);
+    const house = await PhysicsWorld.create(SceneDocument.parse(doc), sizes);
+    const { position, restingOn } = house.dropToRest(from, { halfExtents: CHAIR });
+    house.dispose();
+    return { bottom: position[1] - CHAIR[1], restingOn };
+  };
+
+  it("stands it on the finish, 1 cm above the slab it still names", async () => {
+    const { bottom, restingOn } = await dropIn([], [FINISHED_X, 2, 2.5]);
+    expect(bottom).toBeCloseTo(0.01, 4);
+    expect(restingOn).toBe("slab-1");
+  });
+
+  it("stands it on the slab in a room without a finish", async () => {
+    const { bottom } = await dropIn([], [BARE_X, 2, 2.5]);
+    expect(bottom).toBeCloseTo(0, 4);
+  });
+
+  it("stands it on a rug that lies on the finish, along the way the rug is turned", async () => {
+    const { bottom, restingOn } = await dropIn([TURNED_RUG], [FINISHED_X, 2, 2.8]);
+    expect(bottom).toBeCloseTo(0.02, 4);
+    expect(restingOn).toBe("slab-1");
+  });
+
+  it("stands it on the rug when only its edge is over it, and on the finish beside it", async () => {
+    const over = await dropIn([TURNED_RUG], [2.0, 2, 3.5]);
+    const beside = await dropIn([TURNED_RUG], [2.1, 2, 3.5]);
+    expect(over.bottom).toBeCloseTo(0.02, 4);
+    expect(beside.bottom).toBeCloseTo(0.01, 4);
+  });
+
+  it("looks at the floor it is on, not at a rug on the floor above", async () => {
+    const twoFloors = (doc: Raw): void => {
+      const ground = doc.subject.levels[0];
+      const slab = { ...ground.slabs[0], id: "slab-2" };
+      const room = { ...rooms()[0], id: "r-upstairs" };
+      doc.subject.levels.push({ ...ground, id: "L2", elevation: 2.95, walls: [], rooms: [room], slabs: [slab] });
+    };
+    const upstairs = { ...TURNED_RUG, position: [1.5, 2.96, 3.5] };
+
+    const below = await dropIn([upstairs], [FINISHED_X, 1.5, 3.5], twoFloors);
+    const above = await dropIn([upstairs], [FINISHED_X, 5, 3.5], twoFloors);
+    const beside = await dropIn([upstairs], [FINISHED_X, 5, 1.5], twoFloors);
+
+    expect(below).toEqual({ bottom: expect.closeTo(0.01, 4) as number, restingOn: "slab-1" });
+    expect(above).toEqual({ bottom: expect.closeTo(2.97, 4) as number, restingOn: "slab-2" });
+    expect(beside).toEqual({ bottom: expect.closeTo(2.96, 4) as number, restingOn: "slab-2" });
+  });
+
+  it("counts what lies up to 3 cm above the slab", async () => {
+    const thick = await dropIn([{ ...TURNED_RUG, height: 0.02 }], [FINISHED_X, 2, 3.5]);
+    const thicker = await dropIn([{ ...TURNED_RUG, height: 0.03 }], [FINISHED_X, 2, 3.5]);
+    expect(thick.bottom).toBeCloseTo(0.03, 4);
+    expect(thicker.bottom).toBeCloseTo(0.01, 4);
+  });
+
+  it("leaves it on top of a table that stands on the rug", async () => {
+    const { bottom, restingOn } = await dropIn([TURNED_RUG], [FINISHED_X, 3, 3.5], (doc) => {
+      doc.subject.placements = [{ id: "table-01", asset: "a/table", position: [1.5, 0.02, 3.5] }];
+    });
+    expect(bottom).toBeCloseTo(0.77, 4);
+    expect(restingOn).toBe("table-01");
+  });
+
+  it("leaves it on the lawn, also where a rug lies on it", async () => {
+    const outside = { ...TURNED_RUG, position: [-12, 0, -12] };
+    const { bottom, restingOn } = await dropIn([outside], [-12, 2, -12]);
+    expect(bottom).toBeCloseTo(0, 4);
+    expect(restingOn).toBe("terrain");
+  });
+
+  it("knows nothing of them in a world made of colliders alone", async () => {
+    const doc = structuredClone(baseScene()) as unknown as Raw;
+    doc.subject.levels[0].rooms = rooms();
+    const house = await PhysicsWorld.fromColliders(deriveColliders(SceneDocument.parse(doc)));
+    const { position } = house.dropToRest([FINISHED_X, 2, 2.5], { halfExtents: CHAIR });
+    house.dispose();
+    expect(position[1]).toBeCloseTo(0.4, 4);
   });
 });
 

@@ -66,3 +66,31 @@ rug.
 - The tests that were in `packages/physics/test/world.test.ts` and `apps/web/test/walking.test.ts` pass unchanged.
 - `npm run scenes` changes no scene file.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-25)
+
+Built in the commit ending (brief 55). `floorCovers` in `packages/physics/src/colliders.ts` lists each room's finish and
+each rug with its outline and its top. `surfaceBelow` in `packages/physics/src/world.ts` puts a model that rests on a slab
+on the highest of them under one of its points, up to 3 cm above that slab.
+
+- In headless Chromium, on a built copy with Greenhollow's models loaded, each model raised to 1.5 m in the inspector and
+  dropped:
+
+| Model | In the scene | Before | After | Footer |
+|---|---|---|---|---|
+| `stove-hearth` | 0.01 | 0 | 0.01 | stove-hearth settled on slab-house after 45 steps |
+| `table-low` | 0.02 | 0 | 0.02 | table-low settled on slab-house after 53 steps |
+
+- A drop is one undo step, as before.
+- Nine tests in `packages/physics/test/world.test.ts`. Five failed on the old code: the finish, the turned rug, a model half
+  on a rug, the floor above, and the limit of 3 cm. The other four guard what stays: a room without a finish, a table on
+  a rug, the lawn, and a world made of colliders alone.
+- Each rule broken once: any support is raised (1 red), no limit (2), a limit just under 3 cm (1), only the model's middle
+  counts (1), where a cover lies is not asked (2), a room without a finish counts (1), the level is left out (1), the rug
+  is not turned (2), its underside instead of its top (4), a cover replaces the height (4), a world of colliders gets
+  covers (1).
+- "The highest of these surfaces" is taken among those within 3 cm. Otherwise a rug on the floor above would hide the
+  finish below it.
+- A rug on the lawn still leaves a model on the lawn, since only a slab is raised.
+- `npm run check`, with `npm run scenes` in it, ran once for this brief and brief 53 together: exit 0. The three scene files
+  are the same bytes as before.

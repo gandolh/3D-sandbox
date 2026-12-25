@@ -1,6 +1,12 @@
 import RAPIER from "@dimforge/rapier3d-compat";
-import type { SceneDocument } from "@solstice/schema";
-import { type CuboidCollider, deriveColliders, type PlacementSizes } from "./colliders.js";
+import { type Plan, pointInPolygon, type SceneDocument } from "@solstice/schema";
+import {
+  type CuboidCollider,
+  deriveColliders,
+  type FloorCover,
+  floorCovers,
+  type PlacementSizes,
+} from "./colliders.js";
 
 export interface DropOptions {
   halfExtents?: [number, number, number];
@@ -73,12 +79,14 @@ export class PhysicsWorld {
   private readonly world: RAPIER.World;
   private readonly byHandle = new Map<number, CuboidCollider>();
   private readonly walkers = new Set<Walker>();
+  private readonly covers: readonly FloorCover[];
   private freed = false;
 
   readonly colliders: readonly CuboidCollider[];
 
-  private constructor(colliders: readonly CuboidCollider[]) {
+  private constructor(colliders: readonly CuboidCollider[], covers: readonly FloorCover[]) {
     this.colliders = colliders;
+    this.covers = covers;
     this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
     for (const collider of colliders) {
       const body = this.world.createRigidBody(
@@ -94,12 +102,12 @@ export class PhysicsWorld {
 
   static async create(doc: SceneDocument, sizes?: PlacementSizes): Promise<PhysicsWorld> {
     await initPhysics();
-    return new PhysicsWorld(deriveColliders(doc, sizes));
+    return new PhysicsWorld(deriveColliders(doc, sizes), floorCovers(doc));
   }
 
   static async fromColliders(colliders: readonly CuboidCollider[]): Promise<PhysicsWorld> {
     await initPhysics();
-    return new PhysicsWorld(colliders);
+    return new PhysicsWorld(colliders, []);
   }
 
   get colliderCount(): number {
@@ -206,7 +214,7 @@ export class PhysicsWorld {
     const sin = Math.sin(rotationY);
     const nx = Math.ceil((2 * dx) / SPACING);
     const nz = Math.ceil((2 * dz) / SPACING);
-    const origins: [number, number][] = [];
+    const origins: Plan[] = [];
     for (let i = 0; i <= nx; i++) {
       for (let j = 0; j <= nz; j++) {
         const lx = nx === 0 ? 0 : -dx + (2 * dx * i) / nx;
@@ -215,7 +223,7 @@ export class PhysicsWorld {
       }
     }
 
-    let best: { entity: string; toi: number; specific: boolean } | null = null;
+    let best: { entity: string; toi: number; specific: boolean; slab: boolean } | null = null;
     for (const [ox, oz] of origins) {
       const ray = new RAPIER.Ray({ x: ox, y: originY, z: oz }, { x: 0, y: -1, z: 0 });
       this.world.intersectionsWithRay(ray, 0.6, true, (hit) => {
@@ -225,6 +233,7 @@ export class PhysicsWorld {
           entity: collider.entity,
           toi: hit.timeOfImpact,
           specific: collider.source !== "terrain",
+          slab: collider.source === "slab",
         };
         if (
           best === null ||
@@ -238,8 +247,18 @@ export class PhysicsWorld {
     }
 
     if (best === null) return null;
-    const found = best as { entity: string; toi: number };
-    return { entity: found.entity, y: originY - found.toi };
+    const found = best as { entity: string; toi: number; slab: boolean };
+    const y = originY - found.toi;
+    return { entity: found.entity, y: found.slab ? this.coveredHeight(y, origins) : y };
+  }
+
+  /** The height of a slab, or of the highest finish or rug that lies on it under one of the points. */
+  private coveredHeight(slabY: number, points: readonly Plan[]): number {
+    const tops = this.covers
+      .filter(({ top }) => top <= slabY + MAX_COVER + EPSILON)
+      .filter(({ outline }) => points.some((point) => pointInPolygon(point, outline)))
+      .map(({ top }) => top);
+    return Math.max(slabY, ...tops);
   }
 
   dispose(): void {
@@ -382,6 +401,8 @@ function centreOf(feet: Point, crouched: boolean): { x: number; y: number; z: nu
 }
 
 const SPACING = 0.25;
+const MAX_COVER = 0.03;
+const EPSILON = 1e-4;
 
 function quaternionFromY(angle: number): { x: number; y: number; z: number; w: number } {
   return { x: 0, y: Math.sin(angle / 2), z: 0, w: Math.cos(angle / 2) };

@@ -1,6 +1,6 @@
 ---
 summary: Locked calls about a house's interior in the scene document (2026-12-03) — a room's floor finish 1 cm above the slab, the ten kinds of fitted fixture drawn from the document rather than sourced, their sizes, level, lint, colliders, and why fronts are blocks; the rules a furnished room keeps (routes, door swings, windows, walls) and how they are measured; how a placement tilts to hang a flat model on a wall; and why blended glass with no alpha source draws as clear glazing (2026-12-08). Read before changing Room.floor, Fixture, packages/geometry/src/subject/fixtures.ts or prepareAsset's materials, or before furnishing a room.
-updated: 2026-12-08
+updated: 2026-12-25
 ---
 
 # Interior decisions
@@ -53,6 +53,9 @@ Greenhollow's day rooms were furnished by these rules, and the bedrooms follow t
 - **Windows:** nothing taller than the sill stands within 0.6 m of the wall face across the window's width.
 - **Walls and floors:** a piece against a wall sits 2 cm off it; models and fixtures stand on the finish at y 0.01, and
   on a rug at 0.02.
+- **Drop to floor stands a model there too** (2026-12-25): a model that comes to rest on a slab is put on the highest
+  finish or rug under it, up to 3 cm above the slab (`floorCovers` in `packages/physics/src/colliders.ts`). Neither has
+  a collider, and the status line still names the slab.
 - Lint checks a fixture against rooms and walls only, not against another fixture or a placement, so the rest was
   measured by a scratch script on the built scene (2 cm grid, placements as their measured boxes).
 - *Consequence* (superseded the same day by the tilt below): a placement turned about y only, so the plates first lay

@@ -1,8 +1,11 @@
 import {
   bounds,
   degToRad,
+  fixtureFootprint,
+  FLOOR_FINISH,
   type Level,
   type Placement,
+  type Plan,
   type SceneDocument,
   squareEnds,
   type Wall,
@@ -97,6 +100,24 @@ export function deriveColliders(doc: SceneDocument, sizes?: PlacementSizes): Cub
   }
 
   return out;
+}
+
+/** A floor finish or a rug: it is drawn on the slab and has no collider. */
+export interface FloorCover {
+  outline: readonly Plan[];
+  top: number;
+}
+
+export function floorCovers(doc: SceneDocument): FloorCover[] {
+  const finishes = doc.subject.levels.flatMap((level) =>
+    level.rooms
+      .filter((room) => room.floor !== undefined)
+      .map((room) => ({ outline: room.polygon, top: level.elevation + FLOOR_FINISH })),
+  );
+  const rugs = (doc.subject.fixtures ?? [])
+    .filter((fixture) => fixture.kind === "rug")
+    .map((rug) => ({ outline: fixtureFootprint(rug), top: rug.position[1] + rug.height }));
+  return [...finishes, ...rugs];
 }
 
 export type PlacementBox = Pick<CuboidCollider, "halfExtents" | "position" | "rotationY">;

@@ -2063,7 +2063,7 @@ code before it became a brief. Nothing was built.
 - [Task 54](briefs/todo/54-the-words-shown-during-a-render-are-right.md), waits for its drawing, The words shown
   during a render are right: the render overlay counts whole samples, and the footer stops saying that the renderer is
   loading once it runs.
-- [Task 55](briefs/todo/55-drop-to-floor-stands-on-the-finish-and-the-rug.md), Drop to floor stands a model on the
+- [Task 55](briefs/done/55-drop-to-floor-stands-on-the-finish-and-the-rug.md), Drop to floor stands a model on the
   finish and the rug: a dropped model stands on the floor finish or the rug, no longer 1 or 2 cm inside it.
 - [Task 56](briefs/todo/56-the-toolbar-fits-a-1280-px-window.md), waits for its drawing, The toolbar fits a 1280 px
   window: Context and Colliders moved into the View menu, and the toolbar fits a 1280 px window.
@@ -2126,3 +2126,9 @@ Four save cases that were read in the code and not run; the first can lose a han
 Cancel during "Building BVH" now ends the render at the press. Until now the overlay stayed and the 3D view was drawn
 stretched until the build had ended. Ships with the next `node cli.ts solstice deploy`. See
 [the brief](briefs/done/53-a-cancelled-render-gives-the-view-back-at-once.md).
+
+## [2026-12-25] done | Task 55: drop to floor stands a model on the finish and the rug
+
+A model that comes to rest on a slab is put on the highest finish or rug under it. It used to end 1 or 2 cm inside it.
+Scenes that are already saved don't change. Ships with the next `node cli.ts solstice deploy`. See
+[the brief](briefs/done/55-drop-to-floor-stands-on-the-finish-and-the-rug.md).
