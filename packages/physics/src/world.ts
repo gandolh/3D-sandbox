@@ -56,6 +56,8 @@ export type StandingSpot =
 const WALKER_GROUPS = 0x0002_0000;
 const SCENE_QUERY = 0xffff_0001;
 const MAX_DROP = 1000;
+/** Metres along the ground. Below it a drop keeps the X and the Z it started from, free of the engine's rounding. */
+const MIN_SLIDE = 0.001;
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 
 let initialised: Promise<void> | null = null;
@@ -150,7 +152,8 @@ export class PhysicsWorld {
     }
 
     const t = body.translation();
-    const position: [number, number, number] = [t.x, t.y, t.z];
+    const slid = Math.hypot(t.x - from[0], t.z - from[2]) >= MIN_SLIDE;
+    const position: [number, number, number] = slid ? [t.x, t.y, t.z] : [from[0], t.y, from[2]];
     const q = body.rotation();
     const yaw = 2 * Math.atan2(q.y, q.w);
 

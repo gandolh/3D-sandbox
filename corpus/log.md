@@ -2159,7 +2159,7 @@ code before it became a brief. Nothing was built.
 
 - [Task 58](briefs/todo/58-a-finished-render-leaves-nothing-on-the-graphics-chip.md), A finished render leaves nothing
   on the graphics chip: three renders in a row leave the graphics memory as it was after the first.
-- [Task 59](briefs/todo/59-a-drop-keeps-x-and-z-when-the-model-did-not-slide.md), A drop to the floor changes only the
+- [Task 59](briefs/done/59-a-drop-keeps-x-and-z-when-the-model-did-not-slide.md), A drop to the floor changes only the
   height of a model that did not slide: drop to floor leaves x and z as they were typed when the model didn't slide.
 - [Task 60](briefs/blocked/60-the-view-buttons-title-is-right-about-the-context.md), waits for its drawing, The View
   button's title is right about what a render leaves out: the View button's title says that a render follows Context.
@@ -2173,3 +2173,9 @@ code before it became a brief. Nothing was built.
   for a new house.
 - [Task 64](briefs/todo/64-a-page-on-another-address-can-save-with-a-version.md), A page on another address than the
   API can save, with the file's version: the API names PUT and the version header to a page on another address.
+
+## [2026-12-27] done | Task 59: a drop to the floor changes only the height
+
+A model that didn't slide keeps its X and Z to the last digit when it is dropped. The file's diff used to get two changed
+numbers that nobody meant. Scenes that are already saved don't change. Ships with the next `node cli.ts solstice deploy`.
+See [the brief](briefs/done/59-a-drop-keeps-x-and-z-when-the-model-did-not-slide.md).

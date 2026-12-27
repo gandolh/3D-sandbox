@@ -61,3 +61,21 @@ All settled. None is open.
 - The tests that were in `packages/physics/test/world.test.ts` pass unchanged.
 - `npm run scenes` changes no scene file.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-27)
+
+Built in the commit ending (brief 59). `dropToRest` in `packages/physics/src/world.ts` measures how far a model moved
+along the ground, X and Z together. Below 1 mm it returns the X and Z it was given. `drop` in
+`apps/web/src/ui/Inspector.tsx` then keeps the placement's own X and Z.
+
+- Seven new tests, five in `packages/physics/test/world.test.ts` and two in `apps/web/test/drop-to-floor.test.tsx`. Four
+  failed on the old code. A chair came back at -3.700000047683716, turned or not, and one that slid 0.8 mm was moved.
+  With the engine's part mended alone, the inspector still turned 15.9 and 7.7 into 15.900000000000002 and
+  7.699999999999999.
+- The other three guard what stays. A model that starts inside a wall keeps the place the wall pushed it to, in the
+  engine and in the inspector, and 0.8 mm along X with 0.8 mm along Z counts as a slide.
+- Each rule broken once: a slide is never seen (4 red), a limit of 2 mm (2), a limit of 0.5 mm (1), X alone counts (2),
+  X and Z are each held against the limit (1), the inspector always keeps its X and Z (1), or always calculates them
+  (1).
+- The run in the browser and the full `npm run check` come once for tasks 58 to 64, after the last of them. Their
+  results are at the end of [task 58](58-a-finished-render-leaves-nothing-on-the-graphics-chip.md).

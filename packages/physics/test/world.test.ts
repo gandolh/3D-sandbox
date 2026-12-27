@@ -166,6 +166,42 @@ describe("resting positions are snapped to the surface", () => {
   });
 });
 
+describe("a dropped box that does not slide", () => {
+  /** Against the wall W-02, whose inner face is at X 5.88, and in its corner with W-01, whose face is at Z 0.12. */
+  const FLUSH_X = 5.63;
+  const FLUSH_Z = 0.37;
+
+  const across = (from: [number, number, number], rotationY = 0): [number, number] => {
+    const { position } = world.dropToRest(from, { halfExtents: CHAIR, rotationY });
+    return [position[0], position[2]];
+  };
+
+  it("comes back with the X and the Z it was given, to the last digit", () => {
+    expect(across([-3.7, 2, 2.3])).toEqual([-3.7, 2.3]);
+  });
+
+  it("does so when it is turned", () => {
+    expect(across([-3.7, 2, 2.3], degToRad(40))).toEqual([-3.7, 2.3]);
+  });
+
+  it("stays where it was pushed to when it starts inside a wall", () => {
+    const [x, z] = across([5.7, 1, 2.5]);
+    expect(x).toBeCloseTo(FLUSH_X, 3);
+    expect(z).toBeCloseTo(2.5, 3);
+  });
+
+  it("has slid from 1 mm on, not below it", () => {
+    expect(across([FLUSH_X + 0.0008, 1, 2.5])).toEqual([FLUSH_X + 0.0008, 2.5]);
+    expect(across([FLUSH_X + 0.0012, 1, 2.5])[0]).toBeCloseTo(FLUSH_X, 4);
+  });
+
+  it("adds the slide along X to the one along Z", () => {
+    const [x, z] = across([FLUSH_X + 0.0008, 1, FLUSH_Z - 0.0008]);
+    expect(x).toBeCloseTo(FLUSH_X, 4);
+    expect(z).toBeCloseTo(FLUSH_Z, 4);
+  });
+});
+
 describe("a floor finish and a rug under a dropped box", () => {
   const FINISHED_X = 1.5;
   const BARE_X = 4.5;

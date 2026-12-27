@@ -308,10 +308,12 @@ function PlacementInspector({ index }: { index: number }) {
       ignoreEntity: placement.id,
     });
 
+    const [x, y, z] = result.position;
+    const stayed = x === from[0] && z === from[2];
     edit(
       "Drop",
       (p) => {
-        p.position = [result.position[0] - dx, result.position[1] - dy, result.position[2] - dz];
+        p.position = [stayed ? placement.position[0] : x - dx, y - dy, stayed ? placement.position[2] : z - dz];
       },
       false,
     );

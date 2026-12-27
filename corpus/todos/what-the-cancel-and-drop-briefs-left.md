@@ -7,7 +7,7 @@ status: promoted
 # What the cancel and drop briefs left
 
 Promoted on 2026-12-27 to [task 58](../briefs/todo/58-a-finished-render-leaves-nothing-on-the-graphics-chip.md), [task
-59](../briefs/todo/59-a-drop-keeps-x-and-z-when-the-model-did-not-slide.md), [task
+59](../briefs/done/59-a-drop-keeps-x-and-z-when-the-model-did-not-slide.md), [task
 60](../briefs/blocked/60-the-view-buttons-title-is-right-about-the-context.md) (waits for its drawing) and [task
 61](../briefs/todo/61-the-unused-checkbox-goes.md).
 

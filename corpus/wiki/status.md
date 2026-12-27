@@ -1,6 +1,6 @@
 ---
 summary: Dated snapshot (2026-11-02) of Solstice — what runs (three scenes, five packages, the API, the plan drawing), the audits of 2026-09-12 to 2026-10-01 and what they changed, the right-handed compass (2026-10-07), drawing the house in the browser (2026-10-27), the scene CLI (2026-11-06), what cannot be exercised on this machine, and what is open.
-updated: 2026-12-25
+updated: 2026-12-27
 ---
 
 # Status — 2026-11-02
@@ -51,6 +51,7 @@ The checkbox, the animation slider and the solar scrub show their accent ring un
 `npm audit` reports 0, from 13: `zod` 4.6.7, `happy-dom` 21.0.4, and house-style 1.9.0 with `eslint` 10.17.0 and `typescript-eslint` 8.75.0. house-style's rule 18 also brought back the focus ring on the theme switch and the plan tools, though it could not be seen on the filled item; brief 39 fixed that (brief 37, 2026-12-14). Ships with the next `node cli.ts solstice deploy`.
 The checked theme radio and the pressed plan tool draw their focus ring in `accent-ink`, so it shows on the fill; unfilled items keep the accent ring (brief 39, 2026-12-15). Ships with the next `node cli.ts solstice deploy`.
 The repo builds and is checked on Node 26.15.0 with npm 11.21.3: `.nvmrc` names it, and `engines` asks for Node 26 and npm 11.21.3, so `npm ci` stops on an older Node (brief 38, 2026-12-14).
+Drop to floor leaves X and Z as they were, to the last digit, when the model moved less than 1 mm along the ground (brief 59, 2026-12-27). Ships with the next `node cli.ts solstice deploy`.
 
 ## Where things stand
 
