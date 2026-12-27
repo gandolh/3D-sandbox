@@ -1,6 +1,6 @@
 ---
 summary: Locked calls about apps/api's code (2026-11-11) — the house code structure it follows, what it did not adopt while it stays undeployed and why, the error body and ApiError, config parsing, and the response-schema exceptions. Read before changing a route, the error plugin or config.ts.
-updated: 2026-12-25
+updated: 2026-12-27
 ---
 
 # API decisions
@@ -45,6 +45,9 @@ silent. Under the old `logger: false`, the "logged in full" 500 branch logged no
 unset (the skill's rule), so `SOLSTICE_ALLOWED_ORIGINS=` gives the dev origins, and a list that splits to nothing
 (`" , "`) is an error: it used to turn every browser call into a silent CORS failure. The API has never read a
 `.env`, so `config.ts` loads none.
+
+**A page on another address** (2026-12-27): `plugins/cors.ts` lets the origins on that list send `GET`, `HEAD`, `POST` and
+`PUT`, and read `x-scene-mtime` and no other header. `DELETE` stays out, since no page sends it.
 
 **Schemas.** They live in `features/scenes/schemas.ts`, because the web client reads the replies by hand and
 imports none of them (Q55). Each route declares only the statuses its handler sends itself: 200 or 201, plus

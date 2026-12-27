@@ -2171,7 +2171,7 @@ code before it became a brief. Nothing was built.
 - [Task 63](briefs/todo/63-a-write-that-ended-in-an-error-is-still-the-pages-own.md), A save or a new house that was
   written before the error is known as the page's own: after a 500 or a lost answer the page knows its own write, also
   for a new house.
-- [Task 64](briefs/todo/64-a-page-on-another-address-can-save-with-a-version.md), A page on another address than the
+- [Task 64](briefs/done/64-a-page-on-another-address-can-save-with-a-version.md), A page on another address than the
   API can save, with the file's version: the API names PUT and the version header to a page on another address.
 
 ## [2026-12-27] done | Task 59: a drop to the floor changes only the height
@@ -2184,3 +2184,9 @@ See [the brief](briefs/done/59-a-drop-keeps-x-and-z-when-the-model-did-not-slide
 
 The wrapper had no user since Context and Colliders moved into the View menu. The camera still leaves Space to anything
 with the role `checkbox`. Nothing changes on the screen. See [the brief](briefs/done/61-the-unused-checkbox-goes.md).
+
+## [2026-12-27] done | Task 64: a page on another address than the API can save
+
+A web app built with `SOLSTICE_API_BASE` can now send a Save, and it carries the file's version, so a file that changed
+in between is still refused. The live site has no API, so nothing changes there. See
+[the brief](briefs/done/64-a-page-on-another-address-can-save-with-a-version.md).

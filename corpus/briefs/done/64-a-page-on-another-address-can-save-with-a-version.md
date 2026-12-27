@@ -58,3 +58,19 @@ All settled. None is open.
   other files of the copy are byte for byte the same.
 - The tests under "the cross-origin boundary" in `apps/api/test/api.test.ts` pass unchanged.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-27)
+
+Built in the commit ending (brief 64). `apps/api/src/plugins/cors.ts` names the four methods and exposes `x-scene-mtime`.
+
+- Three tests in `apps/api/test/cors.test.ts`. Two failed on the old code: the answer to the browser's check named `GET`,
+  `HEAD` and `POST` only, and nothing exposed the version, neither on a read nor on a save. The third guards what stays,
+  an address that isn't on the list is named in no answer.
+- Each rule broken once, one test red each time: `PUT` left out, `DELETE` named too, the version not exposed, another
+  header exposed, every origin let in.
+- A page that isn't on the list still sees the names of the methods and of the header in the answers, as it saw the
+  methods before. Without `access-control-allow-origin` its browser refuses the read and the Save all the same.
+- The tests under "the cross-origin boundary" in `apps/api/test/api.test.ts` pass unchanged.
+- The run in the browser, on the old and the new code, and the full `npm run check` come once for tasks 58 to 64, after
+  the last of them. Their results are at the end of
+  [task 58](58-a-finished-render-leaves-nothing-on-the-graphics-chip.md).

@@ -52,6 +52,7 @@ The checkbox, the animation slider and the solar scrub show their accent ring un
 The checked theme radio and the pressed plan tool draw their focus ring in `accent-ink`, so it shows on the fill; unfilled items keep the accent ring (brief 39, 2026-12-15). Ships with the next `node cli.ts solstice deploy`.
 The repo builds and is checked on Node 26.15.0 with npm 11.21.3: `.nvmrc` names it, and `engines` asks for Node 26 and npm 11.21.3, so `npm ci` stops on an older Node (brief 38, 2026-12-14).
 Drop to floor leaves X and Z as they were, to the last digit, when the model moved less than 1 mm along the ground (brief 59, 2026-12-27). Ships with the next `node cli.ts solstice deploy`.
+A web app on another address than the API can save, with the file's version (brief 64, 2026-12-27); see [decisions-api.md](decisions-api.md). Nothing in the live site changes.
 
 ## Where things stand
 

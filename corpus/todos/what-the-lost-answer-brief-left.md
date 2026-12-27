@@ -9,7 +9,7 @@ tags: [web, api, fix]
 
 Promoted on 2026-12-27 to [task 62](../briefs/todo/62-a-scene-files-version-belongs-to-the-text-it-came-with.md),
 [task 63](../briefs/todo/63-a-write-that-ended-in-an-error-is-still-the-pages-own.md) and [task
-64](../briefs/todo/64-a-page-on-another-address-can-save-with-a-version.md).
+64](../briefs/done/64-a-page-on-another-address-can-save-with-a-version.md).
 
 Read in the code by the builder of [task 48](../briefs/done/48-a-save-whose-answer-was-lost-goes-on.md), none of them run.
 All four were so before it.
