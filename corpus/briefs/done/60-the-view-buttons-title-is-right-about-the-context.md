@@ -70,3 +70,20 @@ All settled. None is open.
 - A capture of the title in both themes looks like the approved drawing. A headless capture never shows a title: it
   needs a real window, such as Chromium on a virtual display.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-27)
+
+Built in the commit ending (brief 60). The View button's title is the approved sentence B, word for word, and
+`corpus/wiki/decisions-web.md` says "Renders follow only Context" in "The View menu", on as many lines as before.
+
+- **Step 1 was run for the drawing and not again.** The pair is Greenhollow from one camera, 320 x 180 with 3 samples. With
+  Context on, the image has the three neighbouring houses, the road and the pale wall beside the pergola. With it off, all
+  of them are gone, and the hedge, the blue wall, the pergola's posts and the bench stay. The claim holds.
+- **One new test** in `apps/web/test/view-menu.test.tsx` reads the button's title. It failed on the old sentence.
+- **Each rule broken once,** each time one red test: the old sentence and sentence A (the new test), no reason on the
+  button without WebGL (`apps/web/test/no-webgl.test.tsx`), and Context left on during a render (`view-menu.test.tsx`).
+- **The built page beside the drawing.** The web app that the check built, at 1280 x 800 in a Chromium window on a virtual
+  display, with the pointer on the button, in both themes. The title is one line and sits where the drawing has it. No
+  difference can be seen: over the whole page no colour value is more than 3 of 255 away from the drawing's picture.
+  Against the picture of today only the title's box differs by more.
+- `npm run check`: exit 0, 1484 tests in 85 files.

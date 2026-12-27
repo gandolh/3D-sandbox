@@ -173,9 +173,9 @@ the device is one): the owner asked for a dropdown, and nothing is saved to a se
 
 **A view setting, not scene data.** The store keeps it under `solstice.viewMode` (`readViewMode`, `setViewMode`, each
 storage call in a `try`). Picking one edits nothing: no revision bump, no undo step, nothing for Save to write.
-`Viewport` hands it to `SandboxEngine.setViewMode`. **Renders ignore it**: `startRender` builds its scene inside
-`inSavedLook`, which switches to Current, clones, and switches back, so the tracer gets the roofs, materials and sun as
-saved. The menu stays live during a render for the same reason, but Context is off then.
+`Viewport` hands it to `SandboxEngine.setViewMode`. **Renders follow only Context**: `startRender` copies the scene as
+it is built, with or without the context, inside `inSavedLook`, which switches to Current and back, so the tracer gets the
+roofs, materials and sun as saved. The menu stays live during a render for the same reason, but Context is off then.
 
 **`engine/viewMode.ts`** (`ViewModeLayer`) records everything it changes and owns everything it makes. `apply(root,
 mode)` undoes the last mode first; `clear()` puts each mesh's material and each roof's visibility back and disposes the

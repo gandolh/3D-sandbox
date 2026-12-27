@@ -77,6 +77,13 @@ describe("the View menu", () => {
     expect(choices.map(isTicked)).toEqual([true, false, false]);
   });
 
+  it("says on its button that a render follows Context alone, and the scene file nothing in the menu", () => {
+    render(<Toolbar onSave={vi.fn()} />);
+    expect(menu().title).toBe(
+      "How the viewport draws the scene. Renders follow only Context, the scene file none of it.",
+    );
+  });
+
   it("keeps the pick on the device and leaves the scene document alone", async () => {
     const document = getState().document;
     const revision = getState().revision;

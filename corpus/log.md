@@ -2161,7 +2161,7 @@ code before it became a brief. Nothing was built.
   on the graphics chip: three renders in a row leave the graphics memory as it was after the first.
 - [Task 59](briefs/done/59-a-drop-keeps-x-and-z-when-the-model-did-not-slide.md), A drop to the floor changes only the
   height of a model that did not slide: drop to floor leaves x and z as they were typed when the model didn't slide.
-- [Task 60](briefs/todo/60-the-view-buttons-title-is-right-about-the-context.md), waits for its drawing, The View
+- [Task 60](briefs/done/60-the-view-buttons-title-is-right-about-the-context.md), waits for its drawing, The View
   button's title is right about what a render leaves out: the View button's title says that a render follows Context.
 - [Task 61](briefs/done/61-the-unused-checkbox-goes.md), The checkbox that no screen uses is gone: the unused Checkbox
   wrapper is gone.
@@ -2213,7 +2213,14 @@ first. Ships with the next `node cli.ts solstice deploy`. See
 
 ## [2026-12-27] unblocked | Task 60: the owner's yes to the drawing
 
-[Task 60](briefs/todo/60-the-view-buttons-title-is-right-about-the-context.md) is free to build. The owner chose the
+[Task 60](briefs/done/60-the-view-buttons-title-is-right-about-the-context.md) is free to build. The owner chose the
 shorter sentence, B: "How the viewport draws the scene. Renders follow only Context, the scene file none of it." The
 pictures, their README and the sketch are in `design/60-the-view-buttons-title-is-right-about-the-context/`. Moved
 from `blocked/` to `todo/`.
+
+## [2026-12-27] done | Task 60: the View button's title is right about what a render leaves out
+
+The title now says "How the viewport draws the scene. Renders follow only Context, the scene file none of it." Before, it
+said that a render ignores everything in that menu, and with Context off a render has no neighbourhood either. Ships with
+the next `node cli.ts solstice deploy`. See
+[the brief](briefs/done/60-the-view-buttons-title-is-right-about-the-context.md).

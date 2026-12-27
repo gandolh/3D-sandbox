@@ -143,7 +143,9 @@ export function Toolbar({ onSave }: { onSave: () => void }) {
             <button
               type="button"
               aria-label={`View: ${viewModeLabel}`}
-              title={without3D ?? "How the viewport draws the scene. Renders and the scene file ignore it."}
+              title={
+                without3D ?? "How the viewport draws the scene. Renders follow only Context, the scene file none of it."
+              }
               className="flex items-center gap-1.5 rounded-sm border border-line bg-panel px-2 py-1.5 text-[12px] text-ink"
             >
               {viewModeLabel}
