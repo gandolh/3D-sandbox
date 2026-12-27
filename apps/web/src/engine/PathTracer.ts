@@ -173,6 +173,7 @@ export class PathTraceSession {
     for (const internal of [tracer._pathTracer, tracer._lowResPathTracer]) {
       if (internal?.material === undefined) continue;
       disposeUniformValues(internal.material);
+      emptyTextureArrays(this.renderer, internal.material);
       internal.material.dispose();
     }
     tracer._lowResPathTracer?.dispose?.();
@@ -197,16 +198,56 @@ export class PathTraceSession {
   }
 }
 
+interface Disposable {
+  dispose: () => void;
+}
+
+const isDisposable = (value: unknown): value is Disposable =>
+  typeof value === "object" && value !== null && "dispose" in value && typeof value.dispose === "function";
+
+/**
+ * Frees what the uniforms hold on the GPU, and returns how many of their values had a `dispose` of their own. The
+ * lights' value has none: it keeps its texture in `tex`.
+ */
 export function disposeUniformValues(material: THREE.ShaderMaterial): number {
   let freed = 0;
   for (const uniform of Object.values(material.uniforms)) {
     const value: unknown = uniform.value;
-    if (typeof value === "object" && value !== null && "dispose" in value && typeof value.dispose === "function") {
-      (value as { dispose: () => void }).dispose();
+    if (isDisposable(value)) {
+      value.dispose();
       freed++;
+    } else if (typeof value === "object" && value !== null && "tex" in value && isDisposable(value.tex)) {
+      value.tex.dispose();
     }
   }
   return freed;
+}
+
+/**
+ * Frees the arrays with the scene's textures, a layer of 1024 x 1024 for each. An array belongs to a render target,
+ * `three` frees its memory only with the target, and it keeps no link from an array to its target. So the target is
+ * told to hold no texture at another size, and a target that changes its size disposes itself.
+ */
+export function emptyTextureArrays(renderer: THREE.WebGLRenderer, material: THREE.ShaderMaterial): void {
+  interface TextureArray {
+    setTextures?: (renderer: THREE.WebGLRenderer, textures: [], width: number, height: number) => unknown;
+  }
+  for (const uniform of Object.values(material.uniforms)) {
+    const value = uniform.value as TextureArray | null | undefined;
+    if (typeof value?.setTextures === "function") value.setTextures(renderer, [], 1, 1);
+  }
+}
+
+/**
+ * Empties the scene that was built for one render. The instances and the lights in it are copies, and `three` gives a
+ * copied sun a shadow map of its own while the path tracer's shader compiles. The geometry and the materials are the
+ * viewport's.
+ */
+export function disposeRenderScene(scene: THREE.Scene): void {
+  scene.traverse((object) => {
+    if (object instanceof THREE.InstancedMesh || object instanceof THREE.Light) object.dispose();
+  });
+  scene.clear();
 }
 
 export function buildSkyEnvironment(

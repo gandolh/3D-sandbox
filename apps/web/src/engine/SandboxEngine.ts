@@ -395,11 +395,7 @@ export class SandboxEngine {
       if (owned) this.render = null;
 
       session.dispose();
-      renderScene.traverse((object) => {
-        const instanced = object as THREE.InstancedMesh;
-        if (instanced.isInstancedMesh === true) instanced.dispose();
-      });
-      renderScene.clear();
+      tracer.disposeRenderScene(renderScene);
 
       if (owned) {
         this.reattachSelection();

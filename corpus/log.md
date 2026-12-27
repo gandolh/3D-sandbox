@@ -2157,7 +2157,7 @@ The owner had the Backlog's open todos read on 2026-12-27 and asked for every it
 data stays as it is, and a person sees no difference without an approved drawing. Each item was checked again in the
 code before it became a brief. Nothing was built.
 
-- [Task 58](briefs/todo/58-a-finished-render-leaves-nothing-on-the-graphics-chip.md), A finished render leaves nothing
+- [Task 58](briefs/done/58-a-finished-render-leaves-nothing-on-the-graphics-chip.md), A finished render leaves nothing
   on the graphics chip: three renders in a row leave the graphics memory as it was after the first.
 - [Task 59](briefs/done/59-a-drop-keeps-x-and-z-when-the-model-did-not-slide.md), A drop to the floor changes only the
   height of a model that did not slide: drop to floor leaves x and z as they were typed when the model didn't slide.
@@ -2203,3 +2203,10 @@ has no API, so nothing changes there. See
 A Save after a 500 that came when the file was already written goes on, without the dialog about a change on disk. New
 house pressed again after its answer was lost opens the house that the first press made. The live site has no API, so
 nothing changes there. See [the brief](briefs/done/63-a-write-that-ended-in-an-error-is-still-the-pages-own.md).
+
+## [2026-12-27] done | Task 58: a finished render leaves nothing on the graphics chip
+
+Every finished render of Greenhollow kept about 440 MB on the graphics chip: the array with the scene's textures, the
+shadow map of the copied sun and the lights' texture. Now the second and the third render leave the numbers of the
+first. Ships with the next `node cli.ts solstice deploy`. See
+[the brief](briefs/done/58-a-finished-render-leaves-nothing-on-the-graphics-chip.md).

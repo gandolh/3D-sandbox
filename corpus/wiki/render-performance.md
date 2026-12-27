@@ -1,6 +1,6 @@
 ---
-summary: What a render actually costs — end-to-end timings, the sample-convergence curve behind the 600-sample default, and the measured finding that the bundled denoiser makes things worse.
-updated: 2026-12-25
+summary: What a render actually costs — end-to-end timings, the sample-convergence curve behind the 600-sample default, the measured finding that the bundled denoiser makes things worse, and what a render leaves on the graphics chip (2026-12-27).
+updated: 2026-12-27
 ---
 
 # Render performance
@@ -66,3 +66,21 @@ scene's geometry, runs on the page's own thread and can't be cancelled.
 
 The timings above are for the size named in the table: the canvas they ran on was that size times the screen's ratio,
 which was not recorded.
+
+## What a render leaves on the graphics chip (2026-12-27)
+
+`renderer.info.memory` before and after small renders of Greenhollow, geometries / textures, in software WebGL with the
+models loaded and the camera still:
+
+| | Before | Render 1 | Render 2 | Render 3 |
+|---|---|---|---|---|
+| Until 2026-12-27 | 100 / 26 | 110 / 110 | 110 / 114 | 110 / 118 |
+| Since | 100 / 26 | 110 / 106 | 110 / 106 | 110 / 106 |
+
+The first render uploads what the viewport hadn't drawn yet, and that stays. Each render also left four textures, about
+440 MB: the array with the scene's textures (1024 x 1024 x 102), the colour and the depth of the copied sun's shadow
+map (2048 x 2048), and the lights' texture (3 x 3). `PathTracer.ts` frees them now.
+
+An array target is the odd one. `three` 0.185.1 frees its texture only with the target, and `texture.renderTarget` is
+`null` for it, so there is no way from the uniform to the target. `emptyTextureArrays` asks the array to hold nothing at
+1 x 1, and the target disposes itself when its size changes.

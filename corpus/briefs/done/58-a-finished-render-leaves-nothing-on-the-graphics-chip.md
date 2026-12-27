@@ -83,3 +83,55 @@ All settled. None is open.
 - `apps/web/test/path-tracer-teardown.test.ts`, `apps/web/test/render-wait.test.ts` and
   `apps/web/test/viewport-size.test.ts` pass unchanged.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-27)
+
+Built in the commit ending (brief 58). Every render did leave something, and nothing grows after the first one now.
+
+Greenhollow with its models, in headless Chromium with software WebGL, the camera still, renders of 64 x 36 pixels and 2
+samples. The numbers are the renderer's own, geometries / textures / programs:
+
+| | Before | Render 1 | Render 2 | Render 3 | Then a cancel | Then a render |
+|---|---|---|---|---|---|---|
+| Old code | 100 / 26 / 11 | 110 / 110 / 27 | 110 / 114 / 27 | 110 / 118 / 27 | not measured | not measured |
+| New code | 100 / 26 / 11 | 110 / 106 / 27 | 110 / 106 / 27 | 110 / 106 / 27 | 110 / 106 / 27 | 110 / 106 / 27 |
+
+- **What stayed, four textures a render,** read from the calls to WebGL: the array with the scene's textures, 1024 x 1024
+  x 102 or 408 MB, the colour and the depth of the copied sun's shadow map, 2048 x 2048 each, and the lights' texture
+  of 3 x 3. With one of the repairs on at a time, a render left three (lights), two (sun) and one (both).
+- **What is made once** is the ten geometries, 78 of the scene's own textures that the viewport hadn't drawn yet, a map
+  of 8192 x 512 and the environment's target of 336 x 256. They stay.
+- **The array is not freed as the Decisions say.** `three` 0.185.1 sets `renderTarget` on the texture of a plain render
+  target only. On that of an array target it is `null`, and a render with `value.renderTarget` disposed left all four
+  textures. `emptyTextureArrays` in `apps/web/src/engine/PathTracer.ts` asks the array to hold no texture at the size 1
+  x 1. That call belongs to the target, and a target that changes its size disposes itself. The line with
+  `value.renderTarget` was left out, since it freed nothing.
+- `disposeUniformValues` frees the lights' texture, and its count stays 9. `disposeRenderScene` in the same file is the way
+  out of `startRender`: it disposes the copied lights beside the instances.
+- Five tests in `apps/web/test/render-leftovers.test.ts`. Four failed on the old code, and the fifth guards that a missing
+  internal is skipped. Each rule broken once: the array stays (1 red), a missing `setTextures` throws (2), the lights'
+  texture stays (1), a missing one throws (1), the copied sun's map stays (1), the instances stay (1), shared geometry is
+  freed too (1), the scene is not emptied (1).
+- The images are 64 x 36 before and after, `getError` answered 0 after every render, and the console had no WebGL error.
+  After the last render the 3D view drew with its shadows, the same picture as with the old code.
+- `path-tracer-teardown.test.ts`, `render-wait.test.ts` and `viewport-size.test.ts` pass unchanged.
+
+### The run in the browser for tasks 59, 62, 63 and 64
+
+One start of the built API and the built web app on a copy, with invented scenes. Every file was compared by its bytes
+and its time before and after each step.
+
+- **Task 59.** `table-low` of Greenhollow, raised to 1.5 m in the file, was dropped and saved. One line of the file
+  changed: 1.5 became 0.020000000000000018. X is still -3.7 and Z -27.3.
+- **Task 62.** A read and two Saves of a drawn house: both 200, and no other file changed.
+- **Task 63.** After a late 500 the next Save was written, without a dialog. After a late 500 and a hand edit the dialog
+  opened and the file kept the edit. New house whose connection closed before the answer said "The API is not
+  answering", and the same press again opened the house. Somebody else's house with the id kept its bytes, and the page
+  said that the title is taken. One case is not covered, see
+  [task 63](63-a-write-that-ended-in-an-error-is-still-the-pages-own.md).
+- **Task 64.** From another address with the old API: the Save was refused by the browser, no file changed, and the footer
+  said "The API is not answering. Downloaded instead". With the new one: a check, one `PUT` with the version, no read in
+  front of it, "Saved". A file edited by hand in between opened the dialog and stayed as it was. A page from an address
+  that isn't on the list could neither read nor save.
+- No title can be edited in the app, so the Saves changed a wall's thickness.
+- `npm run check` over all six tasks: exit 0, 1483 tests in 85 files, and `npm run scenes` changed no scene file.
