@@ -51,3 +51,16 @@ All settled. None is open.
 - With the role `checkbox` taken out of the camera's key rules for a moment, the changed test fails. The rule is back
   afterwards.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-27)
+
+Built in the commit ending (brief 61). `apps/web/src/components/ui/Checkbox.tsx` is gone, with its two tests in
+`apps/web/test/controls.test.tsx`. A search before the change found no screen that used it.
+
+- `apps/web/test/camera-key-rules.test.tsx` takes a plain element with the role `checkbox`, the name "Colliders" and a
+  tab stop. Every assertion stayed.
+- With `checkbox` taken out of `SPACE_ROLES` in `apps/web/src/ui/cameraKeyRules.ts`, two of its tests failed: the one
+  about every control in the chrome, and the one that leaves Space alone on a focused control. The role is back.
+- `apps/web/test/view-menu.test.tsx` passes unchanged.
+- The full `npm run check` comes once for tasks 58 to 64, after the last of them. Its result is at the end of
+  [task 58](58-a-finished-render-leaves-nothing-on-the-graphics-chip.md).

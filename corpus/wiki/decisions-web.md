@@ -1,6 +1,6 @@
 ---
 summary: Locked calls about the web app's controls (2026-11-11) — Base UI under components/ui, which wrapper does what, what stays native or on a title, the plan popovers, the Light, Dark and System switch with Solstice's dark first visit, the first-person camera and its Walk mode on G (2026-12-02), the View menu (Current, No roofs, Blueprint, and since 2026-12-25 Context and Colliders), and where the assets the live site ships and loads per scene are written up (2026-12-02). Read before adding a control, touching the theme or changing how the viewport draws.
-updated: 2026-12-25
+updated: 2026-12-27
 ---
 
 # Web decisions
@@ -19,9 +19,8 @@ The base rules sit in `@layer base`, so a utility beats them.
   that closes a dialog at the document, so the plan tools' window listeners never see it and a half-drawn wall stays.
 - **`Select`** takes `items`, so the scene picker reads `<id>.scene.json`, never the id. It replaces all six
   native selects (scene, shot, level, wall and floor material, room use). Tests open the popup and click the option.
-- **`Checkbox`** (unused since 2026-12-25) and **`Slider`** (animation time; solar time as an invisible scrub strip over
-  the sun band, which shows only a focus outline). A slider's hidden input is a range, which `editsText` does not
-  count, so Ctrl+Z still undoes from it.
+- **`Slider`** (animation time; solar time as an invisible scrub strip over the sun band, which shows only a focus
+  outline). A slider's hidden input is a range, which `editsText` does not count, so Ctrl+Z still undoes from it.
 - **`ToggleToolbar`** is the plan tools: one Tab stop, arrow keys along it, the chosen tool pressed and kept when
   pressed again. A disabled tool is `aria-disabled`, not `disabled`, so it stays in the ring and keeps its title.
 - **`PointPopover`** is the room popover and the opening tool's typed distance. Portalled, non-modal, placed from an

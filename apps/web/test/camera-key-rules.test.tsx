@@ -1,7 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Checkbox } from "../src/components/ui/Checkbox.jsx";
 import { RadioGroup } from "../src/components/ui/RadioGroup.jsx";
 import { Select } from "../src/components/ui/Select.jsx";
 import { Slider } from "../src/components/ui/Slider.jsx";
@@ -22,7 +21,7 @@ function Chrome() {
       <button type="button">Save</button>
       <input type="text" aria-label="Scene title" />
       <input type="number" aria-label="Height" />
-      <Checkbox label="Colliders" checked={false} onCheckedChange={noop} />
+      <span role="checkbox" aria-label="Colliders" aria-checked={false} tabIndex={0} />
       <Slider label="Solar time" min={0} max={1439} step={1} value={600} onValueChange={noop} />
       <Select
         label="View"

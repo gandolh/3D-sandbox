@@ -2163,7 +2163,7 @@ code before it became a brief. Nothing was built.
   height of a model that did not slide: drop to floor leaves x and z as they were typed when the model didn't slide.
 - [Task 60](briefs/blocked/60-the-view-buttons-title-is-right-about-the-context.md), waits for its drawing, The View
   button's title is right about what a render leaves out: the View button's title says that a render follows Context.
-- [Task 61](briefs/todo/61-the-unused-checkbox-goes.md), The checkbox that no screen uses is gone: the unused Checkbox
+- [Task 61](briefs/done/61-the-unused-checkbox-goes.md), The checkbox that no screen uses is gone: the unused Checkbox
   wrapper is gone.
 - [Task 62](briefs/todo/62-a-scene-files-version-belongs-to-the-text-it-came-with.md), A hand edit in the moment of a
   read or a save is not written over: the version of a scene file is taken before it is read, and from the file that
@@ -2179,3 +2179,8 @@ code before it became a brief. Nothing was built.
 A model that didn't slide keeps its X and Z to the last digit when it is dropped. The file's diff used to get two changed
 numbers that nobody meant. Scenes that are already saved don't change. Ships with the next `node cli.ts solstice deploy`.
 See [the brief](briefs/done/59-a-drop-keeps-x-and-z-when-the-model-did-not-slide.md).
+
+## [2026-12-27] done | Task 61: the checkbox that no screen uses is gone
+
+The wrapper had no user since Context and Colliders moved into the View menu. The camera still leaves Space to anything
+with the role `checkbox`. Nothing changes on the screen. See [the brief](briefs/done/61-the-unused-checkbox-goes.md).

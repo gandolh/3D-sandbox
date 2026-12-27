@@ -2,42 +2,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { Checkbox } from "../src/components/ui/Checkbox.jsx";
 import { Slider } from "../src/components/ui/Slider.jsx";
 import { editsText } from "../src/ui/useUndoKeys.js";
-
-function Ticks({ onChange }: { onChange: (on: boolean) => void }) {
-  const [on, setOn] = useState(false);
-  return (
-    <Checkbox
-      label="Colliders"
-      checked={on}
-      onCheckedChange={(next) => {
-        onChange(next);
-        setOn(next);
-      }}
-    />
-  );
-}
-
-describe("Checkbox", () => {
-  it("is named by its label, and a click on the label ticks it", async () => {
-    const onChange = vi.fn();
-    render(<Ticks onChange={onChange} />);
-    const box = screen.getByRole("checkbox", { name: "Colliders" });
-    expect(box.getAttribute("aria-checked")).toBe("false");
-    await userEvent.click(screen.getByText("Colliders"));
-    expect(onChange).toHaveBeenCalledWith(true);
-    expect(screen.getByRole("checkbox", { name: "Colliders" }).getAttribute("aria-checked")).toBe("true");
-  });
-
-  it("cannot be ticked while disabled", async () => {
-    const onChange = vi.fn();
-    render(<Checkbox label="Context" checked={false} onCheckedChange={onChange} disabled />);
-    await userEvent.click(screen.getByText("Context"));
-    expect(onChange).not.toHaveBeenCalled();
-  });
-});
 
 describe("Slider", () => {
   it("is a named slider whose arrow keys step the value, one report per press", async () => {
