@@ -2150,3 +2150,26 @@ until the renderer's code has come, then "Path tracing", or "Rendered 1 of 4" in
 Context and Colliders moved into the View menu, and the gaps went from 12 to 10 px. "Render all" is whole and no button
 breaks its words. A long file name is cut in the scene picker, and its title gives it whole. Ships with the next
 `node cli.ts solstice deploy`. See [the brief](briefs/done/56-the-toolbar-fits-a-1280-px-window.md).
+
+## [2026-12-27] todo | Tasks 58 to 64 filed: the open todos become briefs
+
+The owner had the Backlog's open todos read on 2026-12-27 and asked for every item to be built, with two rules: stored
+data stays as it is, and a person sees no difference without an approved drawing. Each item was checked again in the
+code before it became a brief. Nothing was built.
+
+- [Task 58](briefs/todo/58-a-finished-render-leaves-nothing-on-the-graphics-chip.md), A finished render leaves nothing
+  on the graphics chip: three renders in a row leave the graphics memory as it was after the first.
+- [Task 59](briefs/todo/59-a-drop-keeps-x-and-z-when-the-model-did-not-slide.md), A drop to the floor changes only the
+  height of a model that did not slide: drop to floor leaves x and z as they were typed when the model didn't slide.
+- [Task 60](briefs/blocked/60-the-view-buttons-title-is-right-about-the-context.md), waits for its drawing, The View
+  button's title is right about what a render leaves out: the View button's title says that a render follows Context.
+- [Task 61](briefs/todo/61-the-unused-checkbox-goes.md), The checkbox that no screen uses is gone: the unused Checkbox
+  wrapper is gone.
+- [Task 62](briefs/todo/62-a-scene-files-version-belongs-to-the-text-it-came-with.md), A hand edit in the moment of a
+  read or a save is not written over: the version of a scene file is taken before it is read, and from the file that
+  was written.
+- [Task 63](briefs/todo/63-a-write-that-ended-in-an-error-is-still-the-pages-own.md), A save or a new house that was
+  written before the error is known as the page's own: after a 500 or a lost answer the page knows its own write, also
+  for a new house.
+- [Task 64](briefs/todo/64-a-page-on-another-address-can-save-with-a-version.md), A page on another address than the
+  API can save, with the file's version: the API names PUT and the version header to a page on another address.
