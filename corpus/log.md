@@ -2165,7 +2165,7 @@ code before it became a brief. Nothing was built.
   button's title is right about what a render leaves out: the View button's title says that a render follows Context.
 - [Task 61](briefs/done/61-the-unused-checkbox-goes.md), The checkbox that no screen uses is gone: the unused Checkbox
   wrapper is gone.
-- [Task 62](briefs/todo/62-a-scene-files-version-belongs-to-the-text-it-came-with.md), A hand edit in the moment of a
+- [Task 62](briefs/done/62-a-scene-files-version-belongs-to-the-text-it-came-with.md), A hand edit in the moment of a
   read or a save is not written over: the version of a scene file is taken before it is read, and from the file that
   was written.
 - [Task 63](briefs/todo/63-a-write-that-ended-in-an-error-is-still-the-pages-own.md), A save or a new house that was
@@ -2190,3 +2190,10 @@ with the role `checkbox`. Nothing changes on the screen. See [the brief](briefs/
 A web app built with `SOLSTICE_API_BASE` can now send a Save, and it carries the file's version, so a file that changed
 in between is still refused. The live site has no API, so nothing changes there. See
 [the brief](briefs/done/64-a-page-on-another-address-can-save-with-a-version.md).
+
+## [2026-12-27] done | Task 62: a hand edit in the moment of a read or a save is not written over
+
+The API handed out the time of whatever file was there after it had read or written one. An edit that came in between got
+its own time given to the page, and the page's next Save wrote over it. That Save is now refused as stale. The live site
+has no API, so nothing changes there. See
+[the brief](briefs/done/62-a-scene-files-version-belongs-to-the-text-it-came-with.md).

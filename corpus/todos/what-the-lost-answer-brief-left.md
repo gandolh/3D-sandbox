@@ -7,7 +7,7 @@ tags: [web, api, fix]
 
 # What the brief on a lost answer left
 
-Promoted on 2026-12-27 to [task 62](../briefs/todo/62-a-scene-files-version-belongs-to-the-text-it-came-with.md),
+Promoted on 2026-12-27 to [task 62](../briefs/done/62-a-scene-files-version-belongs-to-the-text-it-came-with.md),
 [task 63](../briefs/todo/63-a-write-that-ended-in-an-error-is-still-the-pages-own.md) and [task
 64](../briefs/done/64-a-page-on-another-address-can-save-with-a-version.md).
 

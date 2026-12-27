@@ -2,7 +2,7 @@ import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import { SceneDocument } from "@solstice/schema";
 import type { Config } from "../../config.js";
 import { SceneNotFoundError, UnsafeIdError } from "./errors.js";
-import { deleteSceneFile, hasBuilder, readSceneFile, sceneMtime, writeSceneFile } from "./files.js";
+import { deleteSceneFile, hasBuilder, readSceneFile, readSceneVersion, writeSceneFile } from "./files.js";
 import { type SceneIndex, summarize } from "./index-db.js";
 import {
   deletedSchema,
@@ -33,8 +33,8 @@ export const sceneRoutes: FastifyPluginAsyncZod<ScenesOptions> = async (app, { c
     { schema: { params: sceneParamsSchema, response: { 200: SceneDocument } } },
     async (request, reply) => {
       const { id } = request.params;
-      const document = await readSceneFile(config.scenesDir, id);
-      reply.header("x-scene-mtime", String(await sceneMtime(config.scenesDir, id)));
+      const { document, mtime } = await readSceneVersion(config.scenesDir, id);
+      reply.header("x-scene-mtime", String(mtime));
       return document;
     },
   );
@@ -59,9 +59,9 @@ export const sceneRoutes: FastifyPluginAsyncZod<ScenesOptions> = async (app, { c
       if (await onDisk(id)) {
         return reply.code(409).send({ error: "exists", message: `Scene "${id}" already exists` });
       }
-      const { document, bytes } = await writeSceneFile(config.scenesDir, id, request.body);
+      const { document, bytes, mtime } = await writeSceneFile(config.scenesDir, id, request.body);
       index.upsert(await summarize(config.scenesDir, id, document, bytes));
-      reply.header("x-scene-mtime", String(await sceneMtime(config.scenesDir, id)));
+      reply.header("x-scene-mtime", String(mtime));
       return reply.code(201).send(document);
     },
   );
@@ -86,9 +86,9 @@ export const sceneRoutes: FastifyPluginAsyncZod<ScenesOptions> = async (app, { c
 
       await readSceneFile(config.scenesDir, id);
 
-      const { document, bytes } = await writeSceneFile(config.scenesDir, id, request.body, expected);
+      const { document, bytes, mtime } = await writeSceneFile(config.scenesDir, id, request.body, expected);
       index.upsert(await summarize(config.scenesDir, id, document, bytes));
-      reply.header("x-scene-mtime", String(await sceneMtime(config.scenesDir, id)));
+      reply.header("x-scene-mtime", String(mtime));
       return { ok: true as const, id, bytes, warnings: index.get(id)?.warnings ?? 0 };
     },
   );

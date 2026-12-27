@@ -63,3 +63,23 @@ All settled. None is open.
   byte the same, with the same times.
 - In the run on a copy, two saves in a row are both answered 200.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-27)
+
+Built in the commit ending (brief 62). In `apps/api/src/features/scenes/files.ts`, `readSceneVersion` takes the file's
+time and then its text, and `writeAtomically` asks its own open file for the time after the last byte. The three routes
+hand out those times.
+
+- All three coincidences could be forced. `apps/api/test/scene-version.test.ts` wraps `readFile` and `rename`, and changes
+  the file by hand right after the API read it, or right after it renamed a new one into place, with a time 5 seconds
+  later. On the old code the next Save was answered 200 after a read, a `PUT` and a `POST`, and the edit was gone. Now
+  it is answered 409 and the edit is in the file.
+- Three more tests guard what stays: the version is the file's time to the digit, two saves in a row are both answered
+  200 while the two other scenes keep their bytes and times, and a scene that isn't there is a 404.
+- Each rule broken once: a read takes the time after the text (1 red), a write takes it after the rename (2), or before
+  its last byte (4), the time is rounded to seconds (4), a missing file is no 404 (3), `PUT` hands out the version it was
+  sent (3), the check in front of a write allows 10 seconds (4).
+- `apps/api/test/api.test.ts` and `apps/api/test/replies.test.ts` pass unchanged.
+- The moment between that check and the rename is as it was. A hand edit that falls into it is still written over.
+- The run of the built API on a copy and the full `npm run check` come once for tasks 58 to 64, after the last of them.
+  Their results are at the end of [task 58](58-a-finished-render-leaves-nothing-on-the-graphics-chip.md).

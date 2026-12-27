@@ -49,6 +49,11 @@ unset (the skill's rule), so `SOLSTICE_ALLOWED_ORIGINS=` gives the dev origins, 
 **A page on another address** (2026-12-27): `plugins/cors.ts` lets the origins on that list send `GET`, `HEAD`, `POST` and
 `PUT`, and read `x-scene-mtime` and no other header. `DELETE` stays out, since no page sends it.
 
+**A file's version belongs to its text** (2026-12-27): a read takes the time first and the text second, so a file that
+changes in between leaves the page with a version that is too old, and its next Save is refused. A write hands out the
+time of the file it wrote, asked of the open file before the rename. Asking the path afterwards gave the page the time
+of an edit it had never seen.
+
 **Schemas.** They live in `features/scenes/schemas.ts`, because the web client reads the replies by hand and
 imports none of them (Q55). Each route declares only the statuses its handler sends itself: 200 or 201, plus
 `POST`'s 409 `exists` and `PUT`'s 400 `invalid_precondition`. Those two are `{ error: string, message: string }`

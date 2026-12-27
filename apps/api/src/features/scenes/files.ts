@@ -36,9 +36,23 @@ export async function readSceneFile(scenesDir: string, id: string): Promise<Scen
   return loadScene(JSON.parse(raw) as unknown).document;
 }
 
+/**
+ * A scene with the version of its file. The time is taken before the text: when the file changes in between, the version
+ * is too old, and a Save that carries it is refused rather than written over the change.
+ */
+export async function readSceneVersion(
+  scenesDir: string,
+  id: string,
+): Promise<{ document: SceneDocument; mtime: number }> {
+  const mtime = await mtimeOrNull(scenePath(scenesDir, id));
+  if (mtime === null) throw new SceneNotFoundError(id);
+  return { document: await readSceneFile(scenesDir, id), mtime };
+}
+
 export interface WriteResult {
   document: SceneDocument;
   bytes: number;
+  mtime: number;
 }
 
 export async function writeSceneFile(
@@ -68,17 +82,20 @@ export async function writeSceneFile(
     if (Math.abs(current - expectedMtime) > 1) throw new StalePreconditionError(id, current);
   }
 
-  await writeAtomically(path, serializeScene(document));
-  return { document, bytes: Buffer.byteLength(serializeScene(document)) };
+  const mtime = await writeAtomically(path, serializeScene(document));
+  return { document, bytes: Buffer.byteLength(serializeScene(document)), mtime };
 }
 
-async function writeAtomically(path: string, contents: string): Promise<void> {
+/** Returns the time of the file it wrote. After the rename, the path may already hold somebody else's. */
+async function writeAtomically(path: string, contents: string): Promise<number> {
   const temp = `${path}.${process.pid.toString(36)}${Date.now().toString(36)}.tmp`;
   let handle: FileHandle | undefined;
+  let mtime: number;
   try {
     handle = await open(temp, "wx");
     await handle.writeFile(contents, "utf8");
     await handle.sync();
+    mtime = (await handle.stat()).mtimeMs;
   } finally {
     await handle?.close();
   }
@@ -88,6 +105,7 @@ async function writeAtomically(path: string, contents: string): Promise<void> {
     await unlink(temp).catch(() => undefined);
     throw error;
   }
+  return mtime;
 }
 
 const mtimeOrNull = async (path: string): Promise<number | null> => {
