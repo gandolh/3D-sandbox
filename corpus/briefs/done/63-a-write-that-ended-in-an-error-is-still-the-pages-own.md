@@ -94,3 +94,17 @@ API then says that the id exists, `holdsHouse` reads the file and compares it wi
 - The run in the browser with a proxy that loses the answer, and the full `npm run check`, come once for tasks 58 to 64,
   after the last of them. Their results are at the end of
   [task 58](58-a-finished-render-leaves-nothing-on-the-graphics-chip.md).
+
+### One lost answer is still taken for somebody else's (found in the browser run, 2026-12-27)
+
+Chromium sends a request again by itself when a connection that was kept open closes before the answer, a `POST` and a
+`PUT` too. The first one was carried out, the second one is answered 409, and that is the only answer the page sees. So
+it never learns that an answer was lost:
+
+- New house says at the first press, and at every later one, that the title is taken. The file holds the house that the
+  page made.
+- A Save opens the dialog about a change on disk, with the page's own text in the file. This was so before this brief
+  too.
+
+With a new connection for each request, or a proxy that answers with a 5xx, everything above works. The Decisions let the
+page look into a file only after a lost answer or a 500, so nothing was added for this case.

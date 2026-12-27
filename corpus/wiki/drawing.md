@@ -162,6 +162,9 @@ square and left a notch outside every corner.
     exists, the page reads the file and opens it if it holds exactly the house of
     this press. Anything else in it, another capital in the title included, is
     "already a scene called ...".
+  - Not covered: when a connection that was kept open closes before the answer,
+    Chromium sends the `PUT` or `POST` again by itself. The page sees only the 409
+    to the second one, and takes its own write for somebody else's.
   - A refusal for a scene that is no longer open is one status line with the file's
     name, and no dialog.
 - A drawn house is a `*.scene.json` with no TypeScript builder (`hasBuilder:
