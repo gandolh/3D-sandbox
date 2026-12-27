@@ -71,3 +71,26 @@ All settled. None is open.
 - In the run on a copy, the other scene files are byte for byte the same before and after.
 - The tests that were in `apps/web/test/scene-source.test.tsx` pass unchanged.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-27)
+
+Built in the commit ending (brief 63), in `apps/web/src/lib/scene-source.ts`. A Save that was answered with a 500 or more
+joins the list of brief 48. A New house that got no answer, or a 500 or more, leaves its id in a second memory. When the
+API then says that the id exists, `holdsHouse` reads the file and compares it with the house of this press.
+
+- The late 500 is real. In the real app of `apps/api`, with an index whose `upsert` throws, a `PUT` and a `POST` were both
+  answered 500, and both files held what was sent.
+- 19 new tests in `apps/web/test/scene-source.test.tsx`, whose `fakeApi` can now fail after it wrote and lose the answer
+  to a `POST`. Ten failed on the old code: the wrong dialog after a 500, also in a scene opened from the bundled copy,
+  and the wrong sentence at the second press of New house.
+- The others guard what stays: a hand edit after the 500, a 500 without a write, somebody else's house, the same house
+  with another title, a file that is no scene, a refusal with a 422, a house that was opened from the picker.
+- Each rule broken once: a 500 does not join (3 red), every refusal joins (2), a lost answer is forgotten (18), a house
+  that was never sent is looked at too (3), any house with that id counts (3), the title alone counts (1), capitals don't
+  count (2), a file that can't be read counts (1), opening the house keeps its id (3), opening any scene forgets every
+  house (1, by a test that was added when no other one saw it).
+- When the page can't read the file after "exists", it says that the title is taken and keeps the id, so the next press
+  looks again.
+- The run in the browser with a proxy that loses the answer, and the full `npm run check`, come once for tasks 58 to 64,
+  after the last of them. Their results are at the end of
+  [task 58](58-a-finished-render-leaves-nothing-on-the-graphics-chip.md).

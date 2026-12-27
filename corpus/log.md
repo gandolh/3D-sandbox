@@ -2168,7 +2168,7 @@ code before it became a brief. Nothing was built.
 - [Task 62](briefs/done/62-a-scene-files-version-belongs-to-the-text-it-came-with.md), A hand edit in the moment of a
   read or a save is not written over: the version of a scene file is taken before it is read, and from the file that
   was written.
-- [Task 63](briefs/todo/63-a-write-that-ended-in-an-error-is-still-the-pages-own.md), A save or a new house that was
+- [Task 63](briefs/done/63-a-write-that-ended-in-an-error-is-still-the-pages-own.md), A save or a new house that was
   written before the error is known as the page's own: after a 500 or a lost answer the page knows its own write, also
   for a new house.
 - [Task 64](briefs/done/64-a-page-on-another-address-can-save-with-a-version.md), A page on another address than the
@@ -2197,3 +2197,9 @@ The API handed out the time of whatever file was there after it had read or writ
 its own time given to the page, and the page's next Save wrote over it. That Save is now refused as stale. The live site
 has no API, so nothing changes there. See
 [the brief](briefs/done/62-a-scene-files-version-belongs-to-the-text-it-came-with.md).
+
+## [2026-12-27] done | Task 63: a write that ended in an error is known as the page's own
+
+A Save after a 500 that came when the file was already written goes on, without the dialog about a change on disk. New
+house pressed again after its answer was lost opens the house that the first press made. The live site has no API, so
+nothing changes there. See [the brief](briefs/done/63-a-write-that-ended-in-an-error-is-still-the-pages-own.md).

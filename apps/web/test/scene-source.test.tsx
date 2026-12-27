@@ -45,13 +45,21 @@ interface FakeFile {
   unlisted?: boolean;
 }
 
-/** How the answer to a PUT that was carried out is lost: the connection closes, or a proxy speaks for the API. */
-type Lost = "failed request" | "502";
+/**
+ * How the answer to a PUT or a POST that was carried out is lost: the connection closes, a proxy speaks for the API, or
+ * the API itself fails after it wrote the file.
+ */
+type Lost = "failed request" | "502" | "500";
 
 function fakeApi(files: Record<string, FakeFile>) {
   const answers: { PUT?: number; POST?: number } = {};
   let held: Promise<void> | null = null;
   const lost: Lost[] = [];
+  const lostPosts: Lost[] = [];
+  const answered = (loss: Lost | undefined, answer: Response): Response => {
+    if (loss === "failed request") throw new TypeError("Failed to fetch");
+    return loss === undefined ? answer : new Response("", { status: Number(loss) });
+  };
   let knowsUnreadable = true;
   let late = false;
   let land = (): void => undefined;
@@ -80,13 +88,13 @@ function fakeApi(files: Record<string, FakeFile>) {
       }
     }
     const answer = handle(method, url, headers, init);
+    if (method === "POST") return answered(lostPosts.shift(), answer);
     if (method !== "PUT") return answer;
     const loss = lost.shift();
     const until = held;
     held = null;
     await until;
-    if (loss === "failed request") throw new TypeError("Failed to fetch");
-    return loss === "502" ? new Response("", { status: 502 }) : answer;
+    return answered(loss, answer);
   });
   const handle = (method: string, url: string, headers: Headers, init: RequestInit): Response => {
     if ((method === "PUT" || method === "POST") && answers[method] !== undefined) {
@@ -144,6 +152,10 @@ function fakeApi(files: Record<string, FakeFile>) {
     /** The next PUT is carried out, and the page never gets its answer. A second call is about the PUT after it. */
     losePut: (how: Lost): void => {
       lost.push(how);
+    },
+    /** The same for the next POST. */
+    losePost: (how: Lost): void => {
+      lostPosts.push(how);
     },
     /** The next PUT fails for the page, and reaches the API only when the returned function is called. */
     delayPut: (): (() => void) => {
@@ -982,6 +994,211 @@ describe("a Save after one whose answer was lost", () => {
     expect(await save()).toBe(false);
     refusedAsChanged();
     expect(titleOf(api.files.greenhollow)).toBe("Edited");
+  });
+
+  describe("by a 500 that came after the file was written", () => {
+    it("writes over what the page itself wrote, and opens no dialog", async () => {
+      const { api, downloads } = await openEdited();
+      api.losePut("500");
+      expect(await save()).toBe(false);
+      expect(footer()).toBe("The API refused the save (500)");
+      expect(titleOf(api.files.greenhollow)).toBe("Edited");
+
+      retitle("Edited again");
+      expect(await save()).toBe(true);
+      expect(footer()).toMatch(/^Saved/);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(titleOf(api.files.greenhollow)).toBe("Edited again");
+      expect(getState().sceneMtime).toBe(44);
+      expect(downloads).toEqual([]);
+    });
+
+    it("goes on for a scene opened from the bundled copy", async () => {
+      const { api } = await openBundledEdited();
+      api.losePut("500");
+      expect(await save()).toBe(false);
+      retitle("Edited again");
+      expect(await save()).toBe(true);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(titleOf(api.files.greenhollow)).toBe("Edited again");
+    });
+
+    it("leaves a change by hand alone", async () => {
+      const { api } = await openEdited();
+      api.losePut("500");
+      await save();
+      byHand(api, { title: "By hand" });
+      expect(await save()).toBe(false);
+      refusedAsChanged();
+      expect(titleOf(api.files.greenhollow)).toBe("By hand");
+      expect(api.files.greenhollow!.mtime).toBe(99);
+    });
+  });
+
+  it("leaves a change by hand alone after a 500 that wrote nothing", async () => {
+    const { api } = await openEdited();
+    api.answers.PUT = 500;
+    await save();
+    delete api.answers.PUT;
+    byHand(api, { title: "By hand" });
+    expect(await save()).toBe(false);
+    refusedAsChanged();
+    expect(titleOf(api.files.greenhollow)).toBe("By hand");
+  });
+
+  it("does not take a document for its own that the API refused with a 422", async () => {
+    const { api } = await openEdited();
+    api.answers.PUT = 422;
+    await save();
+    delete api.answers.PUT;
+    byHand(api, { title: "Edited" });
+    retitle("Edited again");
+    expect(await save()).toBe(false);
+    refusedAsChanged();
+    expect(titleOf(api.files.greenhollow)).toBe("Edited");
+  });
+});
+
+describe("New house after one whose answer was lost", () => {
+  const TAKEN = "There is already a scene called test-cottage. Choose another title.";
+  const press = (title = "Test Cottage", copy = false) => createHouse(title, { copy });
+  const openGreenhollow = async () => {
+    const api = fakeApi({ greenhollow: { json: sceneById("greenhollow")!.json, mtime: 42, hasBuilder: true } });
+    await refreshScenes();
+    await openScene("greenhollow");
+    return api;
+  };
+  const houseOf = (title: string): SceneDocument =>
+    SceneDocument.parse(newHouseDocument("test-cottage", title, bundled("greenhollow")));
+  const openFromPicker = async () => {
+    await refreshScenes();
+    await openScene("test-cottage");
+  };
+  /** The file is as it was, and the page is still in the scene the press came from. */
+  const leftAlone = (api: ReturnType<typeof fakeApi>, file: FakeFile): void => {
+    expect(api.files["test-cottage"]).toEqual(file);
+    expect(getState().document?.id).toBe("greenhollow");
+  };
+
+  it.each<[Lost, string]>([
+    ["failed request", "The API is not answering, so nothing was created"],
+    ["502", "The API is not answering, so nothing was created"],
+    ["500", "The API refused it (500)"],
+  ])("opens the house it made, at the same press after a %s", async (how, said) => {
+    const api = await openGreenhollow();
+    api.losePost(how);
+    expect(await press()).toBe(said);
+    const made = structuredClone(api.files["test-cottage"]!);
+    expect(titleOf(made)).toBe("Test Cottage");
+
+    expect(await press()).toBeNull();
+    expect(getState().document?.id).toBe("test-cottage");
+    expect(getState().sceneMtime).toBe(1000);
+    expect(getState().status).toBe("Test Cottage created as test-cottage.scene.json");
+    expect(getState().showPlan).toBe(true);
+    expect(getState().planTool).toBe("wall");
+    expect(getState().scenes.find((s) => s.id === "test-cottage")?.hasBuilder).toBe(false);
+    expect(api.files["test-cottage"]).toEqual(made);
+  });
+
+  it("opens the copy it made of the open scene, edits included", async () => {
+    const api = await openGreenhollow();
+    retitle("Edited");
+    api.losePost("failed request");
+    await press("Test Cottage", true);
+    expect(await press("Test Cottage", true)).toBeNull();
+    expect(getState().document?.id).toBe("test-cottage");
+    expect(getState().document?.subject.levels[0]?.walls.length).toBeGreaterThan(5);
+  });
+
+  it("opens it after two lost answers in a row, whichever of them made it", async () => {
+    const api = await openGreenhollow();
+    api.answers.POST = 502;
+    await press();
+    delete api.answers.POST;
+    expect(api.files["test-cottage"]).toBeUndefined();
+    api.losePost("failed request");
+    await press();
+    expect(api.files["test-cottage"]).toBeDefined();
+    api.losePost("failed request");
+    expect(await press()).toBe("The API is not answering, so nothing was created");
+    expect(await press()).toBeNull();
+    expect(getState().document?.id).toBe("test-cottage");
+  });
+
+  it("still knows the house after another scene was opened", async () => {
+    const api = await openGreenhollow();
+    api.losePost("failed request");
+    await press();
+    await openScene("greenhollow");
+    expect(await press()).toBeNull();
+    expect(getState().document?.id).toBe("test-cottage");
+  });
+
+  it("tries again when the file could not be read", async () => {
+    const api = await openGreenhollow();
+    api.losePost("failed request");
+    await press();
+    api.files["test-cottage"]!.unreadable = { status: 502, error: "" };
+    expect(await press()).toBe(TAKEN);
+    delete api.files["test-cottage"]!.unreadable;
+    expect(await press()).toBeNull();
+  });
+
+  it.each<[string, () => unknown]>([
+    ["somebody else's house", () => ({ ...bundled("greenhollow"), id: "test-cottage", title: "Test Cottage" })],
+    ["the same house with another title", () => houseOf("test cottage")],
+    ["something that is no scene", () => ({})],
+  ])("says the title is taken when the file holds %s", async (_what, json) => {
+    const api = await openGreenhollow();
+    api.answers.POST = 502;
+    await press();
+    delete api.answers.POST;
+    const file = { json: json(), mtime: 5, hasBuilder: false };
+    api.files["test-cottage"] = structuredClone(file);
+    expect(await press()).toBe(TAKEN);
+    leftAlone(api, file);
+  });
+
+  it("says the title is taken when only its capitals changed since", async () => {
+    const api = await openGreenhollow();
+    api.losePost("failed request");
+    await press();
+    const made = structuredClone(api.files["test-cottage"]!);
+    expect(await press("Test COTTAGE")).toBe(TAKEN);
+    leftAlone(api, made);
+  });
+
+  it.each<[string, () => Promise<unknown>]>([
+    ["by the second press", () => press()],
+    ["from the picker", () => openFromPicker()],
+  ])("no longer knows the house once it was opened %s", async (_how, open) => {
+    const api = await openGreenhollow();
+    api.losePost("failed request");
+    await press();
+    await open();
+    expect(getState().document?.id).toBe("test-cottage");
+    await openScene("greenhollow");
+    const before = api.calls.length;
+    expect(await press()).toBe(TAKEN);
+    expect(api.calls.slice(before).map((c) => c.method)).toEqual(["POST"]);
+    expect(getState().document?.id).toBe("greenhollow");
+  });
+
+  it("does not know a house the API refused with a 422", async () => {
+    const api = await openGreenhollow();
+    // An earlier press may have left its id behind, and opening its house takes it out.
+    api.files["test-cottage"] = { json: houseOf("Test Cottage"), mtime: 5, hasBuilder: false };
+    await openFromPicker();
+    await openScene("greenhollow");
+    delete api.files["test-cottage"];
+    api.answers.POST = 422;
+    expect(await press()).toBe("The API refused it (422)");
+    delete api.answers.POST;
+    const file = { json: houseOf("Test Cottage"), mtime: 5, hasBuilder: false };
+    api.files["test-cottage"] = structuredClone(file);
+    expect(await press()).toBe(TAKEN);
+    leftAlone(api, file);
   });
 });
 

@@ -54,6 +54,7 @@ The repo builds and is checked on Node 26.15.0 with npm 11.21.3: `.nvmrc` names 
 Drop to floor leaves X and Z as they were, to the last digit, when the model moved less than 1 mm along the ground (brief 59, 2026-12-27). Ships with the next `node cli.ts solstice deploy`.
 A web app on another address than the API can save, with the file's version (brief 64, 2026-12-27); see [decisions-api.md](decisions-api.md). Nothing in the live site changes.
 The version the API hands out belongs to the text it read or wrote, so a file edited by hand in that moment is not written over (brief 62, 2026-12-27); see [decisions-api.md](decisions-api.md). Nothing in the live site changes.
+A Save or a New house that was written before its answer was lost, or before a 500, counts as the page's own at the next press (brief 63, 2026-12-27); see [drawing.md](drawing.md). Nothing in the live site changes.
 
 ## Where things stand
 

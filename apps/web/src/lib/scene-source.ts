@@ -1,4 +1,10 @@
-import { lintScene, type SceneDocument, SceneDocument as SceneSchema, serializeScene } from "@solstice/schema";
+import {
+  lintScene,
+  type SceneDocument,
+  type SceneDocumentInput,
+  SceneDocument as SceneSchema,
+  serializeScene,
+} from "@solstice/schema";
 import { DEFAULT_SCENE_ID, SCENES, sceneById } from "../scenes.js";
 import {
   getState,
@@ -63,6 +69,7 @@ export async function openScene(id: string): Promise<boolean> {
       if (parsed.success) {
         loadDocument(parsed.data, id);
         setSceneMtime(read.mtime);
+        unansweredHouses.delete(id);
         return true;
       }
       if (copy === undefined) {
@@ -118,10 +125,17 @@ interface Save {
 
 let lastSave: Save | null = null;
 
-/** What this page sent since the scene was opened, and got no answer for. The file may hold any of it. */
+/** What this page sent since the scene was opened, and got no good answer for. The file may hold any of it. */
 let unanswered: { loadId: number; docs: SceneDocument[] } = { loadId: 0, docs: [] };
 
 const unansweredOf = (loadId: number): SceneDocument[] => (unanswered.loadId === loadId ? unanswered.docs : []);
+
+/** The ids of the new houses this page sent and got no good answer for. Opening such a house takes its id out. */
+const unansweredHouses = new Set<string>();
+
+/** No good answer: none at all, or a failure of the API's own, which can come after it wrote the file. */
+const mayBeWritten = (outcome: WriteOutcome): boolean =>
+  outcome.kind === "unreachable" || (outcome.kind === "refused" && outcome.status >= 500);
 
 /**
  * True when the document open at the call was written, to the API or, in a build without one, as a download. Saves run
@@ -198,7 +212,7 @@ async function write(doc: SceneDocument, loadId: number, opened: OnDisk, before:
 async function send(doc: SceneDocument, loadId: number, mtime: number | null): Promise<WriteOutcome> {
   const outcome = await saveScene(doc, mtime);
   if (outcome.kind === "saved") unanswered = { loadId, docs: [] };
-  if (outcome.kind === "unreachable") {
+  if (mayBeWritten(outcome)) {
     unanswered = { loadId, docs: [...unansweredOf(loadId).filter((sent) => sent !== doc), doc] };
   }
   return outcome;
@@ -228,6 +242,15 @@ async function saveOver(doc: SceneDocument, loadId: number, own: SceneDocument[]
   return own.some((scene) => serializeScene(scene) === onDisk) ? send(doc, loadId, read.mtime) : { kind: "stale" };
 }
 
+/** True when the file holds exactly the house this page is making, so an earlier press made it. */
+async function holdsHouse(id: string, house: SceneDocumentInput): Promise<boolean> {
+  const read = await readScene(id);
+  if (read.kind !== "read") return false;
+  const file = SceneSchema.safeParse(read.json);
+  const sent = SceneSchema.safeParse(house);
+  return file.success && sent.success && serializeScene(file.data) === serializeScene(sent.data);
+}
+
 export async function createHouse(title: string, options: { copy: boolean; tool?: PlanTool }): Promise<string | null> {
   const from = getState().document;
   if (from === null) return "There is no open scene to start from";
@@ -235,7 +258,9 @@ export async function createHouse(title: string, options: { copy: boolean; tool?
   if (id === null) return "Give it a title that starts with a letter";
   const doc = options.copy ? { ...from, id, title: title.trim() } : newHouseDocument(id, title.trim(), from);
   const outcome = await createScene(doc);
-  if (outcome.kind === "exists") return `There is already a scene called ${id}. Choose another title.`;
+  if (mayBeWritten(outcome)) unansweredHouses.add(id);
+  const madeBefore = outcome.kind === "exists" && unansweredHouses.has(id) && (await holdsHouse(id, doc));
+  if (outcome.kind === "exists" && !madeBefore) return `There is already a scene called ${id}. Choose another title.`;
   if (outcome.kind === "unreachable") return "The API is not answering, so nothing was created";
   if (outcome.kind === "refused")
     return `The API refused it (${outcome.status})${outcome.message ? `: ${outcome.message}` : ""}`;
