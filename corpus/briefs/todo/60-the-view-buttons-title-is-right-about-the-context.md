@@ -1,6 +1,8 @@
 # Task 60: The View button's title is right about what a render leaves out
 
-**Blocked by:** the owner's yes to its drawing on the design board
+**Drawing:** design/60-the-view-buttons-title-is-right-about-the-context/, approved 2026-12-27. The owner chose the
+shorter sentence, B: "How the viewport draws the scene. Renders follow only Context, the scene file none of it." Where
+a number here and the drawing differ, the drawing wins.
 
 **Depends on:** none.
 
@@ -29,7 +31,9 @@ The toolbar at 1280 x 800 with the pointer on the View button and its title show
 proposed.
 
 - Today: "How the viewport draws the scene. Renders and the scene file ignore it."
-- Proposed: "How the viewport draws the scene. The scene file ignores it, and so do renders, except for Context."
+- Proposed, and approved: "How the viewport draws the scene. Renders follow only Context, the scene file none of it."
+- Drawn beside it and not picked, because it wraps and leaves "Context." alone on a second line: "How the viewport
+  draws the scene. The scene file ignores it, and so do renders, except for Context."
 
 Nothing else on the screen changes.
 
@@ -60,6 +64,9 @@ All settled. None is open.
 
 ## Acceptance
 
+- The built page or picture is captured beside the pictures in
+  `design/60-the-view-buttons-title-is-right-about-the-context/`, and the outcome names every difference.
 - The two images of step 1 are looked at and named in the outcome: one with the context, one without.
-- A capture of the title in both themes looks like the approved drawing.
+- A capture of the title in both themes looks like the approved drawing. A headless capture never shows a title: it
+  needs a real window, such as Chromium on a virtual display.
 - `npm run check` exits 0.
