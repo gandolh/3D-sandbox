@@ -50,7 +50,7 @@ Read [corpus/index.md](corpus/index.md) first.
 ## Hard rules
 
 - **No CI.** Don't add GitHub Actions, runners or other GitHub-specific automation.
-- **No pushes.** Commit locally. The owner pushes.
+- **Builders commit locally.** Pushing is the controller's job, after a secret scan.
 - **Runtime behaviour stays put in a formatting or lint change.** `npm run scenes`
   leaves `scenes/*.scene.json` unchanged and `planSvg` output byte-identical.
 

@@ -37,7 +37,8 @@ They apply outside the corpus too, so they live in the root [CLAUDE.md](../CLAUD
 
 Capture → `todos/`. Promote → `briefs/todo/NN-slug.md`. Build → move verbatim to
 `briefs/done/`, append a `log.md` entry, fold durable findings into `wiki/`.
-Never commit corpus changes unless asked.
+Never commit corpus changes unless asked, except during a brief run, where each
+brief is committed with its corpus record.
 
 ## brief-board
 
