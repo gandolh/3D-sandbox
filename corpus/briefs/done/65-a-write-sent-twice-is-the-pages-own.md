@@ -113,3 +113,29 @@ All settled. None is open.
 - The tests that exist today in `apps/web/test/scene-source.test.tsx`, `apps/api/test/api.test.ts` and
   `apps/api/test/replies.test.ts` pass unchanged.
 - `npm run check` exits 0. Deploy step: none.
+
+## Outcome (2026-12-29)
+
+Built in the commit ending (brief 65).
+
+- **Save.** `write` in `apps/web/src/lib/scene-source.ts` looks into the file once more when an answer ends as "stale". If
+  the text there is the one of this Save, it goes on as after a good answer: the line "Saved · N bytes", the version that
+  came with the read, no unanswered documents left.
+- **New house.** `createScene` sends a key of its own in `Idempotency-Key`. `apps/api/src/features/scenes/repeats.ts` keeps
+  the answers to the last 16 new houses by key and id, as promises, so a second request also waits for a first one that
+  is still writing. A house that failed is not kept, and it takes no other one's place.
+- **One change more in the route.** The 409 `exists` is thrown now, since a failure has to leave the memory. So it left the
+  `response` schemas here and not in task 66, and the paragraph on schemas in `wiki/decisions-api.md` says so. The body is
+  the same to the byte, which `replies.test.ts` holds.
+- 12 new tests in `apps/web/test/scene-source.test.tsx`, whose `fakeApi` can send a `PUT` or a `POST` twice and knows a key.
+  Eight failed on the old code: the wrong dialog in five cases of a Save sent twice and for the same text written by
+  somebody else, the wrong sentence for a New house, and the missing key. The others guard what stays: a hand edit, a
+  file that holds no scene, one that can't be read, an API that doesn't know the key.
+- 10 new tests in `apps/api/test/repeated-post.test.ts`, on the real app. Three failed on the old code: the second request
+  after the first, both at once, and the sixteen that are remembered. They count the files that the API opens to write:
+  two writes in the same moment can leave the same time, so the time alone didn't show the second one.
+- The test of the sixteen also found a mistake in the first draft, where a refused request pushed out a house that was made.
+- One new test in `apps/api/test/cors.test.ts`: a page on another address may send the key.
+- The rules were not broken one by one. The tests that failed first are the evidence, and the rest was read.
+- The run on a copy with a proxy comes once, after task 66. Its result is at the end of
+  [task 66](66-an-edit-during-a-save-stays.md).

@@ -23,6 +23,8 @@ export const errorReplySchema = z.object({ error: z.string(), message: z.string(
 
 export const preconditionHeadersSchema = z.looseObject({ "x-scene-mtime": z.string().optional() });
 
+export const newHouseHeadersSchema = z.looseObject({ "idempotency-key": z.string().optional() });
+
 export const savedSchema = z.object({
   ok: z.literal(true),
   id: z.string(),

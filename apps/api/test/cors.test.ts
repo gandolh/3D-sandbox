@@ -54,6 +54,20 @@ describe("a page on another address that the API knows", () => {
     expect(namesIn(res.headers["access-control-allow-headers"])).toEqual(["content-type", "x-scene-mtime"]);
   });
 
+  it("may send a new house with its key", async () => {
+    const res = await app.inject({
+      method: "OPTIONS",
+      url: "/api/scenes",
+      headers: {
+        origin: PAGE,
+        "access-control-request-method": "POST",
+        "access-control-request-headers": "content-type,idempotency-key",
+      },
+    });
+    expect(res.statusCode).toBe(204);
+    expect(namesIn(res.headers["access-control-allow-headers"])).toEqual(["content-type", "idempotency-key"]);
+  });
+
   it("can read the version on an opened scene and on a saved one, and no other header", async () => {
     const read = await app.inject({ method: "GET", url: URL_OF_SCENE, headers: { origin: PAGE } });
     const saved = await app.inject({

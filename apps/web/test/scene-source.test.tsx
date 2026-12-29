@@ -56,6 +56,11 @@ function fakeApi(files: Record<string, FakeFile>) {
   let held: Promise<void> | null = null;
   const lost: Lost[] = [];
   const lostPosts: Lost[] = [];
+  const twice = { PUT: false, POST: false };
+  let knowsKeys = true;
+  const keys: (string | null)[] = [];
+  /** The houses this API made, by the key they were sent with and their id. */
+  const made = new Map<string, unknown>();
   const answered = (loss: Lost | undefined, answer: Response): Response => {
     if (loss === "failed request") throw new TypeError("Failed to fetch");
     return loss === undefined ? answer : new Response("", { status: Number(loss) });
@@ -86,6 +91,11 @@ function fakeApi(files: Record<string, FakeFile>) {
         land = () => void handle(method, url, headers, init);
         throw new TypeError("Failed to fetch");
       }
+    }
+    if (method === "POST") keys.push(headers.get("idempotency-key"));
+    if ((method === "PUT" || method === "POST") && twice[method]) {
+      twice[method] = false;
+      handle(method, url, headers, init);
     }
     const answer = handle(method, url, headers, init);
     if (method === "POST") return answered(lostPosts.shift(), answer);
@@ -118,8 +128,12 @@ function fakeApi(files: Record<string, FakeFile>) {
     }
     if (method === "POST") {
       const doc = JSON.parse(String(init.body)) as { id: string };
+      const key = headers.get("idempotency-key");
+      const known = key === null || !knowsKeys ? undefined : made.get(`${key} ${doc.id}`);
+      if (known !== undefined) return reply(201, known, 1000);
       if (files[doc.id] !== undefined) return reply(409, { error: "exists" });
       files[doc.id] = { json: doc, mtime: 1000, hasBuilder: false };
+      made.set(`${key} ${doc.id}`, doc);
       return reply(201, doc, 1000);
     }
     if (method === "PUT") {
@@ -141,6 +155,16 @@ function fakeApi(files: Record<string, FakeFile>) {
     /** What PUT and POST answer instead, with no body, as Vite's proxy does for a stopped API. */
     answers,
     puts: () => calls.filter((c) => c.method === "PUT"),
+    /** The key each POST of the page carried. */
+    keys,
+    /** The browser sends the next PUT or POST a second time by itself, and the page gets only the second answer. */
+    sendTwice: (method: "PUT" | "POST"): void => {
+      twice[method] = true;
+    },
+    /** Answers as an API does that never heard of the keys, or was started again since. */
+    forgetKeys: (): void => {
+      knowsKeys = false;
+    },
     /** The next PUT is carried out, and its answer waits until the returned function is called. */
     holdPut: (): (() => void) => {
       let answer = (): void => undefined;
@@ -1057,6 +1081,123 @@ describe("a Save after one whose answer was lost", () => {
     refusedAsChanged();
     expect(titleOf(api.files.greenhollow)).toBe("Edited");
   });
+
+  describe("that the browser sent twice", () => {
+    it("is saved, with the size and the version of the file, and the next Save goes through", async () => {
+      const { api, downloads } = await openEdited();
+      retitle("Căsuța");
+      const text = serializeScene(getState().document!);
+      api.sendTwice("PUT");
+      expect(await save()).toBe(true);
+      expect(Buffer.byteLength(text)).toBeGreaterThan(text.length);
+      expect(footer()).toBe(`Saved · ${Buffer.byteLength(text)} bytes`);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(isUnsaved(getState())).toBe(false);
+      expect(getState().sceneMtime).toBe(43);
+      expect(titleOf(api.files.greenhollow)).toBe("Căsuța");
+      expect(api.files.greenhollow!.mtime).toBe(43);
+
+      retitle("Edited again");
+      expect(await save()).toBe(true);
+      expect(api.puts().map((c) => c.mtime)).toEqual(["42", "43"]);
+      expect(titleOf(api.files.greenhollow)).toBe("Edited again");
+      expect(downloads).toEqual([]);
+    });
+
+    it("is saved for a scene opened from the bundled copy", async () => {
+      const { api } = await openBundledEdited();
+      api.sendTwice("PUT");
+      expect(await save()).toBe(true);
+      expect(footer()).toMatch(/^Saved · \d+ bytes$/);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(getState().sceneMtime).toBe(43);
+      expect(api.files.greenhollow!.mtime).toBe(43);
+    });
+
+    /** A Save whose answer is lost, then one that finds the first one's text in the file and is sent twice. */
+    const afterALostAnswer = async (api: ReturnType<typeof fakeApi>): Promise<void> => {
+      api.losePut("failed request");
+      await save();
+      retitle("Edited again");
+      api.beforePut(() => api.beforePut(() => api.sendTwice("PUT")));
+      expect(await save()).toBe(true);
+    };
+
+    it("is saved after an earlier one whose answer was lost", async () => {
+      const { api } = await openEdited();
+      await afterALostAnswer(api);
+      expect(footer()).toMatch(/^Saved · \d+ bytes$/);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(titleOf(api.files.greenhollow)).toBe("Edited again");
+      expect(getState().sceneMtime).toBe(44);
+      expect(api.puts().map((c) => c.mtime)).toEqual(["42", "42", "43"]);
+    });
+
+    it("leaves no earlier document behind that counts as the page's own", async () => {
+      const { api } = await openEdited();
+      await afterALostAnswer(api);
+      byHand(api, { title: "Edited" });
+      retitle("Third");
+      expect(await save()).toBe(false);
+      refusedAsChanged();
+      expect(titleOf(api.files.greenhollow)).toBe("Edited");
+    });
+
+    it("is saved when another scene is open by then, which keeps its own version", async () => {
+      const { api } = await openEdited();
+      api.sendTwice("PUT");
+      const answer = api.holdPut();
+      const saving = saveOpenScene();
+      await act(async () => {
+        await openScene("test-cottage");
+        answer();
+        expect(await saving).toBe(true);
+      });
+      expect(footer()).toMatch(/^Saved · \d+ bytes$/);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(getState().sceneId).toBe("test-cottage");
+      expect(getState().sceneMtime).toBe(7);
+      expect(titleOf(api.files.greenhollow)).toBe("Edited");
+    });
+
+    it.each<[string, (api: ReturnType<typeof fakeApi>) => void]>([
+      ["was changed by hand since", (api) => byHand(api, { title: "By hand" })],
+      [
+        "holds no scene by then",
+        (api) => {
+          api.files.greenhollow = { json: { id: "greenhollow" }, mtime: 99, hasBuilder: true };
+        },
+      ],
+      [
+        "can't be read by then",
+        (api) => {
+          api.files.greenhollow!.unreadable = { status: 502, error: "" };
+        },
+      ],
+    ])("is refused when the file %s", async (_what, change) => {
+      const { api } = await openEdited();
+      api.sendTwice("PUT");
+      const answer = api.holdPut();
+      const saving = saveOpenScene();
+      change(api);
+      const file = structuredClone(api.files.greenhollow);
+      await act(async () => {
+        answer();
+        expect(await saving).toBe(false);
+      });
+      refusedAsChanged();
+      expect(api.files.greenhollow).toEqual(file);
+    });
+  });
+
+  it("counts as saved when somebody else wrote the same text, and writes nothing", async () => {
+    const { api } = await openEdited();
+    byHand(api, { title: "Edited" });
+    expect(await save()).toBe(true);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(getState().sceneMtime).toBe(99);
+    expect(api.files.greenhollow!.mtime).toBe(99);
+  });
 });
 
 describe("New house after one whose answer was lost", () => {
@@ -1199,6 +1340,41 @@ describe("New house after one whose answer was lost", () => {
     api.files["test-cottage"] = structuredClone(file);
     expect(await press()).toBe(TAKEN);
     leftAlone(api, file);
+  });
+
+  describe("that the browser sent twice", () => {
+    it("opens the house at the same press, and a second press says the title is taken", async () => {
+      const api = await openGreenhollow();
+      api.sendTwice("POST");
+      expect(await press()).toBeNull();
+      expect(getState().document?.id).toBe("test-cottage");
+      expect(getState().sceneMtime).toBe(1000);
+      expect(getState().status).toBe("Test Cottage created as test-cottage.scene.json");
+      const made = structuredClone(api.files["test-cottage"]!);
+
+      await openScene("greenhollow");
+      expect(await press()).toBe(TAKEN);
+      leftAlone(api, made);
+    });
+
+    it("says the title is taken when the API doesn't know the key", async () => {
+      const api = await openGreenhollow();
+      api.forgetKeys();
+      api.sendTwice("POST");
+      expect(await press()).toBe(TAKEN);
+      expect(getState().document?.id).toBe("greenhollow");
+    });
+
+    it("has a key of its own for each press, also on a page without crypto.randomUUID", async () => {
+      vi.stubGlobal("crypto", { getRandomValues: crypto.getRandomValues.bind(crypto) });
+      const api = await openGreenhollow();
+      await press();
+      await press();
+      await press("Lake House");
+      expect(api.keys).toHaveLength(3);
+      for (const key of api.keys) expect(key).toMatch(/^[0-9a-f]{32}$/);
+      expect(new Set(api.keys).size).toBe(3);
+    });
   });
 });
 

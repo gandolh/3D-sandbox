@@ -177,8 +177,9 @@ async function write(doc: SceneDocument, loadId: number, opened: OnDisk, before:
     return { saved: true, onDisk };
   }
   setStatus("Saving…");
-  const outcome =
+  const answer =
     onDisk.mtime === null ? await saveUnread(doc, loadId, onDisk.doc) : await saveRead(doc, loadId, onDisk.mtime);
+  const outcome = answer.kind === "stale" ? ((await savedBefore(doc, loadId)) ?? answer) : answer;
   // Another scene may have been loaded while this one was on its way.
   const isOpen = getState().loadId === loadId;
   switch (outcome.kind) {
@@ -240,6 +241,20 @@ async function saveOver(doc: SceneDocument, loadId: number, own: SceneDocument[]
   if (!file.success) return { kind: "stale" };
   const onDisk = serializeScene(file.data);
   return own.some((scene) => serializeScene(scene) === onDisk) ? send(doc, loadId, read.mtime) : { kind: "stale" };
+}
+
+/**
+ * What a good answer to this Save would have said, when the file holds its text. A browser may send a request again by
+ * itself, and then the page gets only the answer to the second one, which finds the file changed by the first.
+ */
+async function savedBefore(doc: SceneDocument, loadId: number): Promise<WriteOutcome | null> {
+  const read = await readScene(doc.id);
+  if (read.kind !== "read") return null;
+  const file = SceneSchema.safeParse(read.json);
+  const text = serializeScene(doc);
+  if (!file.success || serializeScene(file.data) !== text) return null;
+  unanswered = { loadId, docs: [] };
+  return { kind: "saved", bytes: new TextEncoder().encode(text).length, mtime: read.mtime };
 }
 
 /** True when the file holds exactly the house this page is making, so an earlier press made it. */

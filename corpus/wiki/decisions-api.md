@@ -1,6 +1,6 @@
 ---
 summary: Locked calls about apps/api's code (2026-11-11) — the house code structure it follows, what it did not adopt while it stays undeployed and why, the error body and ApiError, config parsing, and the response-schema exceptions. Read before changing a route, the error plugin or config.ts.
-updated: 2026-12-27
+updated: 2026-12-29
 ---
 
 # API decisions
@@ -54,19 +54,26 @@ changes in between leaves the page with a version that is too old, and its next 
 time of the file it wrote, asked of the open file before the rename. Asking the path afterwards gave the page the time
 of an edit it had never seen.
 
+**A new house that is sent twice** (2026-12-29). A browser repeats a `POST` by itself when a kept-open connection closes
+before the answer. The page can't find out by comparing texts, because an untouched house from an earlier press holds the
+same one. So each press sends a key of its own in `Idempotency-Key`, and `features/scenes/repeats.ts` keeps the answers to
+the last 16 new houses by key and id, in memory, from the moment the first one starts. The same key and id get that
+answer again and nothing is written. A failure isn't kept, a `409` included. Without a key, with an empty one and after a
+restart the answer is `exists`, as it was before. `PUT` has no key: the page compares the file with what it sent.
+
 **Schemas.** They live in `features/scenes/schemas.ts`, because the web client reads the replies by hand and
 imports none of them (Q55). Each route declares only the statuses its handler sends itself: 200 or 201, plus
-`POST`'s 409 `exists` and `PUT`'s 400 `invalid_precondition`. Those two are `{ error: string, message: string }`
-with no literal code, because a declared status encodes every reply on it, the store's `invalid_id` and Fastify's
-`bad_request` included. The exceptions to the skill's rules, each safe here:
+`PUT`'s 400 `invalid_precondition`. That one is `{ error: string, message: string }` with no literal code, because a
+declared status encodes every reply on it, the store's `invalid_id` and Fastify's `bad_request` included. `POST`'s 409
+`exists` is thrown, so the error plugin answers it. The exceptions to the skill's rules, each safe here:
 
 - `GET :id` and `POST` reply through `SceneDocument`, a strict object (rule 6 says a response schema should not
   be). Every reply is a document `loadScene` has just parsed with that schema, so no extra key can reach it.
 - `POST` and `PUT` bodies are `z.unknown()`: `loadScene` validates, and its 422 is the reply the web client reads.
   Fastify hands a body schema `null` for a missing body, so a `PUT` with no body now reads "received null" in its
   finding rather than "received undefined".
-- `PUT`'s `x-scene-mtime` header schema is a loose object, because Fastify replaces `request.headers` with what
-  the validator returns.
+- The header schemas (`PUT`'s `x-scene-mtime`, `POST`'s `idempotency-key`) are loose objects, because Fastify replaces
+  `request.headers` with what the validator returns.
 
 **Files that can't be read** (2026-12-25). `GET /api/scenes` has a second list, `unreadable`, with the ids of the files the
 last scan could not load: broken JSON, an empty file, no valid scene, a newer schema version. `scenes` keeps its

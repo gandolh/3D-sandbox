@@ -1,6 +1,6 @@
 ---
 summary: How drawing the house in the browser works (built 2026-10-27) — the plan view and its shared linework, undo and redo with grouped steps, the Wall tool's exact corners and snap order, doors, windows, rooms and floors (the linter as the fit check, faces from split walls), and New house with scenes read from the API; the calls made while building, how walls meet at their ends (mitred, 2026-11-03), and what the printed sheet draws: attached walls, low walls as seen, veranda posts (2026-12-08).
-updated: 2026-12-27
+updated: 2026-12-29
 ---
 
 # Drawing the house
@@ -162,9 +162,9 @@ square and left a notch outside every corner.
     exists, the page reads the file and opens it if it holds exactly the house of
     this press. Anything else in it, another capital in the title included, is
     "already a scene called ...".
-  - Not covered: when a connection that was kept open closes before the answer,
-    Chromium sends the `PUT` or `POST` again by itself. The page sees only the 409
-    to the second one, and takes its own write for somebody else's.
+  - Chromium sends a `PUT` or `POST` again by itself when a kept-open connection closes before the answer, and the page
+    gets only the second answer (2026-12-29). On "changed on disk" it reads the file once more: a Save whose text is there
+    counts as saved. A New house carries a key, by which the API [knows it](decisions-api.md) and answers as the first time.
   - A refusal for a scene that is no longer open is one status line with the file's
     name, and no dialog.
 - A drawn house is a `*.scene.json` with no TypeScript builder (`hasBuilder:

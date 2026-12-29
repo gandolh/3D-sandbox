@@ -2230,7 +2230,14 @@ the next `node cli.ts solstice deploy`. See
 Every open todo was read against today's code. What was already repaired is closed, what waits on something outside
 stays, and the rest became these briefs. Nothing was built.
 
-- [Task 65](briefs/todo/65-a-write-sent-twice-is-the-pages-own.md), A Save or a New house that the browser sent twice
+- [Task 65](briefs/done/65-a-write-sent-twice-is-the-pages-own.md), A Save or a New house that the browser sent twice
   is known as the page's own: a Save or a New house that the browser sent twice no longer looks like somebody else's.
 - [Task 66](briefs/todo/66-an-edit-during-a-save-stays.md), A hand edit made while the API writes the new file is not
   written over: a file that is edited by hand while the API writes the new one is not written over.
+
+## [2026-12-29] done | Task 65: a write that the browser sent twice is known as the page's own
+
+When a kept-open connection closes too early, the browser sends the same Save or New house again, and the page gets only
+the second answer. A Save now looks into the file before it says that somebody changed it. A New house carries a key, and
+the API gives the same key its first answer again. The live site has no API, so nothing changes there. See
+[the brief](briefs/done/65-a-write-sent-twice-is-the-pages-own.md).

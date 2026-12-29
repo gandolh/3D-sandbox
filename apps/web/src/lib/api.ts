@@ -106,11 +106,18 @@ export async function saveScene(doc: SceneDocument, mtime: number | null): Promi
   }
 }
 
+/**
+ * A new key for each press. A browser that sends the request again by itself sends the same one, so the API knows it.
+ * `crypto.randomUUID` is missing on a page that is served over plain http from another address than localhost.
+ */
+const newKey = (): string =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+
 export async function createScene(doc: SceneDocumentInput): Promise<WriteOutcome> {
   try {
     const response = await fetch(`${apiBase()}/scenes`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", "idempotency-key": newKey() },
       body: JSON.stringify(doc),
     });
     if (!response.ok) return await refusal(response);

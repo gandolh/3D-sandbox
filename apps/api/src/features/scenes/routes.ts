@@ -1,12 +1,15 @@
 import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import { SceneDocument } from "@solstice/schema";
 import type { Config } from "../../config.js";
+import { ApiError } from "../../lib/api-error.js";
 import { SceneNotFoundError, UnsafeIdError } from "./errors.js";
 import { deleteSceneFile, hasBuilder, readSceneFile, readSceneVersion, writeSceneFile } from "./files.js";
 import { type SceneIndex, summarize } from "./index-db.js";
+import { rememberRepeats } from "./repeats.js";
 import {
   deletedSchema,
   errorReplySchema,
+  newHouseHeadersSchema,
   preconditionHeadersSchema,
   reindexedSchema,
   savedSchema,
@@ -50,17 +53,23 @@ export const sceneRoutes: FastifyPluginAsyncZod<ScenesOptions> = async (app, { c
     }
   };
 
+  const newHouse = async (id: string, input: unknown): Promise<{ document: SceneDocument; mtime: number }> => {
+    if (await onDisk(id)) throw new ApiError("exists", `Scene "${id}" already exists`);
+    const { document, bytes, mtime } = await writeSceneFile(config.scenesDir, id, input);
+    index.upsert(await summarize(config.scenesDir, id, document, bytes));
+    return { document, mtime };
+  };
+  const repeats = rememberRepeats<Awaited<ReturnType<typeof newHouse>>>();
+
   app.post(
     "/api/scenes",
-    { schema: { body: sceneBodySchema, response: { 201: SceneDocument, 409: errorReplySchema } } },
+    { schema: { headers: newHouseHeadersSchema, body: sceneBodySchema, response: { 201: SceneDocument } } },
     async (request, reply) => {
       const body = request.body as { id?: unknown };
       const id = typeof body?.id === "string" ? body.id : "";
-      if (await onDisk(id)) {
-        return reply.code(409).send({ error: "exists", message: `Scene "${id}" already exists` });
-      }
-      const { document, bytes, mtime } = await writeSceneFile(config.scenesDir, id, request.body);
-      index.upsert(await summarize(config.scenesDir, id, document, bytes));
+      const key = request.headers["idempotency-key"] ?? "";
+      const make = () => newHouse(id, request.body);
+      const { document, mtime } = await (key === "" ? make() : repeats.answer(key, id, make));
       reply.header("x-scene-mtime", String(mtime));
       return reply.code(201).send(document);
     },

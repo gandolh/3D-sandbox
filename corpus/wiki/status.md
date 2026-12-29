@@ -1,6 +1,6 @@
 ---
 summary: Dated snapshot (2026-11-02) of Solstice — what runs (three scenes, five packages, the API, the plan drawing), the audits of 2026-09-12 to 2026-10-01 and what they changed, the right-handed compass (2026-10-07), drawing the house in the browser (2026-10-27), the scene CLI (2026-11-06), what cannot be exercised on this machine, and what is open.
-updated: 2026-12-27
+updated: 2026-12-29
 ---
 
 # Status — 2026-11-02
@@ -55,6 +55,7 @@ Drop to floor leaves X and Z as they were, to the last digit, when the model mov
 A web app on another address than the API can save, with the file's version (brief 64, 2026-12-27); see [decisions-api.md](decisions-api.md). Nothing in the live site changes.
 The version the API hands out belongs to the text it read or wrote, so a file edited by hand in that moment is not written over (brief 62, 2026-12-27); see [decisions-api.md](decisions-api.md). Nothing in the live site changes.
 A Save or a New house that was written before its answer was lost, or before a 500, counts as the page's own at the next press (brief 63, 2026-12-27); see [drawing.md](drawing.md). Nothing in the live site changes.
+A Save or a New house that the browser sent twice by itself counts as the page's own at the same press (brief 65, 2026-12-29); see [drawing.md](drawing.md). Nothing in the live site changes.
 A finished render frees its texture array, the copied sun's shadow map and the lights' texture, about 440 MB for Greenhollow, so a queue of shots no longer fills the graphics chip (brief 58, 2026-12-27); see [render-performance.md](render-performance.md). Ships with the next `node cli.ts solstice deploy`.
 
 ## Where things stand
