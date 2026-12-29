@@ -2224,3 +2224,13 @@ The title now says "How the viewport draws the scene. Renders follow only Contex
 said that a render ignores everything in that menu, and with Context off a render has no neighbourhood either. Ships with
 the next `node cli.ts solstice deploy`. See
 [the brief](briefs/done/60-the-view-buttons-title-is-right-about-the-context.md).
+
+## [2026-12-29] todo | Tasks 65 to 66 filed: the open todos, sorted
+
+Every open todo was read against today's code. What was already repaired is closed, what waits on something outside
+stays, and the rest became these briefs. Nothing was built.
+
+- [Task 65](briefs/todo/65-a-write-sent-twice-is-the-pages-own.md), A Save or a New house that the browser sent twice
+  is known as the page's own: a Save or a New house that the browser sent twice no longer looks like somebody else's.
+- [Task 66](briefs/todo/66-an-edit-during-a-save-stays.md), A hand edit made while the API writes the new file is not
+  written over: a file that is edited by hand while the API writes the new one is not written over.

@@ -1,10 +1,13 @@
 ---
 title: A write the browser sent twice looks like somebody else's
 created: 2026-12-27
-status: open
+status: promoted
 ---
 
 # A write the browser sent twice looks like somebody else's
+
+Promoted on 2026-12-29 to [task 65](../briefs/todo/65-a-write-sent-twice-is-the-pages-own.md) (Save and New house) and
+[task 66](../briefs/todo/66-an-edit-during-a-save-stays.md) (the hand edit between the check and the rename).
 
 Left by the builder of task 63, who met it in the browser walk.
 
