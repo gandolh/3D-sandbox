@@ -9,15 +9,19 @@ import { loadConfig } from "../src/config.js";
 
 type Files = typeof import("node:fs/promises");
 
-/** What somebody does to a scene file in the moment after the API read its text, or renamed a new one into place. */
+/**
+ * What somebody does to a scene file in the moment after the API read its text, opened a temporary file for a new one, or
+ * renamed that into place.
+ */
 const between = vi.hoisted(() => ({
   read: null as (() => Promise<void>) | null,
+  open: null as (() => Promise<void>) | null,
   rename: null as (() => Promise<void>) | null,
 }));
 
 vi.mock("node:fs/promises", async (importOriginal) => {
   const real = await importOriginal<Files>();
-  const once = async (moment: "read" | "rename"): Promise<void> => {
+  const once = async (moment: "read" | "open" | "rename"): Promise<void> => {
     const act = between[moment];
     between[moment] = null;
     await act?.();
@@ -37,6 +41,7 @@ vi.mock("node:fs/promises", async (importOriginal) => {
     open: async (...args: Parameters<Files["open"]>) => {
       const handle = await real.open(...args);
       await handle.utimes(1, 1);
+      await once("open");
       return handle;
     },
   };
@@ -86,6 +91,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   between.read = null;
+  between.open = null;
   between.rename = null;
   await app.close();
   await rm(dir, { recursive: true, force: true });
@@ -115,6 +121,71 @@ describe("a scene file that is edited by hand in the moment the API handles it",
     expect(between.rename).toBeNull();
     expect(created.statusCode).toBe(201);
     await expectTheEditToStay("chapel", created.headers["x-scene-mtime"]);
+  });
+});
+
+describe("a scene file that somebody changes while the API writes the new one", () => {
+  const folder = async () =>
+    Promise.all(
+      (await readdir(dir))
+        .sort()
+        .map(async (name) => [name, await readFile(join(dir, name), "utf8"), (await stat(join(dir, name))).mtimeMs]),
+    );
+  /** Runs `act` in that moment. The returned function gives the scene files as they were right after it. */
+  const whileWriting = (act: () => Promise<void>) => {
+    let left: Awaited<ReturnType<typeof folder>> = [];
+    between.open = async () => {
+      await act();
+      left = (await folder()).filter(([name]) => String(name).endsWith(".scene.json"));
+    };
+    return () => {
+      expect(between.open).toBeNull();
+      return left;
+    };
+  };
+
+  it("keeps an edit by hand, and refuses the save as stale", async () => {
+    const opened = await read("barn");
+    const left = whileWriting(() => editByHand("barn"));
+    const res = await save("barn", "From the page", opened.headers["x-scene-mtime"]);
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toMatchObject({ error: "stale" });
+    expect(await readFile(pathOf("barn"), "utf8")).toBe(textOf("barn", "Edited by hand"));
+    expect(await folder()).toEqual(left());
+  });
+
+  it("doesn't make a deleted file again, and answers 404", async () => {
+    const opened = await read("barn");
+    const left = whileWriting(() => rm(pathOf("barn")));
+    const res = await save("barn", "From the page", opened.headers["x-scene-mtime"]);
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toEqual({ error: "not_found", message: 'No scene "barn"' });
+    expect((await readdir(dir)).sort()).toEqual(["cottage.scene.json", "mill.scene.json"]);
+    expect(await folder()).toEqual(left());
+  });
+
+  it("keeps a file that was put where a new house goes, and says that it exists", async () => {
+    const left = whileWriting(() => writeFile(pathOf("chapel"), textOf("chapel", "Put there by hand"), "utf8"));
+    const res = await create("chapel");
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toEqual({ error: "exists", message: 'Scene "chapel" already exists' });
+    expect(await readFile(pathOf("chapel"), "utf8")).toBe(textOf("chapel", "Put there by hand"));
+    expect(await folder()).toEqual(left());
+  });
+
+  it("is not even written beside the scene when the version is too old from the start", async () => {
+    const opened = await read("barn");
+    await editByHand("barn");
+    whileWriting(async () => undefined);
+    await expectTheEditToStay("barn", opened.headers["x-scene-mtime"]);
+    expect(between.open).not.toBeNull();
+  });
+
+  it("is still written over by a save that carries no version", async () => {
+    whileWriting(() => editByHand("barn"));
+    const res = await app.inject({ method: "PUT", url: "/api/scenes/barn", payload: scene("barn", "From the page") });
+    expect(res.statusCode).toBe(200);
+    expect(await readFile(pathOf("barn"), "utf8")).toBe(textOf("barn", "From the page"));
   });
 });
 

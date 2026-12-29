@@ -1,8 +1,7 @@
 import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import { SceneDocument } from "@solstice/schema";
 import type { Config } from "../../config.js";
-import { ApiError } from "../../lib/api-error.js";
-import { SceneNotFoundError, UnsafeIdError } from "./errors.js";
+import { SceneExistsError, SceneNotFoundError, UnsafeIdError } from "./errors.js";
 import { deleteSceneFile, hasBuilder, readSceneFile, readSceneVersion, writeSceneFile } from "./files.js";
 import { type SceneIndex, summarize } from "./index-db.js";
 import { rememberRepeats } from "./repeats.js";
@@ -54,8 +53,8 @@ export const sceneRoutes: FastifyPluginAsyncZod<ScenesOptions> = async (app, { c
   };
 
   const newHouse = async (id: string, input: unknown): Promise<{ document: SceneDocument; mtime: number }> => {
-    if (await onDisk(id)) throw new ApiError("exists", `Scene "${id}" already exists`);
-    const { document, bytes, mtime } = await writeSceneFile(config.scenesDir, id, input);
+    if (await onDisk(id)) throw new SceneExistsError(id);
+    const { document, bytes, mtime } = await writeSceneFile(config.scenesDir, id, input, "no file");
     index.upsert(await summarize(config.scenesDir, id, document, bytes));
     return { document, mtime };
   };

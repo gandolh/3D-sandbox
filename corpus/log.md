@@ -2232,7 +2232,7 @@ stays, and the rest became these briefs. Nothing was built.
 
 - [Task 65](briefs/done/65-a-write-sent-twice-is-the-pages-own.md), A Save or a New house that the browser sent twice
   is known as the page's own: a Save or a New house that the browser sent twice no longer looks like somebody else's.
-- [Task 66](briefs/todo/66-an-edit-during-a-save-stays.md), A hand edit made while the API writes the new file is not
+- [Task 66](briefs/done/66-an-edit-during-a-save-stays.md), A hand edit made while the API writes the new file is not
   written over: a file that is edited by hand while the API writes the new one is not written over.
 
 ## [2026-12-29] done | Task 65: a write that the browser sent twice is known as the page's own
@@ -2241,3 +2241,10 @@ When a kept-open connection closes too early, the browser sends the same Save or
 the second answer. A Save now looks into the file before it says that somebody changed it. A New house carries a key, and
 the API gives the same key its first answer again. The live site has no API, so nothing changes there. See
 [the brief](briefs/done/65-a-write-sent-twice-is-the-pages-own.md).
+
+## [2026-12-29] done | Task 66: a hand edit made during a save is not written over
+
+The API looked at the scene file, wrote the new text beside it and then put that in its place, over whatever had happened
+in between. It now looks a second time right before the swap, and refuses. That holds for an edit, for a file that was
+deleted and for a file that was put where a new house goes. The live site has no API, so nothing changes there. See
+[the brief](briefs/done/66-an-edit-during-a-save-stays.md).

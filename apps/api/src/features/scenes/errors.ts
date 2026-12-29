@@ -19,6 +19,13 @@ export class StalePreconditionError extends ApiError {
   }
 }
 
+export class SceneExistsError extends ApiError {
+  constructor(id: string) {
+    super("exists", `Scene "${id}" already exists`);
+    this.name = "SceneExistsError";
+  }
+}
+
 export class SceneNotFoundError extends ApiError {
   constructor(id: string) {
     super("not_found", `No scene "${id}"`);

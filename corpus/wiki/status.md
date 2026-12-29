@@ -56,6 +56,7 @@ A web app on another address than the API can save, with the file's version (bri
 The version the API hands out belongs to the text it read or wrote, so a file edited by hand in that moment is not written over (brief 62, 2026-12-27); see [decisions-api.md](decisions-api.md). Nothing in the live site changes.
 A Save or a New house that was written before its answer was lost, or before a 500, counts as the page's own at the next press (brief 63, 2026-12-27); see [drawing.md](drawing.md). Nothing in the live site changes.
 A Save or a New house that the browser sent twice by itself counts as the page's own at the same press (brief 65, 2026-12-29); see [drawing.md](drawing.md). Nothing in the live site changes.
+A scene file that is edited, deleted or put there by hand while the API writes the new text is not written over (brief 66, 2026-12-29); see [decisions-api.md](decisions-api.md). Nothing in the live site changes.
 A finished render frees its texture array, the copied sun's shadow map and the lights' texture, about 440 MB for Greenhollow, so a queue of shots no longer fills the graphics chip (brief 58, 2026-12-27); see [render-performance.md](render-performance.md). Ships with the next `node cli.ts solstice deploy`.
 
 ## Where things stand

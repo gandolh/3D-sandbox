@@ -52,7 +52,11 @@ unset (the skill's rule), so `SOLSTICE_ALLOWED_ORIGINS=` gives the dev origins, 
 **A file's version belongs to its text** (2026-12-27): a read takes the time first and the text second, so a file that
 changes in between leaves the page with a version that is too old, and its next Save is refused. A write hands out the
 time of the file it wrote, asked of the open file before the rename. Asking the path afterwards gave the page the time
-of an edit it had never seen.
+of an edit it had never seen. A write looks at the place of its file twice (2026-12-29): before it writes the new text,
+and again right before the rename, so an edit, a delete or a new file made by hand in between is refused as `stale`,
+`not_found` or `exists`, and the temporary file is removed. Only the rename itself is left uncovered. A `PUT` without a
+version has nothing to compare with and writes. A hard link would close the last gap for a new house, but not every file
+system has them.
 
 **A new house that is sent twice** (2026-12-29). A browser repeats a `POST` by itself when a kept-open connection closes
 before the answer. The page can't find out by comparing texts, because an untouched house from an earlier press holds the

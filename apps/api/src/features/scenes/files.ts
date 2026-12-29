@@ -1,7 +1,7 @@
 import { type FileHandle, open, readdir, readFile, rename, rm, stat, unlink } from "node:fs/promises";
 import { basename, join, resolve, sep } from "node:path";
 import { loadScene, type SceneDocument, SceneValidationError, serializeScene } from "@solstice/schema";
-import { SceneNotFoundError, StalePreconditionError, UnsafeIdError } from "./errors.js";
+import { SceneExistsError, SceneNotFoundError, StalePreconditionError, UnsafeIdError } from "./errors.js";
 
 const SLUG = /^[A-Za-z][A-Za-z0-9_-]*$/;
 const SUFFIX = ".scene.json";
@@ -55,11 +55,14 @@ export interface WriteResult {
   mtime: number;
 }
 
+/** What has to be in the place of the file that is written: the version the page knows, or no file for a new house. */
+type Expected = number | "no file";
+
 export async function writeSceneFile(
   scenesDir: string,
   id: string,
   input: unknown,
-  expectedMtime?: number,
+  expected?: Expected,
 ): Promise<WriteResult> {
   const path = scenePath(scenesDir, id);
   const { document } = loadScene(input);
@@ -76,18 +79,31 @@ export async function writeSceneFile(
     ]);
   }
 
-  if (expectedMtime !== undefined) {
-    const current = await mtimeOrNull(path);
-    if (current === null) throw new SceneNotFoundError(id);
-    if (Math.abs(current - expectedMtime) > 1) throw new StalePreconditionError(id, current);
-  }
-
-  const mtime = await writeAtomically(path, serializeScene(document));
+  // Once before the new text is written, which saves writing it for nothing, and once more when only the rename is left.
+  const check = async (): Promise<void> => {
+    if (expected !== undefined) await checkPlace(path, id, expected);
+  };
+  await check();
+  const mtime = await writeAtomically(path, serializeScene(document), check);
   return { document, bytes: Buffer.byteLength(serializeScene(document)), mtime };
 }
 
+async function checkPlace(path: string, id: string, expected: Expected): Promise<void> {
+  const current = await mtimeOrNull(path);
+  if (expected === "no file") {
+    if (current !== null) throw new SceneExistsError(id);
+    return;
+  }
+  if (current === null) throw new SceneNotFoundError(id);
+  if (Math.abs(current - expected) > 1) throw new StalePreconditionError(id, current);
+}
+
 /** Returns the time of the file it wrote. After the rename, the path may already hold somebody else's. */
-async function writeAtomically(path: string, contents: string): Promise<number> {
+async function writeAtomically(
+  path: string,
+  contents: string,
+  checkBeforeRename: () => Promise<void>,
+): Promise<number> {
   const temp = `${path}.${process.pid.toString(36)}${Date.now().toString(36)}.tmp`;
   let handle: FileHandle | undefined;
   let mtime: number;
@@ -100,6 +116,7 @@ async function writeAtomically(path: string, contents: string): Promise<number> 
     await handle?.close();
   }
   try {
+    await checkBeforeRename();
     await rename(temp, path);
   } catch (error) {
     await unlink(temp).catch(() => undefined);

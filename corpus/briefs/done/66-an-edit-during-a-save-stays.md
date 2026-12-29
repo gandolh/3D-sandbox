@@ -75,3 +75,37 @@ All settled. None is open.
   times.
 - The tests that exist today in `apps/api/test/` pass unchanged.
 - `npm run check` exits 0. Deploy step: none.
+
+## Outcome (2026-12-29)
+
+Built in the commit ending (brief 66), in `apps/api/src/features/scenes/files.ts`. `writeSceneFile` is told what has to be in
+the place of its file: the version the page knows, or no file for a new house. It looks before it writes the new text, and
+`writeAtomically` looks again when only the rename is left. A refusal there removes the temporary file, on the path that
+a failed rename already took.
+
+- The third moment in `apps/api/test/scene-version.test.ts` comes right after the temporary file was opened. On the old
+  code all three cases failed: the `PUT` was answered 200 over the edit and over the deleted file, and the `POST` 201 over
+  the file that was put there. Now they are answered 409 `stale`, 404 and 409 `exists`.
+- Each of the three compares the whole folder with what it held right after the change by hand, names, texts and times,
+  so a temporary file that stays or another scene that is touched fails the test too.
+- Two more tests guard what stays: a version that is too old from the start opens no temporary file, and a `PUT` without a
+  version writes over the edit.
+- The route's first look throws `SceneExistsError`, the same class. The 409 had already left the `response` schemas with
+  [task 65](65-a-write-sent-twice-is-the-pages-own.md), whose memory needs the failure to be thrown.
+- The two looks were not taken out one by one. The first is held by the test on the temporary file, the second by the three
+  that failed first.
+- The tests that were in `apps/api/test/` pass unchanged. In `scene-version.test.ts` only the mock and its reset grew.
+
+### The run on a copy, for tasks 65 and 66
+
+The built API and the built web app on a copy of the repo, in headless Chromium without WebGL, behind a proxy that passed
+the next `PUT` or `POST` on and closed the kept-open connection when the API had answered.
+
+- **Save:** two `PUT`s with the same version at the proxy, answered 200 and 409, then one read. The footer said "Saved ·
+  59733 bytes" and no dialog opened. The next Save was one `PUT` with the new version, answered 200.
+- **New house:** two `POST`s with the same key, both answered 201 with the same version. The house opened at that press. The
+  same title again was one `POST` with another key, answered 409, and the sentence "There is already a scene called
+  test-cottage. Choose another title." The house's file kept its bytes and its time.
+- **Save, sent twice, and a hand edit right after the second one:** the dialog "The file changed on disk" opened, and the
+  file held the edit byte for byte.
+- The two other scene files kept their bytes and their times.
