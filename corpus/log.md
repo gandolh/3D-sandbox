@@ -2248,3 +2248,8 @@ The API looked at the scene file, wrote the new text beside it and then put that
 in between. It now looks a second time right before the swap, and refuses. That holds for an edit, for a file that was
 deleted and for a file that was put where a new house goes. The live site has no API, so nothing changes there. See
 [the brief](briefs/done/66-an-edit-during-a-save-stays.md).
+
+## [2026-12-31] maintenance | mise.toml beside .nvmrc
+
+`mise.toml` names Node 26.15.0 beside `.nvmrc`, because mise doesn't read that file by itself. `mise install` and
+`nvm install` now give the same Node, and a change of the version changes both files.
